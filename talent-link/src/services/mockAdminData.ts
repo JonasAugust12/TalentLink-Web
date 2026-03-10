@@ -1,4 +1,4 @@
-import type { FeaturedUser, FeaturedJob } from '@/types/admin'
+import type { FeaturedUser, FeaturedJob, AdminUser } from '@/types/admin'
 
 // Mock Featured Users Data
 const mockFeaturedUsers: FeaturedUser[] = [
@@ -264,6 +264,217 @@ const mockNonFeaturedUsers: FeaturedUser[] = [
   },
 ]
 
+// Mock All Users Data for User Management
+const mockAllUsers: AdminUser[] = [
+  {
+    id: '71835d3b-5740-407b-9e46-a3449accb980',
+    username: 'bonpaul',
+    display_name: 'BON',
+    email: 'bon@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'producer',
+    brief_bio: 'Vietnamese DJ/Producer specializing in EDM and House music',
+    city: 'Ho Chi Minh',
+    country: 'Vietnam',
+    genres: [
+      { id: '1', name: 'EDM', created_at: '2024-01-01', updated_at: '2024-01-01' },
+      { id: '2', name: 'House', created_at: '2024-01-01', updated_at: '2024-01-01' },
+    ],
+    is_verified: true,
+    is_featured: true,
+    status: 'active',
+    created_at: '2024-11-25T15:10:44Z',
+    updated_at: '2024-12-20T10:30:00Z',
+  },
+  {
+    id: 'a2b3c4d5-e6f7-8901-2345-6789abcdef01',
+    username: 'minhanh_singer',
+    display_name: 'Minh Anh',
+    email: 'minhanh@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'singer',
+    brief_bio: 'Professional vocalist specializing in Pop and Ballad',
+    city: 'Hà Nội',
+    country: 'Vietnam',
+    genres: [
+      { id: '3', name: 'Pop', created_at: '2024-01-01', updated_at: '2024-01-01' },
+      { id: '4', name: 'Ballad', created_at: '2024-01-01', updated_at: '2024-01-01' },
+    ],
+    is_verified: true,
+    is_featured: true,
+    status: 'active',
+    created_at: '2024-10-15T08:30:00Z',
+    updated_at: '2024-12-19T14:20:00Z',
+  },
+  {
+    id: 'b3c4d5e6-f7a8-9012-3456-789abcdef012',
+    username: 'tuananh_guitar',
+    display_name: 'Tuấn Anh',
+    email: 'tuananh@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'producer',
+    brief_bio: 'Indie guitarist and music producer',
+    city: 'TP. Hồ Chí Minh',
+    country: 'Vietnam',
+    genres: [
+      { id: '5', name: 'Indie', created_at: '2024-01-01', updated_at: '2024-01-01' },
+      { id: '6', name: 'Rock', created_at: '2024-01-01', updated_at: '2024-01-01' },
+    ],
+    is_verified: false,
+    is_featured: true,
+    status: 'active',
+    created_at: '2024-09-20T12:00:00Z',
+    updated_at: '2024-12-18T09:15:00Z',
+  },
+  {
+    id: 'c4d5e6f7-a8b9-0123-4567-89abcdef0123',
+    username: 'thuha_violin',
+    display_name: 'Thu Hà',
+    email: 'thuha@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'singer',
+    brief_bio: 'Classical violinist with 10+ years experience',
+    city: 'Hà Nội',
+    country: 'Vietnam',
+    genres: [
+      { id: '7', name: 'Classical', created_at: '2024-01-01', updated_at: '2024-01-01' },
+      { id: '8', name: 'Acoustic', created_at: '2024-01-01', updated_at: '2024-01-01' },
+    ],
+    is_verified: true,
+    is_featured: true,
+    status: 'active',
+    created_at: '2024-08-10T10:20:00Z',
+    updated_at: '2024-12-17T16:45:00Z',
+  },
+  {
+    id: 'd5e6f7a8-b9c0-1234-5678-9abcdef01234',
+    username: 'djminh',
+    display_name: 'DJ Minh',
+    email: 'djminh@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'producer',
+    brief_bio: 'Professional DJ for events and clubs',
+    city: 'TP. Hồ Chí Minh',
+    country: 'Vietnam',
+    genres: [
+      { id: '1', name: 'EDM', created_at: '2024-01-01', updated_at: '2024-01-01' },
+      { id: '9', name: 'Techno', created_at: '2024-01-01', updated_at: '2024-01-01' },
+    ],
+    is_verified: true,
+    is_featured: true,
+    status: 'active',
+    created_at: '2024-07-05T14:15:00Z',
+    updated_at: '2024-12-16T11:30:00Z',
+  },
+  {
+    id: 'venue-1',
+    username: 'musicstudio_hcm',
+    display_name: 'Music Studio HCM',
+    email: 'studio@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'venue',
+    brief_bio: 'Premium recording studio in the heart of Saigon',
+    city: 'Ho Chi Minh City',
+    country: 'Vietnam',
+    genres: [],
+    is_verified: true,
+    is_featured: true,
+    status: 'active',
+    created_at: '2024-12-15T10:00:00Z',
+    updated_at: '2024-12-15T10:00:00Z',
+  },
+  {
+    id: 'venue-2',
+    username: 'grandpalace_events',
+    display_name: 'Grand Palace Hotel',
+    email: 'grandpalace@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'venue',
+    brief_bio: 'Luxury hotel and event center',
+    city: 'Hanoi',
+    country: 'Vietnam',
+    genres: [],
+    is_verified: true,
+    is_featured: true,
+    status: 'active',
+    created_at: '2024-12-14T14:30:00Z',
+    updated_at: '2024-12-14T14:30:00Z',
+  },
+  {
+    id: 'e6f7a8b9-c0d1-2345-6789-0abcdef12345',
+    username: 'linh_pianist',
+    display_name: 'Linh Nguyễn',
+    email: 'linh@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'singer',
+    brief_bio: 'Classical pianist and composer',
+    city: 'Hà Nội',
+    country: 'Vietnam',
+    genres: [
+      { id: '7', name: 'Classical', created_at: '2024-01-01', updated_at: '2024-01-01' },
+    ],
+    is_verified: false,
+    is_featured: false,
+    status: 'active',
+    created_at: '2024-06-15T10:00:00Z',
+    updated_at: '2024-06-15T10:00:00Z',
+  },
+  {
+    id: 'f7a8b9c0-d1e2-3456-7890-1bcdef234567',
+    username: 'nam_rapper',
+    display_name: 'Nam MC',
+    email: 'nammc@example.com',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'singer',
+    brief_bio: 'Hip-hop artist and rapper',
+    city: 'TP. Hồ Chí Minh',
+    country: 'Vietnam',
+    genres: [
+      { id: '10', name: 'Hip-Hop', created_at: '2024-01-01', updated_at: '2024-01-01' },
+      { id: '11', name: 'Rap', created_at: '2024-01-01', updated_at: '2024-01-01' },
+    ],
+    is_verified: true,
+    is_featured: false,
+    status: 'active',
+    created_at: '2024-05-20T12:00:00Z',
+    updated_at: '2024-05-20T12:00:00Z',
+  },
+  {
+    id: 'banned-user-1',
+    username: 'spammer_user',
+    display_name: 'Banned User',
+    email: 'banned@example.com',
+    avatar_url: undefined,
+    role: 'singer',
+    brief_bio: 'This account has been banned',
+    city: 'Unknown',
+    country: 'Vietnam',
+    genres: [],
+    is_verified: false,
+    is_featured: false,
+    status: 'banned',
+    created_at: '2024-04-10T08:00:00Z',
+    updated_at: '2024-11-01T12:00:00Z',
+  },
+  {
+    id: 'admin-user-1',
+    username: 'admin_system',
+    display_name: 'System Admin',
+    email: 'admin@talentlink.io.vn',
+    avatar_url: '/images/auth/auth-photo-1.jpg',
+    role: 'admin',
+    brief_bio: 'Platform administrator',
+    city: 'Ho Chi Minh',
+    country: 'Vietnam',
+    genres: [],
+    is_verified: true,
+    is_featured: false,
+    status: 'active',
+    created_at: '2024-01-01T00:00:00Z',
+    updated_at: '2024-01-01T00:00:00Z',
+  },
+]
+
 // Simulate API delay
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -391,5 +602,83 @@ export const mockAdminData = {
       artists,
       venues,
     }
+  },
+
+  // ===== USER MANAGEMENT =====
+
+  getUsers: async (limit = 20, offset = 0, search?: string, role?: string, status?: string) => {
+    await delay(300)
+    let filtered = [...mockAllUsers]
+
+    if (search) {
+      const q = search.toLowerCase()
+      filtered = filtered.filter(
+        (u) =>
+          u.username.toLowerCase().includes(q) ||
+          u.display_name.toLowerCase().includes(q) ||
+          (u.email && u.email.toLowerCase().includes(q)),
+      )
+    }
+
+    if (role && role !== 'all') {
+      filtered = filtered.filter((u) => u.role === role)
+    }
+
+    if (status && status !== 'all') {
+      filtered = filtered.filter((u) => u.status === status)
+    }
+
+    const total = filtered.length
+    const users = filtered.slice(offset, offset + limit)
+
+    return {
+      data: {
+        users,
+        total,
+        limit,
+        offset,
+      },
+    }
+  },
+
+  getUser: async (userId: string) => {
+    await delay(200)
+    const user = mockAllUsers.find((u) => u.id === userId)
+    if (!user) {
+      throw new Error('User not found')
+    }
+    return user
+  },
+
+  banUser: async (userId: string) => {
+    await delay(200)
+    const user = mockAllUsers.find((u) => u.id === userId)
+    if (user) {
+      user.status = 'banned'
+    }
+    return { message: 'User banned successfully' }
+  },
+
+  unbanUser: async (userId: string) => {
+    await delay(200)
+    const user = mockAllUsers.find((u) => u.id === userId)
+    if (user) {
+      user.status = 'active'
+    }
+    return { message: 'User unbanned successfully' }
+  },
+
+  verifyUser: async (userId: string) => {
+    await delay(200)
+    const user = mockAllUsers.find((u) => u.id === userId)
+    if (user) {
+      user.is_verified = true
+    }
+    return { message: 'User verified successfully' }
+  },
+
+  deleteUser: async (_userId: string) => {
+    await delay(200)
+    return { message: 'User deleted successfully' }
   },
 }

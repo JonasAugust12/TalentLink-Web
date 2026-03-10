@@ -414,7 +414,9 @@
       "featuredJobs": "Việc làm nổi bật",
       "total": "Tổng số",
       "usersDescription": "Nghệ sĩ và nhà sản xuất được hiển thị trên trang chủ",
-      "jobsDescription": "Cơ hội việc làm được làm nổi bật trên trang chủ"
+      "jobsDescription": "Cơ hội việc làm được làm nổi bật trên trang chủ",
+      "allUsers": "Tất cả người dùng",
+      "allUsersDescription": "Tất cả người dùng đã đăng ký trên nền tảng"
     },
     "manageUsers": "Quản lý người dùng",
     "manageJobs": "Quản lý việc làm",
@@ -432,7 +434,8 @@
     "sidebar": {
       "overview": "Tổng quan",
       "featuredUsers": "Người dùng nổi bật",
-      "featuredJobs": "Việc làm nổi bật"
+      "featuredJobs": "Việc làm nổi bật",
+      "userManagement": "Quản lý người dùng"
     },
     "featuredUsersPage": {
       "title": "Người dùng nổi bật",
@@ -471,6 +474,46 @@
       "successFeatured": "Đã thêm việc làm nổi bật thành công",
       "errorLoad": "Không thể tải danh sách việc làm nổi bật",
       "errorUpdate": "Không thể cập nhật trạng thái nổi bật"
+    },
+    "manageAllUsers": "Quản lý tất cả người dùng",
+    "usersPage": {
+      "title": "Quản lý người dùng",
+      "manageDescription": "Xem và quản lý tất cả người dùng đã đăng ký trên nền tảng",
+      "searchPlaceholder": "Tìm kiếm theo tên, tên người dùng hoặc email...",
+      "filterAll": "Tất cả",
+      "filterSinger": "Ca sĩ",
+      "filterProducer": "Nhà sản xuất",
+      "filterVenue": "Địa điểm",
+      "filterAdmin": "Quản trị viên",
+      "statusActive": "Hoạt động",
+      "statusBanned": "Bị cấm",
+      "usersCount": "người dùng",
+      "page": "Trang",
+      "of": "của",
+      "noUsers": "Không tìm thấy người dùng nào",
+      "errorLoad": "Không thể tải danh sách người dùng"
+    },
+    "userDetailPage": {
+      "backToUsers": "Quay lại danh sách",
+      "errorLoad": "Không thể tải thông tin người dùng",
+      "userNotFound": "Không tìm thấy người dùng",
+      "adminActions": "Hành động quản trị",
+      "featured": "Nổi bật",
+      "verified": "Đã xác minh",
+      "joined": "Tham gia",
+      "banUser": "Cấm người dùng",
+      "unbanUser": "Bỏ cấm người dùng",
+      "verifyUser": "Xác minh người dùng",
+      "deleteUser": "Xóa người dùng",
+      "banConfirm": "Bạn có chắc chắn muốn cấm {name}? Họ sẽ không thể truy cập nền tảng.",
+      "unbanConfirm": "Bạn có chắc chắn muốn bỏ cấm {name}? Họ sẽ có thể truy cập lại nền tảng.",
+      "verifyConfirm": "Bạn có chắc chắn muốn xác minh {name}? Tài khoản của họ sẽ được đánh dấu là đã xác minh.",
+      "deleteConfirm": "Bạn có chắc chắn muốn xóa {name}? Hành động này không thể hoàn tác.",
+      "successBan": "Đã cấm người dùng thành công",
+      "successUnban": "Đã bỏ cấm người dùng thành công",
+      "successVerify": "Đã xác minh người dùng thành công",
+      "successDelete": "Đã xóa người dùng thành công",
+      "errorAction": "Không thể thực hiện hành động"
     }
   },
   "Profile": {
