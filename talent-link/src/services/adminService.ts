@@ -6,6 +6,9 @@ import type {
   FeaturedJobsResponse,
   FeatureActionResponse,
   AdminPaginationParams,
+  AdminUser,
+  AdminUsersResponse,
+  AdminUserListParams,
 } from '@/types/admin'
 import { mockAdminData } from './mockAdminData'
 
@@ -107,5 +110,65 @@ export const adminService = {
   
   isMockMode: (): boolean => {
     return useMockData
+  },
+
+  // ===== USER MANAGEMENT =====
+
+  listUsers: async (params?: AdminUserListParams): Promise<AdminUsersResponse> => {
+    const { limit = 20, offset = 0, search, role, status } = params || {}
+
+    if (useMockData) {
+      return mockAdminData.getUsers(limit, offset, search, role, status)
+    }
+
+    const res = await axiosClient.get('/admin/users', {
+      params: { limit, offset, search, role, status },
+    })
+    return res.data
+  },
+
+  getUser: async (userId: string): Promise<AdminUser> => {
+    if (useMockData) {
+      return mockAdminData.getUser(userId)
+    }
+
+    const res = await axiosClient.get(`/admin/users/${userId}`)
+    return res.data.data
+  },
+
+  banUser: async (userId: string): Promise<FeatureActionResponse> => {
+    if (useMockData) {
+      return mockAdminData.banUser(userId)
+    }
+
+    const res = await axiosClient.patch(`/admin/users/${userId}/ban`)
+    return res.data
+  },
+
+  unbanUser: async (userId: string): Promise<FeatureActionResponse> => {
+    if (useMockData) {
+      return mockAdminData.unbanUser(userId)
+    }
+
+    const res = await axiosClient.patch(`/admin/users/${userId}/unban`)
+    return res.data
+  },
+
+  verifyUser: async (userId: string): Promise<FeatureActionResponse> => {
+    if (useMockData) {
+      return mockAdminData.verifyUser(userId)
+    }
+
+    const res = await axiosClient.patch(`/admin/users/${userId}/verify`)
+    return res.data
+  },
+
+  deleteUser: async (userId: string): Promise<FeatureActionResponse> => {
+    if (useMockData) {
+      return mockAdminData.deleteUser(userId)
+    }
+
+    const res = await axiosClient.delete(`/admin/users/${userId}`)
+    return res.data
   },
 }

@@ -414,7 +414,9 @@
       "featuredJobs": "Featured Jobs",
       "total": "Total",
       "usersDescription": "Artists and producers displayed on the landing page",
-      "jobsDescription": "Job opportunities highlighted on the landing page"
+      "jobsDescription": "Job opportunities highlighted on the landing page",
+      "allUsers": "All Users",
+      "allUsersDescription": "All registered users on the platform"
     },
     "manageUsers": "Manage Users",
     "manageJobs": "Manage Jobs",
@@ -432,7 +434,8 @@
     "sidebar": {
       "overview": "Overview",
       "featuredUsers": "Featured Users",
-      "featuredJobs": "Featured Jobs"
+      "featuredJobs": "Featured Jobs",
+      "userManagement": "User Management"
     },
     "featuredUsersPage": {
       "title": "Featured Users",
@@ -471,6 +474,46 @@
       "successFeatured": "Job featured successfully",
       "errorLoad": "Failed to load featured jobs",
       "errorUpdate": "Failed to update feature status"
+    },
+    "manageAllUsers": "Manage All Users",
+    "usersPage": {
+      "title": "User Management",
+      "manageDescription": "View and manage all registered users on the platform",
+      "searchPlaceholder": "Search by name, username, or email...",
+      "filterAll": "All",
+      "filterSinger": "Singer",
+      "filterProducer": "Producer",
+      "filterVenue": "Venue",
+      "filterAdmin": "Admin",
+      "statusActive": "Active",
+      "statusBanned": "Banned",
+      "usersCount": "users",
+      "page": "Page",
+      "of": "of",
+      "noUsers": "No users found",
+      "errorLoad": "Failed to load users"
+    },
+    "userDetailPage": {
+      "backToUsers": "Back to Users",
+      "errorLoad": "Failed to load user details",
+      "userNotFound": "User not found",
+      "adminActions": "Admin Actions",
+      "featured": "Featured",
+      "verified": "Verified",
+      "joined": "Joined",
+      "banUser": "Ban User",
+      "unbanUser": "Unban User",
+      "verifyUser": "Verify User",
+      "deleteUser": "Delete User",
+      "banConfirm": "Are you sure you want to ban {name}? They will no longer be able to access the platform.",
+      "unbanConfirm": "Are you sure you want to unban {name}? They will regain access to the platform.",
+      "verifyConfirm": "Are you sure you want to verify {name}? This will mark their account as verified.",
+      "deleteConfirm": "Are you sure you want to delete {name}? This action cannot be undone.",
+      "successBan": "User banned successfully",
+      "successUnban": "User unbanned successfully",
+      "successVerify": "User verified successfully",
+      "successDelete": "User deleted successfully",
+      "errorAction": "Failed to perform action"
     }
   },
   "Profile": {
