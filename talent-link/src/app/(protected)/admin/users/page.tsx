@@ -97,6 +97,16 @@ export default function UsersManagementPage() {
     { value: 'banned', label: t('statusBanned') },
   ]
 
+  const getPageNumbers = (current: number, total: number): number[] => {
+    const maxVisible = Math.min(5, total)
+    return Array.from({ length: maxVisible }, (_, i) => {
+      if (total <= 5) return i + 1
+      if (current <= 3) return i + 1
+      if (current >= total - 2) return total - 4 + i
+      return current - 2 + i
+    })
+  }
+
   const staggerContainer = {
     hidden: { opacity: 0 },
     show: {
@@ -254,30 +264,17 @@ export default function UsersManagementPage() {
             {tCommon('previous')}
           </Button>
           <div className="flex items-center gap-1">
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              let pageNum: number
-              if (totalPages <= 5) {
-                pageNum = i + 1
-              } else if (currentPage <= 3) {
-                pageNum = i + 1
-              } else if (currentPage >= totalPages - 2) {
-                pageNum = totalPages - 4 + i
-              } else {
-                pageNum = currentPage - 2 + i
-              }
-
-              return (
-                <Button
-                  key={pageNum}
-                  variant={currentPage === pageNum ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => goToPage(pageNum)}
-                  className="w-10 hover:bg-primary/10 transition-colors"
-                >
-                  {pageNum}
-                </Button>
-              )
-            })}
+            {getPageNumbers(currentPage, totalPages).map((pageNum) => (
+              <Button
+                key={pageNum}
+                variant={currentPage === pageNum ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => goToPage(pageNum)}
+                className="w-10 hover:bg-primary/10 transition-colors"
+              >
+                {pageNum}
+              </Button>
+            ))}
           </div>
           <Button
             variant="outline"

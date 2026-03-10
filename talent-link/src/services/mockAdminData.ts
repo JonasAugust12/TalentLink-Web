@@ -677,8 +677,12 @@ export const mockAdminData = {
     return { message: 'User verified successfully' }
   },
 
-  deleteUser: async (_userId: string) => {
+  deleteUser: async (userId: string) => {
     await delay(200)
+    const index = mockAllUsers.findIndex((u) => u.id === userId)
+    if (index > -1) {
+      mockAllUsers.splice(index, 1)
+    }
     return { message: 'User deleted successfully' }
   },
 }
