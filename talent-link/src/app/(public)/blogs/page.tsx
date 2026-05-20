@@ -4,14 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, Variants } from 'framer-motion'
-import {
-  BookMarked,
-  ChevronRight,
-  Search,
-  Sparkles,
-  Loader2,
-  ListPlus,
-} from 'lucide-react'
+import { BookMarked, ChevronRight, Search, Sparkles, Loader2, ListPlus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -88,7 +81,9 @@ export default function BlogsPage() {
       if (active) setBookmarkLists(lists)
     }
     loadLists()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
@@ -103,7 +98,9 @@ export default function BlogsPage() {
       }
     }
     loadBookmarkedIds()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
@@ -132,13 +129,17 @@ export default function BlogsPage() {
       }
     }
     run()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [t, activeTab, selectedListId, debouncedSearch])
 
   useEffect(() => {
     let active = true
     const fetchAuthors = async () => {
-      const authorIds = Array.from(new Set(posts.map((p: BlogPost) => p.author_id).filter(Boolean) as string[]))
+      const authorIds = Array.from(
+        new Set(posts.map((p: BlogPost) => p.author_id).filter(Boolean) as string[]),
+      )
       const missing = authorIds.filter((id: string) => !userById[id] && id !== userId)
       if (missing.length === 0) return
       const fetched = await Promise.all(
@@ -146,7 +147,9 @@ export default function BlogsPage() {
           try {
             const u = await userService.getUser(id)
             return [id, u] as const
-          } catch { return null }
+          } catch {
+            return null
+          }
         }),
       )
       if (!active) return
@@ -159,7 +162,9 @@ export default function BlogsPage() {
       }
     }
     fetchAuthors()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [posts])
 
   const handleBookmark = async (event: React.MouseEvent, postId: string) => {
@@ -169,12 +174,26 @@ export default function BlogsPage() {
       setBookmarkLoadingId(postId)
       const isCurrentlyBookmarked = bookmarkedIds.has(postId)
       if (isCurrentlyBookmarked) {
-        await blogService.unbookmarkPost(postId, selectedListId ? { list_id: selectedListId } : undefined)
-        setBookmarkedIds((prev) => { const next = new Set(prev); next.delete(postId); return next })
+        await blogService.unbookmarkPost(
+          postId,
+          selectedListId ? { list_id: selectedListId } : undefined,
+        )
+        setBookmarkedIds((prev) => {
+          const next = new Set(prev)
+          next.delete(postId)
+          return next
+        })
         toast.success(t('bookmark.remove'))
       } else {
-        await blogService.bookmarkPost(postId, selectedListId ? { list_id: selectedListId } : undefined)
-        setBookmarkedIds((prev) => { const next = new Set(prev); next.add(postId); return next })
+        await blogService.bookmarkPost(
+          postId,
+          selectedListId ? { list_id: selectedListId } : undefined,
+        )
+        setBookmarkedIds((prev) => {
+          const next = new Set(prev)
+          next.add(postId)
+          return next
+        })
         toast.success(t('bookmark.add'))
       }
       if (activeTab === 'bookmarks') {
@@ -191,7 +210,10 @@ export default function BlogsPage() {
 
   const handleCreateList = async () => {
     const name = newListName.trim()
-    if (!name) { toast.error(t('lists.new')); return }
+    if (!name) {
+      toast.error(t('lists.new'))
+      return
+    }
     try {
       setCreatingList(true)
       const created = await blogService.createBookmarkList(name)
@@ -200,7 +222,9 @@ export default function BlogsPage() {
       setSelectedListId(created.id)
       setNewListName('')
       setActiveTab('bookmarks')
-      setTimeout(() => { if (listSelectRef.current) listSelectRef.current.focus() }, 0)
+      setTimeout(() => {
+        if (listSelectRef.current) listSelectRef.current.focus()
+      }, 0)
       toast.success(t('lists.success'))
     } catch (error) {
       console.error(error)
@@ -211,6 +235,8 @@ export default function BlogsPage() {
   }
 
   const displayNameForUserId = (id?: string) => {
+    return 'Soundspal Team'
+    // Return for now
     if (!id) return 'Soundspal Team'
     if (id === userId) {
       const u = currentUser as any
@@ -330,7 +356,9 @@ export default function BlogsPage() {
                       <SelectContent>
                         <SelectItem value="">{t('lists.all')}</SelectItem>
                         {bookmarkLists.map((list) => (
-                          <SelectItem key={list.id} value={list.id}>{list.name}</SelectItem>
+                          <SelectItem key={list.id} value={list.id}>
+                            {list.name}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -409,7 +437,9 @@ export default function BlogsPage() {
                 <div className="flex flex-col md:flex-row">
                   <div className="relative md:w-1/2 aspect-[16/9] md:aspect-auto overflow-hidden bg-muted">
                     <Image
-                      src={resolveMediaUrl(featuredPost.cover_image_url || '/images/job/default-job.jpg')}
+                      src={resolveMediaUrl(
+                        featuredPost.cover_image_url || '/images/job/default-job.jpg',
+                      )}
                       alt={featuredPost.title}
                       fill
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
