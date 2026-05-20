@@ -432,7 +432,7 @@ export default function BlogsPage() {
         {/* Featured post (first post, only on explore tab) */}
         {featuredPost && activeTab === 'explore' && (
           <motion.div variants={fadeInUp}>
-            <Link href={`/blogs/${featuredPost.id}`} className="block group">
+            <Link href={`/blogs/${featuredPost.slug}`} className="block group">
               <Card className="overflow-hidden shadow-sm border-border/50 bg-card/50 backdrop-blur-sm hover:shadow-lg transition-all duration-300">
                 <div className="flex flex-col md:flex-row">
                   <div className="relative md:w-1/2 aspect-[16/9] md:aspect-auto overflow-hidden bg-muted">
@@ -510,7 +510,7 @@ export default function BlogsPage() {
           >
             {(activeTab === 'bookmarks' ? posts : restPosts).map((post) => (
               <motion.div key={post.id} variants={fadeInUp} className="h-full">
-                <Link href={`/blogs/${post.id}`} className="block h-full group">
+                <Link href={`/blogs/${post.slug}`} className="block h-full group">
                   <Card className="h-full overflow-hidden shadow-sm border-border/50 bg-card/50 backdrop-blur-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
                     {/* Compact image */}
                     <div className="relative aspect-[16/9] overflow-hidden bg-muted">

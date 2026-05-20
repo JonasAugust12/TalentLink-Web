@@ -66,7 +66,7 @@ export default function BlogDetailPage() {
       try {
         setLoading(true)
         setError(null)
-        const data = await blogService.getPostById(id)
+        const data = await blogService.getPostBySlug(id)
         if (!active) return
         setPost(data)
         setCommentCount(data.comment_count ?? 0)
@@ -79,7 +79,9 @@ export default function BlogDetailPage() {
       }
     }
     run()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [id, t])
 
   useEffect(() => {
@@ -89,10 +91,14 @@ export default function BlogDetailPage() {
       try {
         const u = await userService.getUser(post.author_id)
         if (active) setAuthorUser(u)
-      } catch (e) { console.error(e) }
+      } catch (e) {
+        console.error(e)
+      }
     }
     run()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [post?.author_id, userId])
 
   useEffect(() => {
@@ -103,10 +109,14 @@ export default function BlogDetailPage() {
         const items = await blogService.getBookmarks()
         if (!active) return
         setIsBookmarked(items.some((p: BlogPost) => p.id === post.id))
-      } catch (e) { console.error(e) }
+      } catch (e) {
+        console.error(e)
+      }
     }
     run()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [isAuthenticated, post?.id])
 
   useEffect(() => {
@@ -114,13 +124,21 @@ export default function BlogDetailPage() {
     const run = async () => {
       if (!post?.id || !post?.tags?.length) return
       try {
-        const res = await blogService.listPosts({ tag_id: post.tags[0], limit: 4, status: 'published' })
+        const res = await blogService.listPosts({
+          tag_id: post.tags[0],
+          limit: 4,
+          status: 'published',
+        })
         if (!active) return
         setRelatedPosts(res.posts.filter((p) => p.id !== post.id).slice(0, 3))
-      } catch (e) { console.error(e) }
+      } catch (e) {
+        console.error(e)
+      }
     }
     run()
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [post?.id, post?.tags])
 
   const authorName = (() => {
@@ -145,7 +163,10 @@ export default function BlogDetailPage() {
 
   const handleBookmark = async () => {
     if (!post?.id || bookmarking) return
-    if (!isAuthenticated) { router.push('/auth/login'); return }
+    if (!isAuthenticated) {
+      router.push('/auth/login')
+      return
+    }
     try {
       setBookmarking(true)
       if (isBookmarked) {
@@ -167,7 +188,10 @@ export default function BlogDetailPage() {
 
   const handleVote = async (voteType: 'like' | 'dislike') => {
     if (!post?.id) return
-    if (!isAuthenticated) { router.push('/auth/login'); return }
+    if (!isAuthenticated) {
+      router.push('/auth/login')
+      return
+    }
     try {
       setVoting(voteType)
       setVoteError(null)
@@ -183,8 +207,16 @@ export default function BlogDetailPage() {
             : { ...cur, downvote_count: Math.max(0, down - 1) }
         }
         return voteType === 'like'
-          ? { ...cur, upvote_count: up + 1, downvote_count: myVote === 'dislike' ? Math.max(0, down - 1) : down }
-          : { ...cur, downvote_count: down + 1, upvote_count: myVote === 'like' ? Math.max(0, up - 1) : up }
+          ? {
+              ...cur,
+              upvote_count: up + 1,
+              downvote_count: myVote === 'dislike' ? Math.max(0, down - 1) : down,
+            }
+          : {
+              ...cur,
+              downvote_count: down + 1,
+              upvote_count: myVote === 'like' ? Math.max(0, up - 1) : up,
+            }
       })
       const updated = isTogglingOff
         ? await blogService.removeVote(post.id)
@@ -232,7 +264,6 @@ export default function BlogDetailPage() {
 
   return (
     <div className="min-h-screen pb-20">
-
       {/* ── Hero section — matches jobs/discovery aesthetic ───────────────────── */}
       <section className="relative border-b pt-24 pb-12 md:pt-32 md:pb-16 overflow-hidden bg-linear-to-br from-primary/15 via-primary/8 to-primary/5">
         {/* Animated gradient */}
@@ -276,7 +307,10 @@ export default function BlogDetailPage() {
             {tags.length > 0 && (
               <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-5">
                 {tags.map((tag) => (
-                  <li key={tag} className="text-[11px] font-semibold text-primary uppercase tracking-widest">
+                  <li
+                    key={tag}
+                    className="text-[11px] font-semibold text-primary uppercase tracking-widest"
+                  >
                     {tag}
                   </li>
                 ))}
@@ -307,17 +341,20 @@ export default function BlogDetailPage() {
 
         <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 py-10 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] gap-12 xl:gap-20">
-
             {/* ── Left column ────────────────────────────────────────────────── */}
             <main className="min-w-0">
-
               {/* Meta row: author + date + read time + bookmark */}
               <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-6 border-b border-border/40">
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2.5">
                     <div className="relative h-9 w-9 shrink-0 rounded-full overflow-hidden bg-muted border border-border/50">
                       {authorAvatar ? (
-                        <Image src={resolveMediaUrl(authorAvatar)} alt={authorName} fill className="object-cover" />
+                        <Image
+                          src={resolveMediaUrl(authorAvatar)}
+                          alt={authorName}
+                          fill
+                          className="object-cover"
+                        />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center bg-primary text-primary-foreground text-sm font-bold">
                           {authorName.charAt(0).toUpperCase()}
@@ -325,7 +362,9 @@ export default function BlogDetailPage() {
                       )}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-foreground leading-none">{authorName}</p>
+                      <p className="text-sm font-semibold text-foreground leading-none">
+                        {authorName}
+                      </p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">{t('authorInfo')}</p>
                     </div>
                   </div>

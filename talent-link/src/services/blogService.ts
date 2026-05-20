@@ -29,7 +29,9 @@ function unwrap<T>(payload: unknown): T {
 type BlogVoteType = 'up' | 'down'
 
 function normalizeVoteType(input: string): BlogVoteType {
-  const raw = String(input || '').trim().toLowerCase()
+  const raw = String(input || '')
+    .trim()
+    .toLowerCase()
   if (!raw) throw new Error('Vote type is required')
 
   if (raw === 'up' || raw === 'like' || raw === 'upvote') return 'up'
@@ -113,9 +115,15 @@ function inferMediaType(fileNameOrUrl?: string): 'image' | 'video' | 'audio' {
 }
 
 function normalizePost(raw: unknown): BlogPost {
-  const p = (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}) as Record<string, unknown>
-  const media = (p.media as unknown) as unknown[]
-  const firstMediaUrl = Array.isArray(media) && media.length > 0 ? (media[0] as { url?: string } | undefined)?.url : undefined
+  const p = (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}) as Record<
+    string,
+    unknown
+  >
+  const media = p.media as unknown as unknown[]
+  const firstMediaUrl =
+    Array.isArray(media) && media.length > 0
+      ? (media[0] as { url?: string } | undefined)?.url
+      : undefined
   return {
     id: p.id as string,
     title: p.title as string,
@@ -144,7 +152,9 @@ function normalizePost(raw: unknown): BlogPost {
 
 function normalizeComment(raw: unknown): BlogComment {
   const comment =
-    raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : ({} as Record<string, unknown>)
+    raw && typeof raw === 'object'
+      ? (raw as Record<string, unknown>)
+      : ({} as Record<string, unknown>)
   return {
     id: comment.id as string,
     author_id: comment.author_id as string | undefined,
@@ -162,12 +172,18 @@ function normalizeComment(raw: unknown): BlogComment {
 }
 
 function normalizeListResponse(raw: unknown, params?: BlogListParams): BlogListResponse {
-  const topLevel = (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}) as Record<string, unknown>
+  const topLevel = (
+    raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  ) as Record<string, unknown>
   const data = unwrap<unknown>(raw)
-  const dataObj = (data && typeof data === 'object' ? (data as Record<string, unknown>) : {}) as Record<string, unknown>
+  const dataObj = (
+    data && typeof data === 'object' ? (data as Record<string, unknown>) : {}
+  ) as Record<string, unknown>
 
   const nestedData =
-    dataObj.data && typeof dataObj.data === 'object' ? (dataObj.data as Record<string, unknown>) : undefined
+    dataObj.data && typeof dataObj.data === 'object'
+      ? (dataObj.data as Record<string, unknown>)
+      : undefined
 
   const posts = (dataObj.posts ??
     nestedData?.posts ??
@@ -176,14 +192,13 @@ function normalizeListResponse(raw: unknown, params?: BlogListParams): BlogListR
     dataObj.data ??
     topLevel.data ??
     []) as unknown[]
-  const total =
-    (dataObj.total ??
-      nestedData?.total ??
-      (dataObj.pagination && typeof dataObj.pagination === 'object'
-        ? (dataObj.pagination as Record<string, unknown>).total_items ??
-        (dataObj.pagination as Record<string, unknown>).total
-        : undefined) ??
-      posts.length) as number
+  const total = (dataObj.total ??
+    nestedData?.total ??
+    (dataObj.pagination && typeof dataObj.pagination === 'object'
+      ? ((dataObj.pagination as Record<string, unknown>).total_items ??
+        (dataObj.pagination as Record<string, unknown>).total)
+      : undefined) ??
+    posts.length) as number
 
   return {
     posts: Array.isArray(posts) ? posts.map(normalizePost) : [],
@@ -223,7 +238,8 @@ export const blogService = {
 
     const keyword = (p.search || p.q || '').trim().toLowerCase()
     const filtered = authorFiltered.filter((post) => {
-      if (p.status && String(post.status || '').toLowerCase() !== p.status.toLowerCase()) return false
+      if (p.status && String(post.status || '').toLowerCase() !== p.status.toLowerCase())
+        return false
       if (!keyword) return true
       const searchTarget = [post.title, post.slug, post.short_description, post.brief_description]
         .filter(Boolean)
@@ -258,8 +274,13 @@ export const blogService = {
   },
 
   getPostBySlug: async (slug: string): Promise<BlogPost> => {
-    const res = await axiosClient.get(`/blogs/${encodeURIComponent(slug)}`)
-    return normalizePost(unwrap<unknown>(res.data))
+    const cached = getDraftFromCache(slug)
+    if (cached) return cached
+
+    const res = await axiosClient.get(`/blogs/slug/${slug}`)
+    const normalized = normalizePost(unwrap<unknown>(res.data))
+    upsertDraftCache(normalized)
+    return normalized
   },
 
   getComments: async (id: string): Promise<BlogComment[]> => {
@@ -286,10 +307,13 @@ export const blogService = {
     return normalizeComment(updated)
   },
 
-  deleteComment: async (commentId: string): Promise<{ id?: string; message?: string } & Record<string, unknown>> => {
+  deleteComment: async (
+    commentId: string,
+  ): Promise<{ id?: string; message?: string } & Record<string, unknown>> => {
     const res = await axiosClient.delete(`/comments/${commentId}`)
     const payload = unwrap<unknown>(res.data)
-    if (payload && typeof payload === 'object') return payload as { id?: string; message?: string } & Record<string, unknown>
+    if (payload && typeof payload === 'object')
+      return payload as { id?: string; message?: string } & Record<string, unknown>
     return { id: typeof payload === 'string' ? payload : undefined }
   },
 
@@ -356,13 +380,15 @@ export const blogService = {
     const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : undefined
     return {
       versions: (obj?.versions ??
-        (obj?.data && typeof obj.data === 'object' ? (obj.data as Record<string, unknown>).versions : undefined) ??
+        (obj?.data && typeof obj.data === 'object'
+          ? (obj.data as Record<string, unknown>).versions
+          : undefined) ??
         data ??
         []) as BlogVersionsResponse['versions'],
       total: (obj?.total ??
-        (obj?.data && typeof obj.data === 'object' ? (obj.data as Record<string, unknown>).total : undefined)) as
-        | number
-        | undefined,
+        (obj?.data && typeof obj.data === 'object'
+          ? (obj.data as Record<string, unknown>).total
+          : undefined)) as number | undefined,
     }
   },
 
@@ -426,4 +452,3 @@ export const blogService = {
     return normalizePost(unwrap<unknown>(res.data))
   },
 }
-
