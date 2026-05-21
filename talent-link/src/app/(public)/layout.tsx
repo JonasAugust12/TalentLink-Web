@@ -1,3 +1,4 @@
+import ChallengeAudioPlayer from '@/components/challenge/ChallengeAudioPlayer'
 import Header from '@/components/public/Header'
 import Footer from '@/components/public/Footer'
 
@@ -11,6 +12,7 @@ export default function GuestLayout({ children }: { children?: React.ReactNode }
 
       <main className="mx-auto w-full grow bg-background">{children}</main>
       <Footer />
+      <ChallengeAudioPlayer />
     </div>
   )
 }

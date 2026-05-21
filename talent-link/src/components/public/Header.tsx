@@ -24,7 +24,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { useTranslations } from 'next-intl'
 import LangSwitch from '@/components/public/LangSwitch'
-import { User, Settings, LogOut, MessageCircle, Briefcase, Inbox } from 'lucide-react'
+import { User, Settings, LogOut, MessageCircle, Briefcase, Inbox, Trophy } from 'lucide-react'
 import { resolveMediaUrl } from '@/lib/utils'
 import { useState } from 'react'
 
@@ -39,6 +39,7 @@ const Header = () => {
     { href: '/', label: t('navigation.home') },
     { href: '/discovery', label: t('navigation.discovery') },
     { href: '/jobs', label: t('navigation.jobs') },
+    { href: '/challenge', label: t('navigation.challenge') },
     { href: '/blogs', label: t('navigation.blogs') },
     { href: '/about', label: t('navigation.about') },
     { href: '/help', label: t('navigation.help') },
@@ -158,6 +159,12 @@ const Header = () => {
                                {t('userMenu.myProfile')}
                             </Link>
                          </Button>
+                         <Button variant="outline" className="justify-start gap-2" asChild>
+                            <Link href="/challenge/my-challenges" onClick={() => setIsOpen(false)}>
+                               <Trophy className="h-4 w-4" />
+                               {t('userMenu.myChallengesEntries')}
+                            </Link>
+                         </Button>
                          {/* Other user links */}
                          <Button variant="ghost" className="justify-start gap-2 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={handleLogout}>
                             <LogOut className="h-4 w-4" />
@@ -232,6 +239,12 @@ const Header = () => {
                       >
                         <User className="mr-2 h-4 w-4" />
                         <span>{t('userMenu.myProfile')}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/challenge/my-challenges" className="flex items-center cursor-pointer">
+                        <Trophy className="mr-2 h-4 w-4" />
+                        <span>{t('userMenu.myChallengesEntries')}</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
