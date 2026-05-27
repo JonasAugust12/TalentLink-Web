@@ -111,7 +111,7 @@ export default function TopEntriesList({
                     )}
                     <p className="text-xs text-muted-foreground">
                       {entry.scoring_status === 'scored'
-                        ? t('scorePrefix', { score: entry.total_score })
+                        ? t('scorePrefix', { score: entry.total_score ?? 0 })
                         : entry.scoring_status}
                     </p>
                   </div>
