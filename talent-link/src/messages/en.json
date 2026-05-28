@@ -86,6 +86,31 @@
     "relatedArticles": "Related articles",
     "viewProfile": "View Profile",
     "minRead": "{minutes} min read",
+    "editorialPill": {
+      "guides": "Guides",
+      "jobs": "Jobs",
+      "talent": "Talent"
+    },
+    "ctaGuide": {
+      "eyebrow": "Put this guide to work",
+      "title": "Find the right music opportunity or collaborator",
+      "description": "Soundspal connects artists, venues, producers, and creative teams so the next step after reading can become a real booking, project, or profile connection.",
+      "primary": "Find music jobs",
+      "secondary": "Discover talent"
+    },
+    "ctaPlatform": {
+      "eyebrow": "Build with Soundspal",
+      "title": "Turn music industry knowledge into momentum",
+      "description": "Create a profile, post an opportunity, or connect with people already working across the music scene.",
+      "primary": "Create profile",
+      "secondary": "Post opportunity"
+    },
+    "sidebarCta": {
+      "title": "Make your next move on Soundspal",
+      "description": "Use the guide, then connect with artists, venues, and music teams ready to work.",
+      "primary": "Join Soundspal",
+      "secondary": "Post a job"
+    },
     "bookmark": {
       "add": "Post bookmarked",
       "remove": "Post unbookmarked",

@@ -86,6 +86,31 @@
     "relatedArticles": "Bài viết liên quan",
     "viewProfile": "Xem hồ sơ",
     "minRead": "{minutes} phút đọc",
+    "editorialPill": {
+      "guides": "Hướng dẫn",
+      "jobs": "Việc làm",
+      "talent": "Tài năng"
+    },
+    "ctaGuide": {
+      "eyebrow": "Áp dụng hướng dẫn này",
+      "title": "Tìm cơ hội hoặc cộng tác viên âm nhạc phù hợp",
+      "description": "Soundspal kết nối nghệ sĩ, địa điểm biểu diễn, producer và đội ngũ sáng tạo để bước tiếp theo sau khi đọc có thể trở thành một booking, dự án hoặc kết nối thật.",
+      "primary": "Tìm việc âm nhạc",
+      "secondary": "Khám phá tài năng"
+    },
+    "ctaPlatform": {
+      "eyebrow": "Phát triển cùng Soundspal",
+      "title": "Biến kiến thức ngành nhạc thành bước tiến mới",
+      "description": "Tạo hồ sơ, đăng cơ hội hoặc kết nối với những người đang hoạt động trong cộng đồng âm nhạc.",
+      "primary": "Tạo hồ sơ",
+      "secondary": "Đăng cơ hội"
+    },
+    "sidebarCta": {
+      "title": "Bắt đầu bước tiếp theo trên Soundspal",
+      "description": "Đọc hướng dẫn, rồi kết nối với nghệ sĩ, địa điểm và đội ngũ âm nhạc sẵn sàng hợp tác.",
+      "primary": "Tham gia Soundspal",
+      "secondary": "Đăng việc"
+    },
     "bookmark": {
       "add": "Đã lưu bài viết",
       "remove": "Đã bỏ lưu bài viết",

@@ -21,7 +21,7 @@ function formatDate(value?: string) {
 }
 
 function authorName(post: BlogPost) {
-  return post.author_name || 'Soundspal Team'
+  return post.author_name || 'Soundspal'
 }
 
 function description(post: BlogPost) {
@@ -30,7 +30,7 @@ function description(post: BlogPost) {
 
 export default function BlogCard({ post, featured = false, readMoreLabel }: BlogCardProps) {
   const href = `/blogs/${post.slug || post.id}`
-  const imageUrl = resolveMediaUrl(post.cover_image_url || '/images/job/default-job.jpg')
+  const imageUrl = resolveMediaUrl(post.cover_image_url || '/images/blogs/default_blogs.png')
   const imageAlt = post.cover_image_alt || post.title
 
   if (featured) {

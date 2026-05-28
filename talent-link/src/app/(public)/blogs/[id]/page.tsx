@@ -14,6 +14,7 @@ import BlogSidebar from './_components/BlogSidebar'
 import BlogCommentSection from './_components/BlogCommentSection'
 import BlogRelatedPosts from './_components/BlogRelatedPosts'
 import BlogEngagementActions from './_components/BlogEngagementActions'
+import BlogInlineCta from './_components/BlogInlineCta'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.soundspal.com'
 
@@ -39,7 +40,7 @@ function postDescription(post: BlogPost) {
 }
 
 function authorName(post: BlogPost) {
-  return post.author_name || 'Soundspal Team'
+  return post.author_name || 'Soundspal'
 }
 
 async function getPost(slug: string) {
@@ -174,7 +175,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <section className="relative border-b pt-24 pb-12 md:pt-32 md:pb-16 overflow-hidden bg-linear-to-br from-primary/15 via-primary/8 to-primary/5">
+      <section className="relative border-b pt-24 pb-10 md:pt-32 md:pb-14 overflow-hidden bg-linear-to-br from-primary/15 via-primary/8 to-primary/5">
         <div className="absolute inset-0 bg-linear-to-br from-primary/16 via-primary/8 to-transparent" />
         <div className="relative mx-auto w-full max-w-[1200px] px-4 md:px-6 z-10">
           <Link
@@ -185,7 +186,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
             {t('back')}
           </Link>
 
-          <div className="max-w-3xl">
+          <div className="max-w-4xl">
             {tags.length > 0 && (
               <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-5">
                 {tags.map((tag) => (
@@ -199,64 +200,96 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
               </ul>
             )}
 
-            <h1 className="text-3xl md:text-4xl font-bold mb-3 tracking-tight">{post.title}</h1>
+            <h1 className="max-w-4xl text-3xl md:text-5xl font-bold mb-5 tracking-tight leading-tight">
+              {post.title}
+            </h1>
             {shortDesc && (
-              <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-2xl">
+              <p className="text-base md:text-xl text-muted-foreground leading-relaxed max-w-3xl">
                 {shortDesc}
               </p>
             )}
+
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2.5">
+                <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-border/50 bg-muted">
+                  {authorAvatar ? (
+                    <Image
+                      src={resolveMediaUrl(authorAvatar)}
+                      alt={author}
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-primary text-sm font-bold text-primary-foreground">
+                      {author.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <span className="font-medium text-foreground">{author}</span>
+              </div>
+              {post.published_at && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-4 w-4" />
+                  {formatDate(post.published_at)}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-4 w-4" />
+                {t('readTime', { minutes: post.read_time || 5 })}
+              </span>
+            </div>
           </div>
+
+          {imageUrl && (
+            <div className="relative mt-10 aspect-[16/9] w-full overflow-hidden rounded-lg border border-border/60 bg-muted shadow-sm">
+              <Image
+                src={imageUrl}
+                alt={post.cover_image_alt || post.title}
+                fill
+                priority
+                sizes="(min-width: 1200px) 1200px, 100vw"
+                className="object-cover"
+              />
+            </div>
+          )}
         </div>
       </section>
 
       <div className="w-full bg-linear-to-br from-muted/50 via-muted/30 to-muted/40 relative">
-        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 py-10 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_272px] gap-12 xl:gap-20">
+        <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 py-12 md:py-16 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,760px)_300px] gap-12 xl:gap-20">
             <main className="min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-6 border-b border-border/40">
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="relative h-9 w-9 shrink-0 rounded-full overflow-hidden bg-muted border border-border/50">
-                      {authorAvatar ? (
-                        <Image
-                          src={resolveMediaUrl(authorAvatar)}
-                          alt={author}
-                          fill
-                          className="object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-primary text-primary-foreground text-sm font-bold">
-                          {author.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground leading-none">{author}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{t('authorInfo')}</p>
-                    </div>
-                  </div>
-
-                  <span className="w-px h-8 bg-border/50 hidden sm:block" />
-
-                  {post.published_at && (
-                    <span className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {formatDate(post.published_at)}
-                    </span>
-                  )}
-
-                  <span className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Clock className="h-3.5 w-3.5" />
-                    {t('readTime', { minutes: post.read_time || 5 })}
-                  </span>
-                </div>
-              </div>
+              <BlogInlineCta
+                eyebrow={t('ctaGuide.eyebrow')}
+                title={t('ctaGuide.title')}
+                description={t('ctaGuide.description')}
+                primaryLabel={t('ctaGuide.primary')}
+                primaryHref="/jobs"
+                secondaryLabel={t('ctaGuide.secondary')}
+                secondaryHref="/discovery"
+                imageUrl={imageUrl || '/images/job/default-job.jpg'}
+                imageAlt={post.cover_image_alt || post.title}
+                className="mb-16 mt-0"
+              />
 
               {content.html ? (
                 <BlogArticle html={content.html} />
               ) : (
                 <p className="text-muted-foreground italic">{t('contentUpdating')}</p>
               )}
+
+              <BlogInlineCta
+                eyebrow={t('ctaPlatform.eyebrow')}
+                title={t('ctaPlatform.title')}
+                description={t('ctaPlatform.description')}
+                primaryLabel={t('ctaPlatform.primary')}
+                primaryHref="/auth/signup"
+                secondaryLabel={t('ctaPlatform.secondary')}
+                secondaryHref="/jobs/post"
+                imageUrl={imageUrl || '/images/job/default-job.jpg'}
+                imageAlt={post.cover_image_alt || post.title}
+                tone="platform"
+              />
 
               <BlogEngagementActions post={post} />
               <BlogCommentSection postId={post.id} />
@@ -268,7 +301,6 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
                 authorName={author}
                 authorAvatar={authorAvatar}
                 authorLabel={t('authorInfo')}
-                authorProfileHref={post.author_id ? `/profile/${post.author_id}` : undefined}
                 toc={content.toc}
               />
             </aside>
