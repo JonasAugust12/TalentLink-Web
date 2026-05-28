@@ -7,31 +7,14 @@ import { useTranslations } from 'next-intl'
 import { resolveMediaUrl } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-
-interface TocItem {
-  id: string
-  text: string
-  level: number
-}
+import type { BlogTocItem } from '@/lib/blogContent'
 
 interface BlogSidebarProps {
   authorName: string
   authorAvatar: string
   authorLabel: string
   authorProfileHref?: string
-  content: string
-}
-
-function extractToc(html: string): TocItem[] {
-  if (typeof window === 'undefined') return []
-  const parser = new DOMParser()
-  const doc = parser.parseFromString(html, 'text/html')
-  const headings = Array.from(doc.querySelectorAll('h2, h3'))
-  return headings.map((el, i) => {
-    const id = el.id || `toc-heading-${i}`
-    el.id = id
-    return { id, text: el.textContent || '', level: el.tagName === 'H2' ? 2 : 3 }
-  })
+  toc: BlogTocItem[]
 }
 
 export default function BlogSidebar({
@@ -39,16 +22,10 @@ export default function BlogSidebar({
   authorAvatar,
   authorLabel,
   authorProfileHref,
-  content,
+  toc,
 }: BlogSidebarProps) {
   const t = useTranslations('BlogDetail')
-  const [toc, setToc] = useState<TocItem[]>([])
   const [activeId, setActiveId] = useState('')
-
-  useEffect(() => {
-    const hasHtml = /<\/?[a-z][\s\S]*>/i.test(content)
-    if (hasHtml) setToc(extractToc(content))
-  }, [content])
 
   // Highlight active heading on scroll
   useEffect(() => {

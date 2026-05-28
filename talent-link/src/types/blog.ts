@@ -34,6 +34,13 @@ export interface BlogPost {
 
   // Legacy/custom fields kept optional for existing admin forms
   cover_image_url?: string
+  cover_image_alt?: string
+  meta_title?: string
+  meta_description?: string
+  canonical_url?: string
+  author_name?: string
+  author_avatar_url?: string
+  excerpt?: string
   visibility?: 'public' | 'private' | 'unlisted' | string
 }
 

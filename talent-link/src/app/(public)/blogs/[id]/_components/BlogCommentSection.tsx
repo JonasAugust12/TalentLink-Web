@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Loader2, MessageSquare } from 'lucide-react'
@@ -25,6 +25,13 @@ function formatDate(value?: string) {
 interface BlogCommentSectionProps {
   postId: string
   onCommentCountChange?: (count: number) => void
+}
+
+type DisplayUser = User & {
+  display_name?: string
+  displayName?: string
+  avatar_url?: string
+  avatarUrl?: string
 }
 
 export default function BlogCommentSection({ postId, onCommentCountChange }: BlogCommentSectionProps) {
@@ -52,24 +59,24 @@ export default function BlogCommentSection({ postId, onCommentCountChange }: Blo
   const displayName = (id?: string) => {
     if (!id) return 'User'
     if (id === userId) {
-      const u = user as any
+      const u = user as DisplayUser | undefined
       return u?.display_name || u?.displayName || u?.username || 'You'
     }
-    const u = userById[id] as any
+    const u = userById[id] as DisplayUser | undefined
     return u?.display_name || u?.displayName || u?.username || id
   }
 
   const avatarUrl = (id?: string) => {
     if (!id) return ''
     if (id === userId) {
-      const u = user as any
+      const u = user as DisplayUser | undefined
       return u?.avatar_url || u?.avatarUrl || ''
     }
-    const u = userById[id] as any
+    const u = userById[id] as DisplayUser | undefined
     return u?.avatar_url || u?.avatarUrl || ''
   }
 
-  const loadComments = async () => {
+  const loadComments = useCallback(async () => {
     try {
       setLoading(true)
       const data = await blogService.getComments(postId)
@@ -92,9 +99,9 @@ export default function BlogCommentSection({ postId, onCommentCountChange }: Blo
     } finally {
       setLoading(false)
     }
-  }
+  }, [onCommentCountChange, postId, userById, userId])
 
-  useEffect(() => { loadComments() }, [postId])
+  useEffect(() => { loadComments() }, [loadComments])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()

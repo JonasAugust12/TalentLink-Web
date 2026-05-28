@@ -13,6 +13,13 @@ interface UserStub {
   username: string
 }
 
+interface BlogStub {
+  slug: string
+  created_at?: string
+  updated_at?: string
+  published_at?: string
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static public routes (indexable pages only — no auth/private routes)
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -39,6 +46,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/blogs`,
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 0.8,
     },
     {
       url: `${baseUrl}/contact`,
@@ -94,6 +107,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Error generating job sitemap:', error)
   }
 
+  // Dynamic routes: Blogs
+  let blogRoutes: MetadataRoute.Sitemap = []
+  try {
+    const res = await fetch(`${apiUrl}/blogs?page=1&page_size=1000&status=published`, {
+      next: { revalidate: 3600 },
+    })
+    if (res.ok) {
+      const data = await res.json()
+      const payload = data.data || data
+      const blogs = payload.items || payload.posts || payload || []
+
+      blogRoutes = Array.isArray(blogs)
+        ? blogs
+            .filter((blog: BlogStub) => blog.slug)
+            .map((blog: BlogStub) => ({
+              url: `${baseUrl}/blogs/${blog.slug}`,
+              lastModified: new Date(blog.updated_at || blog.published_at || blog.created_at || Date.now()),
+              changeFrequency: 'weekly' as const,
+              priority: 0.7,
+            }))
+        : []
+    }
+  } catch (error) {
+    console.error('Error generating blog sitemap:', error)
+  }
+
   // Dynamic routes: Profiles
   let profileRoutes: MetadataRoute.Sitemap = []
   try {
@@ -121,5 +160,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Error generating profile sitemap:', error)
   }
 
-  return [...staticRoutes, ...jobRoutes, ...profileRoutes]
+  return [...staticRoutes, ...jobRoutes, ...blogRoutes, ...profileRoutes]
 }
