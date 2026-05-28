@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import {
   Drawer,
-  DrawerClose,
   DrawerContent,
   DrawerFooter,
   DrawerHeader,
@@ -25,7 +24,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { useTranslations } from 'next-intl'
 import LangSwitch from '@/components/public/LangSwitch'
-import { User, Settings, LogOut, MessageCircle, Briefcase, Inbox } from 'lucide-react'
+import { User, Settings, LogOut, MessageCircle, Briefcase, Inbox, Trophy } from 'lucide-react'
 import { resolveMediaUrl } from '@/lib/utils'
 import { useState } from 'react'
 
@@ -34,11 +33,14 @@ const Header = () => {
   const pathname = usePathname()
   const t = useTranslations('Header')
   const [isOpen, setIsOpen] = useState(false)
+  const isAdmin = user?.role?.toLowerCase() === 'admin'
 
   const navigationItems = [
     { href: '/', label: t('navigation.home') },
     { href: '/discovery', label: t('navigation.discovery') },
     { href: '/jobs', label: t('navigation.jobs') },
+    { href: '/challenge', label: t('navigation.challenge') },
+    { href: '/blogs', label: t('navigation.blogs') },
     { href: '/about', label: t('navigation.about') },
     { href: '/help', label: t('navigation.help') },
   ]
@@ -157,6 +159,12 @@ const Header = () => {
                                {t('userMenu.myProfile')}
                             </Link>
                          </Button>
+                         <Button variant="outline" className="justify-start gap-2" asChild>
+                            <Link href="/challenge/my-challenges" onClick={() => setIsOpen(false)}>
+                               <Trophy className="h-4 w-4" />
+                               {t('userMenu.myChallengesEntries')}
+                            </Link>
+                         </Button>
                          {/* Other user links */}
                          <Button variant="ghost" className="justify-start gap-2 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={handleLogout}>
                             <LogOut className="h-4 w-4" />
@@ -234,6 +242,12 @@ const Header = () => {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
+                      <Link href="/challenge/my-challenges" className="flex items-center cursor-pointer">
+                        <Trophy className="mr-2 h-4 w-4" />
+                        <span>{t('userMenu.myChallengesEntries')}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
                       <Link href={'/jobs/my-posts'} className="flex items-center cursor-pointer">
                         <Briefcase className="mr-2 h-4 w-4" />
                         <span>{t('userMenu.myJobPosts')}</span>
@@ -257,10 +271,16 @@ const Header = () => {
                         <span>{t('userMenu.settings')}</span>
                       </Link>
                     </DropdownMenuItem>
-                    {user?.role === 'admin' && <DropdownMenuItem asChild>
+                    {isAdmin && <DropdownMenuItem asChild>
                       <Link href={'/admin'} className="flex items-center cursor-pointer">
                         <ShieldUser className="mr-2 h-4 w-4" />
                         <span>{t('userMenu.adminDashboard')}</span>
+                      </Link>
+                    </DropdownMenuItem>}
+                    {!isAdmin && <DropdownMenuItem asChild>
+                      <Link href={'/blogs/manage'} className="flex items-center cursor-pointer">
+                        <ShieldUser className="mr-2 h-4 w-4" />
+                        <span>{t('userMenu.BlogsManage')}</span>
                       </Link>
                     </DropdownMenuItem>}
 
