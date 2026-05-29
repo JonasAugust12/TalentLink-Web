@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
@@ -40,6 +40,7 @@ export default function UserBlogsManagePage() {
         offset: pagination.offset,
         search: debouncedSearch || undefined,
         author_id: authorId,
+        include_drafts: true,
       })
       setPosts(res.posts || [])
       setPagination((prev) => ({ ...prev, total: res.total }))
@@ -49,7 +50,7 @@ export default function UserBlogsManagePage() {
     } finally {
       setLoading(false)
     }
-  }, [pagination.limit, pagination.offset, debouncedSearch])
+  }, [pagination.limit, pagination.offset, debouncedSearch, authorId])
 
   useEffect(() => {
     fetchPosts()
@@ -154,7 +155,10 @@ export default function UserBlogsManagePage() {
               className="space-y-4"
               initial="hidden"
               animate="show"
-              variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.05 } } }}
+              variants={{
+                hidden: { opacity: 0 },
+                show: { opacity: 1, transition: { staggerChildren: 0.05 } },
+              }}
             >
               {posts.map((post) => {
                 const cover = post.cover_image_url ? resolveMediaUrl(post.cover_image_url) : ''
@@ -164,7 +168,10 @@ export default function UserBlogsManagePage() {
                 return (
                   <motion.div
                     key={post.id}
-                    variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.3 } } }}
+                    variants={{
+                      hidden: { opacity: 0, y: 20 },
+                      show: { opacity: 1, y: 0, transition: { duration: 0.3 } },
+                    }}
                   >
                     <Card className="group overflow-hidden rounded-2xl border-border/50 bg-card/80 transition-colors hover:border-primary/30">
                       <CardContent className="flex flex-col gap-4 p-4 md:flex-row">
@@ -183,16 +190,25 @@ export default function UserBlogsManagePage() {
 
                         <div className="flex min-w-0 flex-1 flex-col">
                           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                            <Badge variant={isPublished ? 'default' : 'secondary'} className="capitalize">
+                            <Badge
+                              variant={isPublished ? 'default' : 'secondary'}
+                              className="capitalize"
+                            >
                               {statusLabel}
                             </Badge>
                             {post.published_at && (
-                              <span className="text-muted-foreground">{formatDate(post.published_at)}</span>
+                              <span className="text-muted-foreground">
+                                {formatDate(post.published_at)}
+                              </span>
                             )}
                           </div>
 
-                          <h3 className="line-clamp-2 text-xl font-semibold leading-tight">{post.title}</h3>
-                          <p className="mt-1 truncate text-xs text-muted-foreground">/{post.slug}</p>
+                          <h3 className="line-clamp-2 text-xl font-semibold leading-tight">
+                            {post.title}
+                          </h3>
+                          <p className="mt-1 truncate text-xs text-muted-foreground">
+                            /{post.slug}
+                          </p>
                           {post.brief_description && (
                             <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
                               {post.brief_description}

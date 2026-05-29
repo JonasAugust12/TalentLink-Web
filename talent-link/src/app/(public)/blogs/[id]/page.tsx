@@ -138,11 +138,15 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
     )
   }
 
-  const content = prepareBlogContent(post.content || '')
+  const imageUrl = post.cover_image_url ? resolveMediaUrl(post.cover_image_url) : undefined
+  const content = prepareBlogContent(post.content || '', {
+    title: post.title,
+    sectionImageUrl: imageUrl,
+    sectionImageAlt: post.cover_image_alt || post.title,
+  })
   const shortDesc = postDescription(post)
   const tags = post.tags ?? []
   const canonical = post.canonical_url || `${APP_URL}/blogs/${post.slug || id}`
-  const imageUrl = post.cover_image_url ? resolveMediaUrl(post.cover_image_url) : undefined
   const author = authorName(post)
   const authorAvatar = post.author_avatar_url || ''
   const jsonLd = {
@@ -286,8 +290,8 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
                 primaryHref="/auth/signup"
                 secondaryLabel={t('ctaPlatform.secondary')}
                 secondaryHref="/jobs/post"
-                imageUrl={imageUrl || '/images/job/default-job.jpg'}
-                imageAlt={post.cover_image_alt || post.title}
+                imageUrl="/images/job/default-job.jpg"
+                imageAlt="Soundspal creative talent platform"
                 tone="platform"
               />
 

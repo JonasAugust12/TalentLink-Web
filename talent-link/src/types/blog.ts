@@ -1,4 +1,4 @@
-export type BlogPostStatus = 'draft' | 'published' | 'archived' | 'deleted'
+export type BlogPostStatus = 'draft' | 'review' | 'scheduled' | 'published' | 'archived' | 'deleted'
 
 export interface BlogPostMedia {
   id: string
@@ -7,6 +7,8 @@ export interface BlogPostMedia {
   post_id?: string
   embed_id?: string
   duration_seconds?: number
+  alt_text?: string
+  caption?: string
 }
 
 export interface BlogPost {
@@ -42,6 +44,8 @@ export interface BlogPost {
   author_avatar_url?: string
   excerpt?: string
   visibility?: 'public' | 'private' | 'unlisted' | string
+  featured?: boolean
+  scheduled_at?: string
 }
 
 export interface BlogCommentAudio {
@@ -80,6 +84,8 @@ export interface BlogListParams {
   search?: string
   q?: string
   status?: string
+  include_drafts?: boolean
+  include_all_statuses?: boolean
   tag_id?: string
   topic_id?: string
   sort_by?: string
@@ -131,6 +137,13 @@ export interface CreateBlogPostRequest {
   status?: BlogPostStatus | string
   visibility?: string
   cover_image_url?: string
+  cover_image_alt?: string
+  excerpt?: string
+  meta_title?: string
+  meta_description?: string
+  canonical_url?: string
+  featured?: boolean
+  scheduled_at?: string
 }
 
 export type UpdateBlogPostRequest = Partial<CreateBlogPostRequest>
