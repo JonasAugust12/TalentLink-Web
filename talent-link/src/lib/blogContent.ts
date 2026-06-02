@@ -1,3 +1,5 @@
+import { resolveMediaUrl } from '@/lib/utils'
+
 export interface BlogTocItem {
   id: string
   text: string
@@ -6,8 +8,6 @@ export interface BlogTocItem {
 
 interface PrepareBlogContentOptions {
   title?: string
-  sectionImageUrl?: string
-  sectionImageAlt?: string
 }
 
 function slugify(value: string) {
@@ -96,16 +96,13 @@ function normalizeEditorHtml(html: string) {
     )
 }
 
-function addInlineSectionImage(html: string, imageUrl?: string, imageAlt?: string) {
-  if (!imageUrl || /<img[\s>]/i.test(html)) return html
-
-  const figure = `<figure class="blog-inline-figure"><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(imageAlt || '')}" loading="lazy" /><figcaption>${escapeHtml(imageAlt || '')}</figcaption></figure>`
-  const firstSectionParagraph = /(<h2[^>]*>[\s\S]*?<\/h2>\s*<p>[\s\S]*?<\/p>)/
-  if (firstSectionParagraph.test(html)) {
-    return html.replace(firstSectionParagraph, `$1${figure}`)
-  }
-
-  return html
+function normalizeMediaSources(html: string) {
+  return html.replace(
+    /(<img\b[^>]*\ssrc=)(['"])(.*?)\2/gi,
+    (_match, prefix: string, quote: string, src: string) => {
+      return `${prefix}${quote}${escapeHtml(resolveMediaUrl(src))}${quote}`
+    },
+  )
 }
 
 export function prepareBlogContent(
@@ -119,7 +116,9 @@ export function prepareBlogContent(
 
   const usedIds = new Set<string>()
   const toc: BlogTocItem[] = []
-  const sanitized = stripDuplicateTitle(sanitizeBlogHtml(sourceHtml), options.title)
+  const sanitized = normalizeMediaSources(
+    stripDuplicateTitle(sanitizeBlogHtml(sourceHtml), options.title),
+  )
   const withHeadingIds = sanitized.replace(
     /<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi,
     (match, level: string, attrs: string, inner: string) => {
@@ -138,11 +137,5 @@ export function prepareBlogContent(
       return `<h${level}${attrsWithoutId} id="${id}">${inner}</h${level}>`
     },
   )
-  const html = addInlineSectionImage(
-    withHeadingIds,
-    options.sectionImageUrl,
-    options.sectionImageAlt || options.title,
-  )
-
-  return { html, toc }
+  return { html: withHeadingIds, toc }
 }

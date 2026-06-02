@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 
 import { blogService } from '@/services/blogService'
 import type { CreateBlogPostRequest } from '@/types/blog'
-import { createBlogSlug, getBlogEditorialWarnings } from '@/lib/blogAdmin'
+import { createBlogSlug, getBlogEditorialWarnings, plainTextFromHtml } from '@/lib/blogAdmin'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -51,7 +51,7 @@ export default function AdminBlogNewPage() {
     if (!metaDescription.trim()) return false
     if (!topicId.trim()) return false
     if (tags.length === 0) return false
-    if (content.trim().length < 20) return false
+    if (plainTextFromHtml(content).length < 20) return false
     return true
   }, [title, slug, shortDescription, metaTitle, metaDescription, topicId, tags.length, content])
 

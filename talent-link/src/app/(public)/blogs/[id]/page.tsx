@@ -141,8 +141,6 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
   const imageUrl = post.cover_image_url ? resolveMediaUrl(post.cover_image_url) : undefined
   const content = prepareBlogContent(post.content || '', {
     title: post.title,
-    sectionImageUrl: imageUrl,
-    sectionImageAlt: post.cover_image_alt || post.title,
   })
   const shortDesc = postDescription(post)
   const tags = post.tags ?? []

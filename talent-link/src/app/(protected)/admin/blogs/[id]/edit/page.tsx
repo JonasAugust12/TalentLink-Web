@@ -46,6 +46,7 @@ export default function AdminBlogEditPage() {
           slug={editor.slug}
           shortDescription={editor.shortDescription}
           contentHtml={editor.contentHtml}
+          onUploadMedia={editor.handleUploadBodyMedia}
           onTitleChange={editor.handleTitleChange}
           onSlugChange={editor.setSlug}
           onShortDescriptionChange={editor.handleShortDescriptionChange}

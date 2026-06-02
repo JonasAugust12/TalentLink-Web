@@ -98,6 +98,7 @@ export function BlogEditMain({
   slug,
   shortDescription,
   contentHtml,
+  onUploadMedia,
   onTitleChange,
   onSlugChange,
   onShortDescriptionChange,
@@ -109,6 +110,10 @@ export function BlogEditMain({
   slug: string
   shortDescription: string
   contentHtml: string
+  onUploadMedia?: (
+    file: File,
+    options?: { alt_text?: string; caption?: string },
+  ) => Promise<string>
   onTitleChange: (value: string) => void
   onSlugChange: (value: string) => void
   onShortDescriptionChange: (value: string) => void
@@ -164,7 +169,12 @@ export function BlogEditMain({
         </div>
       </div>
 
-      <BlogRichEditor contentHtml={contentHtml} onChange={onContentChange} />
+      <BlogRichEditor
+        contentHtml={contentHtml}
+        title={title}
+        onChange={onContentChange}
+        onUploadMedia={onUploadMedia}
+      />
     </main>
   )
 }

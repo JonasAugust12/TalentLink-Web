@@ -4,7 +4,7 @@ import type { FormEvent, RefObject } from 'react'
 import Link from 'next/link'
 import { Loader2, Save } from 'lucide-react'
 
-import { createBlogSlug } from '@/lib/blogAdmin'
+import { createBlogSlug, plainTextFromHtml } from '@/lib/blogAdmin'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -15,10 +15,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 
 import { BlogCoverPanel } from './BlogCoverPanel'
 import { BlogEditorialChecks } from './BlogEditorialChecks'
+import { BlogRichEditor } from './BlogRichEditor'
 import { BlogSeoFields } from './BlogSeoFields'
 
 interface BlogCreateFormProps {
@@ -54,6 +54,8 @@ interface BlogCreateFormProps {
 }
 
 export function BlogCreateForm(props: BlogCreateFormProps) {
+  const plainContentLength = plainTextFromHtml(props.content).length
+
   return (
     <form className="space-y-8" onSubmit={props.onSubmit}>
       <section className="grid gap-6 md:grid-cols-2">
@@ -140,24 +142,6 @@ export function BlogCreateForm(props: BlogCreateFormProps) {
         required
       />
 
-      <div className="space-y-2">
-        <Label htmlFor="content">Article body *</Label>
-        <Textarea
-          id="content"
-          value={props.content}
-          onChange={(event) => props.onContentChange(event.target.value)}
-          placeholder="<p>Intro paragraph...</p>&#10;<h2>1. First section</h2>&#10;<p>Section content...</p>"
-          rows={12}
-          minLength={20}
-          required
-        />
-        {props.content.trim().length > 0 && props.content.trim().length < 20 && (
-          <p className="text-xs text-destructive">
-            Content must be at least 20 characters ({props.content.trim().length}/20).
-          </p>
-        )}
-      </div>
-
       <BlogCoverPanel
         inputRef={props.fileInputRef}
         coverSrc={props.coverPreview}
@@ -165,6 +149,19 @@ export function BlogCreateForm(props: BlogCreateFormProps) {
         onCoverImageAltChange={props.onCoverImageAltChange}
         onFileChange={props.onCoverFileChange}
       />
+
+      <div className="space-y-2">
+        <BlogRichEditor
+          contentHtml={props.content}
+          title={props.title}
+          onChange={props.onContentChange}
+        />
+        {plainContentLength > 0 && plainContentLength < 20 && (
+          <p className="text-xs text-destructive">
+            Content must be at least 20 characters ({plainContentLength}/20).
+          </p>
+        )}
+      </div>
 
       <BlogEditorialChecks content={props.content} warnings={props.editorialWarnings} />
 

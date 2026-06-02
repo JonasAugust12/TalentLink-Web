@@ -572,7 +572,10 @@ export const blogService = {
     options?: { alt_text?: string; caption?: string },
   ): Promise<{ url?: string; file_url?: string; post?: BlogPost } & Record<string, unknown>> => {
     const uploaded = await userService.uploadMedia(file)
-    const uploadedUrl = uploaded?.file_url
+    const uploadedUrl =
+      uploaded?.file_url ||
+      (uploaded as typeof uploaded & { url?: string; path?: string })?.url ||
+      (uploaded as typeof uploaded & { url?: string; path?: string })?.path
     if (!uploadedUrl) {
       throw new Error('Upload media thành công nhưng không nhận được URL file')
     }

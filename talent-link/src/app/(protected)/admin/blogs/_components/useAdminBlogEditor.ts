@@ -233,6 +233,32 @@ export function useAdminBlogEditor(id: string) {
     }
   }
 
+  const handleUploadBodyMedia = async (
+    file: File,
+    options?: { alt_text?: string; caption?: string },
+  ) => {
+    if (!post) throw new Error('Create the post before uploading body media.')
+
+    const res = await blogService.uploadMedia(post.id, file, options)
+    const url = res?.url || res?.file_url
+    if (!url) throw new Error('Upload completed but no media URL was returned.')
+
+    if (res.post) {
+      setPost((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...res.post,
+              content: contentHtml,
+              status: res.post?.status || prev.status,
+            }
+          : res.post || prev,
+      )
+    }
+
+    return resolveMediaUrl(url)
+  }
+
   const loadVersions = async () => {
     if (!post) return
     await loadVersionsForPost(post.id)
@@ -279,6 +305,7 @@ export function useAdminBlogEditor(id: string) {
     handlePublish,
     handleDelete,
     handleSelectCover,
+    handleUploadBodyMedia,
     loadVersions,
   }
 }
