@@ -17,7 +17,7 @@
       "adminDashboard": "Admin Dashboard",
       "settings": "Settings",
       "logout": "Logout",
-      "BlogsManage": "Blogs Management"
+      "savedArticles": "Saved articles"
     }
   },
   "BlogsPage": {
@@ -60,6 +60,10 @@
     "saved": "Saved",
     "like": "Like",
     "dislike": "Dislike",
+    "share": "Share",
+    "shareSuccess": "Article link copied",
+    "shareError": "Could not share this article",
+    "voteError": "Could not update your vote. Please try again.",
     "writeComment": "Write a comment...",
     "postComment": "Post Comment",
     "reply": "Reply",
@@ -75,7 +79,9 @@
     "replyTo": "Reply to {name}...",
     "commentEmpty": "Comment content cannot be empty",
     "commentError": "Could not post comment. Please try again.",
-    "deleteConfirm": "Are you sure you want to delete this comment?",
+    "deleteTitle": "Delete comment?",
+    "deleteDescription": "This removes your comment from the discussion. This action cannot be undone.",
+    "confirmDelete": "Delete comment",
     "authorInfo": "Talent connection platform.",
     "loginRequired": "You need to log in to write a comment.",
     "loginNow": "Log in now",
@@ -116,6 +122,37 @@
       "remove": "Post unbookmarked",
       "error": "Action failed"
     }
+  },
+  "SavedBlogs": {
+    "eyebrow": "Reading library",
+    "title": "Saved articles",
+    "subtitle": "Keep useful guides close and organize them into collections for later.",
+    "collections": "Collections",
+    "allSaved": "All saved",
+    "newCollection": "New collection",
+    "listPlaceholder": "e.g. Career planning",
+    "createList": "Create collection",
+    "listCreated": "Collection created",
+    "listCreateError": "Could not create collection",
+    "articles": "Articles",
+    "resultCount": "{count} articles",
+    "search": "Search saved articles...",
+    "retry": "Retry",
+    "loadError": "Could not load your saved articles.",
+    "loadListsError": "Could not load your collections.",
+    "emptyTitle": "No saved articles yet",
+    "emptyDescription": "Bookmark an article when you want to return to it. Your saved guides will appear here.",
+    "noMatches": "No matching articles",
+    "noMatchesDescription": "Try another search or select a different collection.",
+    "browse": "Browse articles",
+    "actions": "Saved article actions",
+    "openArticle": "Open article",
+    "organize": "Add to collections",
+    "noLists": "Create a collection to organize this article",
+    "remove": "Remove from saved",
+    "removed": "Article removed from saved",
+    "listUpdated": "Collection updated",
+    "actionError": "Could not update saved article"
   },
   "BlogEditor": {
     "createNew": "Create New Post",

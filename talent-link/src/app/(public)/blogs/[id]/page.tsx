@@ -11,12 +11,12 @@ import { resolveMediaUrl } from '@/lib/utils'
 import type { BlogPost } from '@/types/blog'
 import BlogArticle from './_components/BlogArticle'
 import BlogSidebar from './_components/BlogSidebar'
-import BlogCommentSection from './_components/BlogCommentSection'
 import BlogRelatedPosts from './_components/BlogRelatedPosts'
-import BlogEngagementActions from './_components/BlogEngagementActions'
 import BlogInlineCta from './_components/BlogInlineCta'
+import BlogReaderInteractions from './_components/BlogReaderInteractions'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.soundspal.com'
+const SOUNDSPAL_AUTHOR_AVATAR = '/icon1.png'
 
 interface BlogDetailPageProps {
   params: Promise<{ id: string }>
@@ -146,7 +146,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
   const tags = post.tags ?? []
   const canonical = post.canonical_url || `${APP_URL}/blogs/${post.slug || id}`
   const author = authorName(post)
-  const authorAvatar = post.author_avatar_url || ''
+  const authorAvatar = post.author_avatar_url || SOUNDSPAL_AUTHOR_AVATAR
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -293,8 +293,7 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
                 tone="platform"
               />
 
-              <BlogEngagementActions post={post} />
-              <BlogCommentSection postId={post.id} />
+              <BlogReaderInteractions post={post} />
               <BlogRelatedPosts posts={relatedPosts} />
             </main>
 

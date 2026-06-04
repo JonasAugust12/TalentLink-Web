@@ -46,6 +46,8 @@ export interface BlogPost {
   visibility?: 'public' | 'private' | 'unlisted' | string
   featured?: boolean
   scheduled_at?: string
+  list_ids?: string[]
+  list_names?: string[]
 }
 
 export interface BlogCommentAudio {
@@ -67,6 +69,8 @@ export interface BlogComment {
   depth?: number
   timestamp_seconds?: number
   audio?: BlogCommentAudio
+  author_avatar_url?: string
+  author_username?: string
 }
 
 export interface CreateBlogCommentPayload {
@@ -173,6 +177,12 @@ export interface BookmarkItem {
   list_id?: string
   post_id?: string
   user_id?: string
+}
+
+export interface UnbookmarkResult {
+  is_bookmarked?: boolean
+  post_id?: string
+  removed_count?: number
 }
 
 export interface BookmarkListItem {

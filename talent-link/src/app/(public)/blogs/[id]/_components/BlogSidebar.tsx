@@ -10,6 +10,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import type { BlogTocItem } from '@/lib/blogContent'
 
+const SOUNDSPAL_AUTHOR_AVATAR = '/icon1.png'
+
 interface BlogSidebarProps {
   authorName: string
   authorAvatar: string
@@ -25,6 +27,7 @@ export default function BlogSidebar({
 }: BlogSidebarProps) {
   const t = useTranslations('BlogDetail')
   const [activeId, setActiveId] = useState('')
+  const avatarSrc = authorAvatar || SOUNDSPAL_AUTHOR_AVATAR
 
   // Highlight active heading on scroll
   useEffect(() => {
@@ -52,18 +55,12 @@ export default function BlogSidebar({
           </p>
           <div className="flex items-center gap-3 mb-4">
             <div className="relative h-12 w-12 shrink-0 rounded-full overflow-hidden bg-muted border border-border/50">
-              {authorAvatar ? (
-                <Image
-                  src={resolveMediaUrl(authorAvatar)}
-                  alt={authorName}
-                  fill
-                  className="object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-primary text-primary-foreground text-base font-bold">
-                  {authorName.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <Image
+                src={resolveMediaUrl(avatarSrc)}
+                alt={authorName}
+                fill
+                className="object-cover"
+              />
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground">{authorName}</p>

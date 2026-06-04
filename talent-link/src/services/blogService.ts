@@ -13,6 +13,7 @@ import type {
   BookmarkPayload,
   CreateBlogCommentPayload,
   CreateBlogPostRequest,
+  UnbookmarkResult,
   UpdateBlogPostRequest,
 } from '@/types/blog'
 
@@ -98,15 +99,6 @@ function removeDraftFromCache(idOrSlug: string) {
   writeDraftCache(cache)
 }
 
-function isHttpStatus(error: unknown, status: number) {
-  return (
-    !!error &&
-    typeof error === 'object' &&
-    'response' in error &&
-    (error as { response?: { status?: number } }).response?.status === status
-  )
-}
-
 function readBookmarkListsCache(): BookmarkListItem[] {
   if (!canUseLocalStorage()) return []
   try {
@@ -124,8 +116,23 @@ function writeBookmarkListsCache(lists: BookmarkListItem[]) {
   try {
     window.localStorage.setItem(BOOKMARK_LIST_CACHE_KEY, JSON.stringify(lists))
   } catch {
-    // ignore
+    // Ignore storage failures; bookmark lists still work from the API response.
   }
+}
+
+function upsertBookmarkListCache(list: BookmarkListItem) {
+  if (!list?.id) return
+  const lists = readBookmarkListsCache()
+  writeBookmarkListsCache([list, ...lists.filter((item) => item.id !== list.id)])
+}
+
+function isHttpStatus(error: unknown, status: number) {
+  return (
+    !!error &&
+    typeof error === 'object' &&
+    'response' in error &&
+    (error as { response?: { status?: number } }).response?.status === status
+  )
 }
 
 function inferMediaType(fileNameOrUrl?: string): 'image' | 'video' | 'audio' {
@@ -177,6 +184,8 @@ function normalizePost(raw: unknown): BlogPost {
     visibility: p.visibility as BlogPost['visibility'],
     featured: p.featured as boolean | undefined,
     scheduled_at: p.scheduled_at as string | undefined,
+    list_ids: (Array.isArray(p.list_ids) ? p.list_ids : []) as string[],
+    list_names: (Array.isArray(p.list_names) ? p.list_names : []) as string[],
   }
 }
 
@@ -226,6 +235,8 @@ function normalizePostPatch(raw: unknown): Partial<BlogPost> {
   if ('visibility' in p) patch.visibility = p.visibility as BlogPost['visibility']
   if ('featured' in p) patch.featured = p.featured as boolean | undefined
   if ('scheduled_at' in p) patch.scheduled_at = p.scheduled_at as string | undefined
+  if (Array.isArray(p.list_ids)) patch.list_ids = p.list_ids as string[]
+  if (Array.isArray(p.list_names)) patch.list_names = p.list_names as string[]
 
   return patch
 }
@@ -248,6 +259,8 @@ function normalizeComment(raw: unknown): BlogComment {
     depth: comment.depth as number | undefined,
     timestamp_seconds: comment.timestamp_seconds as number | undefined,
     audio: (comment.audio ?? comment.audio_attachment) as BlogComment['audio'],
+    author_avatar_url: comment.author_avatar_url as string | undefined,
+    author_username: comment.author_username as string | undefined,
   }
 }
 
@@ -445,6 +458,11 @@ export const blogService = {
     return normalized
   },
 
+  getFreshPostById: async (id: string): Promise<BlogPost> => {
+    const res = await axiosClient.get(`/blogs/${id}`)
+    return normalizePost(unwrap<unknown>(res.data))
+  },
+
   getPostBySlug: async (slug: string): Promise<BlogPost> => {
     const cached = getDraftFromCache(slug)
     if (cached) return cached
@@ -634,48 +652,44 @@ export const blogService = {
     return unwrap<BookmarkItem>(res.data)
   },
 
-  unbookmarkPost: async (id: string, payload?: BookmarkPayload): Promise<void> => {
-    await axiosClient.delete(`/blogs/${id}/bookmark`, { data: payload || {} })
+  unbookmarkPost: async (id: string, payload?: BookmarkPayload): Promise<UnbookmarkResult> => {
+    const res = await axiosClient.delete(`/blogs/${id}/bookmark`, { data: payload || {} })
+    return unwrap<UnbookmarkResult>(res.data)
   },
 
   getBookmarks: async (listId?: string): Promise<BlogPost[]> => {
     const params = listId ? { list_id: listId } : undefined
-    let lastError: unknown
-    for (const endpoint of ['/bookmarks', '/blogs/bookmarks']) {
-      try {
-        const res = await axiosClient.get(endpoint, { params })
-        const data = unwrap<unknown>(res.data)
-        const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : undefined
-        const items = (Array.isArray(data) ? data : (obj?.data ?? [])) as unknown
-        return Array.isArray(items) ? items.map(normalizePost) : []
-      } catch (error) {
-        lastError = error
-      }
-    }
-    throw lastError
+    const res = await axiosClient.get('/bookmarks', { params })
+    const data = unwrap<unknown>(res.data)
+    const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : undefined
+    const items = (Array.isArray(data) ? data : (obj?.data ?? [])) as unknown
+    return Array.isArray(items) ? items.map(normalizePost) : []
   },
 
   createBookmarkList: async (name: string): Promise<BookmarkListItem> => {
-    let created: BookmarkListItem | null = null
-    let lastError: unknown
-    for (const endpoint of ['/bookmarks/lists', '/blogs/bookmarks/lists']) {
-      try {
-        const res = await axiosClient.post(endpoint, { name })
-        created = unwrap<BookmarkListItem>(res.data)
-        break
-      } catch (error) {
-        lastError = error
-      }
-    }
-    if (!created) throw lastError
-    const existing = readBookmarkListsCache()
-    const merged = [created, ...existing.filter((item) => item.id !== created.id)]
-    writeBookmarkListsCache(merged)
+    const res = await axiosClient.post('/bookmarks/lists', { name })
+    const created = unwrap<BookmarkListItem>(res.data)
+    upsertBookmarkListCache(created)
     return created
   },
 
   getBookmarkLists: async (): Promise<BookmarkListItem[]> => {
-    return readBookmarkListsCache()
+    try {
+      const res = await axiosClient.get('/bookmarks/lists')
+      const data = unwrap<unknown>(res.data)
+      const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : undefined
+      const items = (Array.isArray(data) ? data : (obj?.data ?? [])) as unknown
+      const lists = Array.isArray(items) ? (items as BookmarkListItem[]) : []
+      const cached = readBookmarkListsCache()
+      const merged = [
+        ...lists,
+        ...cached.filter((item) => !lists.some((list) => list.id === item.id)),
+      ]
+      writeBookmarkListsCache(merged)
+      return merged
+    } catch {
+      return readBookmarkListsCache()
+    }
   },
 
   votePost: async (id: string, voteType: string): Promise<BlogPost> => {
