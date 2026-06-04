@@ -1,4 +1,4 @@
-import { withSentryConfig } from '@sentry/nextjs';
+import { withSentryConfig } from '@sentry/nextjs'
 // next.config.ts
 /* eslint-disable @typescript-eslint/no-require-imports */
 import type { NextConfig } from 'next'
@@ -7,6 +7,25 @@ import type { NextConfig } from 'next'
 const withNextIntl = require('next-intl/plugin')('./src/i18n/request.ts')
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        source: '/blogs/manage',
+        destination: '/blogs',
+        permanent: false,
+      },
+      {
+        source: '/blogs/new',
+        destination: '/blogs',
+        permanent: false,
+      },
+      {
+        source: '/blogs/edit/:id',
+        destination: '/blogs',
+        permanent: false,
+      },
+    ]
+  },
   async rewrites() {
     return [
       {
@@ -47,9 +66,9 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   // For all available options, see:
   // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 
-  org: "soundspal",
+  org: 'soundspal',
 
-  project: "soundspal",
+  project: 'soundspal',
 
   // Only print logs for uploading source maps in CI
   silent: !process.env.CI,
@@ -64,7 +83,7 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   // This can increase your server load as well as your hosting bill.
   // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
   // side errors will fail.
-  tunnelRoute: "/monitoring",
+  tunnelRoute: '/monitoring',
 
   webpack: {
     // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
@@ -79,4 +98,4 @@ export default withSentryConfig(withNextIntl(nextConfig), {
       removeDebugLogging: true,
     },
   },
-});
+})

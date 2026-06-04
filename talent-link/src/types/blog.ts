@@ -1,4 +1,4 @@
-export type BlogPostStatus = 'draft' | 'published' | 'archived' | 'deleted'
+export type BlogPostStatus = 'draft' | 'review' | 'scheduled' | 'published' | 'archived' | 'deleted'
 
 export interface BlogPostMedia {
   id: string
@@ -7,7 +7,28 @@ export interface BlogPostMedia {
   post_id?: string
   embed_id?: string
   duration_seconds?: number
+  alt_text?: string
+  caption?: string
 }
+
+export interface BlogTopic {
+  id: string
+  name: string
+  slug: string
+  description?: string
+  meta_title?: string
+  meta_description?: string
+  post_count?: number
+}
+
+export interface BlogTag {
+  id: string
+  name: string
+  slug: string
+  post_count?: number
+}
+
+export type BlogViewerVote = 'up' | 'down' | null
 
 export interface BlogPost {
   id: string
@@ -34,7 +55,23 @@ export interface BlogPost {
 
   // Legacy/custom fields kept optional for existing admin forms
   cover_image_url?: string
+  cover_image_alt?: string
+  meta_title?: string
+  meta_description?: string
+  canonical_url?: string
+  author_name?: string
+  author_avatar_url?: string
+  excerpt?: string
   visibility?: 'public' | 'private' | 'unlisted' | string
+  featured?: boolean
+  scheduled_at?: string
+  topic?: BlogTopic
+  tag_objects?: BlogTag[]
+  viewer_vote?: BlogViewerVote
+  is_bookmarked?: boolean
+  bookmarked_list_ids?: string[]
+  list_ids?: string[]
+  list_names?: string[]
 }
 
 export interface BlogCommentAudio {
@@ -56,6 +93,9 @@ export interface BlogComment {
   depth?: number
   timestamp_seconds?: number
   audio?: BlogCommentAudio
+  author_avatar_url?: string
+  author_username?: string
+  child_count?: number
 }
 
 export interface CreateBlogCommentPayload {
@@ -73,6 +113,8 @@ export interface BlogListParams {
   search?: string
   q?: string
   status?: string
+  include_drafts?: boolean
+  include_all_statuses?: boolean
   tag_id?: string
   topic_id?: string
   sort_by?: string
@@ -124,6 +166,13 @@ export interface CreateBlogPostRequest {
   status?: BlogPostStatus | string
   visibility?: string
   cover_image_url?: string
+  cover_image_alt?: string
+  excerpt?: string
+  meta_title?: string
+  meta_description?: string
+  canonical_url?: string
+  featured?: boolean
+  scheduled_at?: string
 }
 
 export type UpdateBlogPostRequest = Partial<CreateBlogPostRequest>
@@ -155,9 +204,16 @@ export interface BookmarkItem {
   user_id?: string
 }
 
+export interface UnbookmarkResult {
+  is_bookmarked?: boolean
+  post_id?: string
+  removed_count?: number
+}
+
 export interface BookmarkListItem {
   id: string
   name: string
   user_id?: string
   created_at?: string
+  updated_at?: string
 }

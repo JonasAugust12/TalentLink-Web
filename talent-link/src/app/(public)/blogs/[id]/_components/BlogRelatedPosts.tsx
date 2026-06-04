@@ -40,7 +40,7 @@ export default function BlogRelatedPosts({ posts }: BlogRelatedPostsProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.08, duration: 0.3 }}
           >
-            <Link href={`/blogs/${post.id}`} className="block group h-full">
+            <Link href={`/blogs/${post.slug || post.id}`} className="block group h-full">
               <Card className="h-full overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
                 <div className="relative aspect-[16/9] overflow-hidden bg-muted">
                   <Image

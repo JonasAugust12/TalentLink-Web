@@ -3,7 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { ShieldUser, Menu } from 'lucide-react'
+import { Bookmark, ShieldUser, Menu } from 'lucide-react'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -263,6 +263,12 @@ const Header = () => {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
+                      <Link href="/blogs/saved" className="flex items-center cursor-pointer">
+                        <Bookmark className="mr-2 h-4 w-4" />
+                        <span>{t('userMenu.savedArticles')}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
                       <Link
                         href="/settings/my-profile"
                         className="flex items-center cursor-pointer"
@@ -277,13 +283,6 @@ const Header = () => {
                         <span>{t('userMenu.adminDashboard')}</span>
                       </Link>
                     </DropdownMenuItem>}
-                    {!isAdmin && <DropdownMenuItem asChild>
-                      <Link href={'/blogs/manage'} className="flex items-center cursor-pointer">
-                        <ShieldUser className="mr-2 h-4 w-4" />
-                        <span>{t('userMenu.BlogsManage')}</span>
-                      </Link>
-                    </DropdownMenuItem>}
-
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={handleLogout}
