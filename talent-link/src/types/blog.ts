@@ -11,6 +11,25 @@ export interface BlogPostMedia {
   caption?: string
 }
 
+export interface BlogTopic {
+  id: string
+  name: string
+  slug: string
+  description?: string
+  meta_title?: string
+  meta_description?: string
+  post_count?: number
+}
+
+export interface BlogTag {
+  id: string
+  name: string
+  slug: string
+  post_count?: number
+}
+
+export type BlogViewerVote = 'up' | 'down' | null
+
 export interface BlogPost {
   id: string
   title: string
@@ -46,6 +65,11 @@ export interface BlogPost {
   visibility?: 'public' | 'private' | 'unlisted' | string
   featured?: boolean
   scheduled_at?: string
+  topic?: BlogTopic
+  tag_objects?: BlogTag[]
+  viewer_vote?: BlogViewerVote
+  is_bookmarked?: boolean
+  bookmarked_list_ids?: string[]
   list_ids?: string[]
   list_names?: string[]
 }
@@ -71,6 +95,7 @@ export interface BlogComment {
   audio?: BlogCommentAudio
   author_avatar_url?: string
   author_username?: string
+  child_count?: number
 }
 
 export interface CreateBlogCommentPayload {
@@ -190,4 +215,5 @@ export interface BookmarkListItem {
   name: string
   user_id?: string
   created_at?: string
+  updated_at?: string
 }

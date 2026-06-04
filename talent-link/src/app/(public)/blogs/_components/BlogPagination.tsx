@@ -8,11 +8,12 @@ interface BlogPaginationProps {
   pageSize: number
   total: number
   query: Record<string, string | undefined>
+  basePath?: string
   previousLabel: string
   nextLabel: string
 }
 
-function hrefFor(query: Record<string, string | undefined>, page: number) {
+function hrefFor(basePath: string, query: Record<string, string | undefined>, page: number) {
   const params = new URLSearchParams()
   Object.entries(query).forEach(([key, value]) => {
     if (value) params.set(key, value)
@@ -20,7 +21,7 @@ function hrefFor(query: Record<string, string | undefined>, page: number) {
   if (page > 1) params.set('page', String(page))
   else params.delete('page')
   const qs = params.toString()
-  return qs ? `/blogs?${qs}` : '/blogs'
+  return qs ? `${basePath}?${qs}` : basePath
 }
 
 export default function BlogPagination({
@@ -28,6 +29,7 @@ export default function BlogPagination({
   pageSize,
   total,
   query,
+  basePath = '/blogs',
   previousLabel,
   nextLabel,
 }: BlogPaginationProps) {
@@ -38,7 +40,7 @@ export default function BlogPagination({
     <nav className="flex items-center justify-center gap-3 pt-4" aria-label="Blog pagination">
       <Button asChild variant="outline" disabled={page <= 1}>
         <Link
-          href={hrefFor(query, Math.max(1, page - 1))}
+          href={hrefFor(basePath, query, Math.max(1, page - 1))}
           aria-disabled={page <= 1}
           className={page <= 1 ? 'pointer-events-none opacity-50' : undefined}
         >
@@ -51,7 +53,7 @@ export default function BlogPagination({
       </span>
       <Button asChild variant="outline" disabled={page >= totalPages}>
         <Link
-          href={hrefFor(query, Math.min(totalPages, page + 1))}
+          href={hrefFor(basePath, query, Math.min(totalPages, page + 1))}
           aria-disabled={page >= totalPages}
           className={page >= totalPages ? 'pointer-events-none opacity-50' : undefined}
         >

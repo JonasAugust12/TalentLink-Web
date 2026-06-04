@@ -1,4 +1,5 @@
-import type { BlogListParams, BlogListResponse, BlogPost } from '@/types/blog'
+import { slugify } from '@/lib/utils'
+import type { BlogListParams, BlogListResponse, BlogPost, BlogTag, BlogTopic } from '@/types/blog'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api'
 
@@ -59,13 +60,87 @@ function normalizePost(raw: unknown): BlogPost {
     author_name: p.author_name as string | undefined,
     author_avatar_url: p.author_avatar_url as string | undefined,
     excerpt: p.excerpt as string | undefined,
+    topic: normalizeTopic(p.topic),
+    tag_objects: normalizeTags(p.tag_objects),
+    viewer_vote: (p.viewer_vote ?? null) as BlogPost['viewer_vote'],
+    is_bookmarked: p.is_bookmarked as boolean | undefined,
+    bookmarked_list_ids: (Array.isArray(p.bookmarked_list_ids)
+      ? p.bookmarked_list_ids
+      : []) as string[],
   }
+}
+
+function normalizeTopic(raw: unknown): BlogTopic | undefined {
+  if (!raw) return undefined
+  if (typeof raw === 'string') {
+    const name = raw.trim()
+    if (!name) return undefined
+    const slug = slugify(name)
+    return { id: slug, name, slug }
+  }
+
+  if (typeof raw !== 'object') return undefined
+  const topic = raw as Record<string, unknown>
+  const name = String(topic.name || topic.title || topic.slug || topic.id || '').trim()
+  if (!name) return undefined
+  const slug = String(topic.slug || slugify(name)).trim()
+  return {
+    id: String(topic.id || slug),
+    name,
+    slug,
+    description: topic.description as string | undefined,
+    meta_title: topic.meta_title as string | undefined,
+    meta_description: topic.meta_description as string | undefined,
+    post_count:
+      typeof topic.post_count === 'number' ? topic.post_count : Number(topic.post_count || 0),
+  }
+}
+
+function normalizeTag(raw: unknown): BlogTag | undefined {
+  if (!raw) return undefined
+  if (typeof raw === 'string') {
+    const name = raw.trim()
+    if (!name) return undefined
+    const slug = slugify(name)
+    return { id: slug, name, slug }
+  }
+
+  if (typeof raw !== 'object') return undefined
+  const tag = raw as Record<string, unknown>
+  const name = String(tag.name || tag.title || tag.slug || tag.id || '').trim()
+  if (!name) return undefined
+  const slug = String(tag.slug || slugify(name)).trim()
+  return {
+    id: String(tag.id || slug),
+    name,
+    slug,
+    post_count: typeof tag.post_count === 'number' ? tag.post_count : Number(tag.post_count || 0),
+  }
+}
+
+function normalizeTopics(raw: unknown): BlogTopic[] {
+  const data = unwrap(raw)
+  const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : {}
+  const items = (
+    Array.isArray(data) ? data : (obj.items ?? obj.topics ?? obj.data ?? [])
+  ) as unknown
+  if (!Array.isArray(items)) return []
+  return items.map(normalizeTopic).filter((topic): topic is BlogTopic => Boolean(topic))
+}
+
+function normalizeTags(raw: unknown): BlogTag[] {
+  const data = unwrap(raw)
+  const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : {}
+  const items = (Array.isArray(data) ? data : (obj.items ?? obj.tags ?? obj.data ?? [])) as unknown
+  if (!Array.isArray(items)) return []
+  return items.map(normalizeTag).filter((tag): tag is BlogTag => Boolean(tag))
 }
 
 function normalizeList(raw: unknown, params?: BlogListParams): BlogListResponse {
   const data = unwrap(raw)
   const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : {}
-  const nested = obj.data && typeof obj.data === 'object' ? (obj.data as Record<string, unknown>) : {}
+  const nested =
+    obj.data && typeof obj.data === 'object' ? (obj.data as Record<string, unknown>) : {}
   const items = (obj.items ?? nested.items ?? obj.posts ?? nested.posts ?? data) as unknown
   const posts = Array.isArray(items) ? items.map(normalizePost) : []
   const meta = (obj.meta ?? nested.meta ?? {}) as BlogListMeta
@@ -74,7 +149,10 @@ function normalizeList(raw: unknown, params?: BlogListParams): BlogListResponse 
     posts,
     total: Number(meta.total ?? obj.total ?? posts.length),
     limit: Number(meta.page_size ?? params?.page_size ?? params?.limit ?? posts.length),
-    offset: params?.offset ?? ((Number(meta.page || params?.page || 1) - 1) * Number(meta.page_size || params?.page_size || posts.length)),
+    offset:
+      params?.offset ??
+      (Number(meta.page || params?.page || 1) - 1) *
+        Number(meta.page_size || params?.page_size || posts.length),
   }
 }
 
@@ -91,7 +169,10 @@ function buildUrl(path: string, params?: Record<string, string | number | string
   return url
 }
 
-async function getJson(path: string, params?: Record<string, string | number | string[] | undefined>) {
+async function getJson(
+  path: string,
+  params?: Record<string, string | number | string[] | undefined>,
+) {
   const res = await fetch(buildUrl(path, params), { next: { revalidate: 300 } })
   if (!res.ok) throw new Error(`Blog API request failed: ${res.status}`)
   return res.json()
@@ -139,5 +220,15 @@ export const blogServerService = {
   getPostBySlug: async (slug: string): Promise<BlogPost> => {
     const raw = await getJson(`/blogs/slug/${encodeURIComponent(slug)}`)
     return normalizePost(unwrap(raw))
+  },
+
+  listTopics: async (): Promise<BlogTopic[]> => {
+    const raw = await getJson('/blogs/topics')
+    return normalizeTopics(raw)
+  },
+
+  listTags: async (): Promise<BlogTag[]> => {
+    const raw = await getJson('/blogs/tags')
+    return normalizeTags(raw)
   },
 }

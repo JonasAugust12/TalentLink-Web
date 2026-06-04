@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, Calendar, Clock, XCircle } from 'lucide-react'
+import { Calendar, Clock, XCircle } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import BlogSidebar from './_components/BlogSidebar'
 import BlogRelatedPosts from './_components/BlogRelatedPosts'
 import BlogInlineCta from './_components/BlogInlineCta'
 import BlogReaderInteractions from './_components/BlogReaderInteractions'
+import BlogBreadcrumbs from '../_components/BlogBreadcrumbs'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.soundspal.com'
 const SOUNDSPAL_AUTHOR_AVATAR = '/icon1.png'
@@ -100,6 +101,7 @@ export async function generateMetadata({ params }: BlogDetailPageProps): Promise
 export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
   const { id } = await params
   const t = await getTranslations('BlogDetail')
+  const tBlogs = await getTranslations('BlogsPage')
 
   let post: BlogPost | null = null
   let relatedPosts: BlogPost[] = []
@@ -147,28 +149,60 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
   const canonical = post.canonical_url || `${APP_URL}/blogs/${post.slug || id}`
   const author = authorName(post)
   const authorAvatar = post.author_avatar_url || SOUNDSPAL_AUTHOR_AVATAR
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: post.title,
-    description: shortDesc,
-    image: imageUrl ? [imageUrl] : undefined,
-    datePublished: post.published_at || post.created_at,
-    dateModified: post.updated_at || post.published_at || post.created_at,
-    author: {
-      '@type': 'Organization',
-      name: author,
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: post.title,
+      description: shortDesc,
+      image: imageUrl ? [imageUrl] : undefined,
+      datePublished: post.published_at || post.created_at,
+      dateModified: post.updated_at || post.published_at || post.created_at,
+      author: {
+        '@type': 'Organization',
+        name: author,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'Soundspal',
+        url: APP_URL,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${APP_URL}/icon1.png`,
+        },
+      },
+      articleSection: post.topic?.name,
+      keywords: tags.length > 0 ? tags.join(', ') : undefined,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonical,
+      },
     },
-    publisher: {
-      '@type': 'Organization',
-      name: 'Soundspal',
-      url: APP_URL,
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: APP_URL,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: tBlogs('title'),
+          item: `${APP_URL}/blogs`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: post.title,
+          item: canonical,
+        },
+      ],
     },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': canonical,
-    },
-  }
+  ]
 
   return (
     <div className="min-h-screen pb-20">
@@ -180,13 +214,9 @@ export default async function BlogDetailPage({ params }: BlogDetailPageProps) {
       <section className="relative border-b pt-24 pb-10 md:pt-32 md:pb-14 overflow-hidden bg-linear-to-br from-primary/15 via-primary/8 to-primary/5">
         <div className="absolute inset-0 bg-linear-to-br from-primary/16 via-primary/8 to-transparent" />
         <div className="relative mx-auto w-full max-w-[1200px] px-4 md:px-6 z-10">
-          <Link
-            href="/blogs"
-            className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors mb-8"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            {t('back')}
-          </Link>
+          <BlogBreadcrumbs
+            items={[{ label: tBlogs('title'), href: '/blogs' }, { label: post.title }]}
+          />
 
           <div className="max-w-4xl">
             {tags.length > 0 && (
