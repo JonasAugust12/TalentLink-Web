@@ -10,7 +10,9 @@ import type {
   AdminUsersResponse,
   AdminUserParams,
   AdminUserActionResponse,
+  CreateExperienceRequest,
 } from '@/types/admin'
+import type { Experience } from '@/types/experience'
 import type { Media, MediaListResponse } from '@/types/media'
 
 // Check if we should use mock data
@@ -153,12 +155,18 @@ export const adminService = {
     return res.data.data ?? res.data
   },
 
-  updateUserGenres: async (userId: string, genre_names: string[]): Promise<any> => {
+  updateUserGenres: async (
+    userId: string,
+    genre_names: string[],
+  ): Promise<AdminUserActionResponse> => {
     const res = await axiosClient.put(`/admin/users/${userId}/genres`, { genre_names })
     return res.data.data ?? res.data
   },
 
-  createUserExperience: async (userId: string, data: any): Promise<any> => {
+  createUserExperience: async (
+    userId: string,
+    data: CreateExperienceRequest,
+  ): Promise<Experience> => {
     const res = await axiosClient.post(`/admin/users/${userId}/experiences`, data)
     return res.data.data ?? res.data
   },

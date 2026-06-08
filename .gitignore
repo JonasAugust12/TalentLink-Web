@@ -138,4 +138,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
+# Local AI context, API specs, prompts, and backend handoff docs
+ai-context/
 api-specs/
