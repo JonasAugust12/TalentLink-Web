@@ -65,7 +65,7 @@ export const messageService = {
 
   sendMessage: async (payload: SendMessagePayload): Promise<Message> => {
     if (!payload.conversationId && !payload.recipientId) {
-      throw new Error('conversationId hoặc recipientId là bắt buộc')
+      throw new Error('conversationId or recipientId is required')
     }
     const res = await axiosClient.post('/messages', payload)
     return res.data.data || res.data
@@ -77,8 +77,7 @@ export const messageService = {
   },
 
   /**
-   * Xóa tin nhắn và tự động xóa file đính kèm (nếu có)
-   * Backend sẽ xử lý việc xóa file ảnh/video/audio/file trên storage
+   * Deletes the message. Backend handles attachment cleanup when supported.
    */
   deleteMessage: async (id: string): Promise<void> => {
     await axiosClient.delete(`/messages/${id}`)
@@ -105,13 +104,4 @@ export const messageService = {
     const res = await axiosClient.post('/storage/upload', formData)
     return res.data.data || res.data
   },
-
-  /**
-   * Xóa file trên storage (ảnh, video, audio, file)
-   * Backend sẽ xóa file khỏi server storage
-   */
-  deleteFile: async (fileUrl: string): Promise<void> => {
-    await axiosClient.delete('/storage/delete', { data: { url: fileUrl } })
-  },
 }
-

@@ -11,7 +11,12 @@ import type {
 } from '@/types/user'
 import type { Media, MediaListResponse } from '@/types/media'
 import type { Experience, ExperienceCreatePayload } from '@/types/experience'
-import type { UserSearchRequestDto, UserSearchResultDto, BackendUserSearchResponse, UserSearchDto } from '@/types/search'
+import type {
+  UserSearchRequestDto,
+  UserSearchResultDto,
+  BackendUserSearchResponse,
+  UserSearchDto,
+} from '@/types/search'
 
 export const userService = {
   // SEARCH
@@ -37,9 +42,9 @@ export const userService = {
     // If no server-side pagination (legacy array response), do client-side slicing
     let finalUsers = users
     if (!pagination && users.length > pageSize) {
-        const startIndex = (currentPage - 1) * pageSize
-        const endIndex = startIndex + pageSize
-        finalUsers = users.slice(startIndex, endIndex)
+      const startIndex = (currentPage - 1) * pageSize
+      const endIndex = startIndex + pageSize
+      finalUsers = users.slice(startIndex, endIndex)
     }
 
     // Map backend snake_case to frontend camelCase
@@ -52,7 +57,7 @@ export const userService = {
       avatarUrl: u.avatar_url,
       isValidated: u.is_verified,
       displayName: u.display_name,
-      location: u.city || u.location, 
+      location: u.city || u.location,
       genres: u.genres,
       phoneNumber: u.phone_number,
       briefBio: u.brief_bio,
@@ -89,18 +94,13 @@ export const userService = {
     return res.data?.data ?? res.data
   },
 
-  updateById: async (id: string, payload: Partial<User>): Promise<User> => {
-    const res = await axiosClient.put(`/users/${id}`, payload)
-    return res.data?.data ?? res.data
-  },
-
   // BASIC
   updateBasic: async (payload: UserBasicUpdatePayload): Promise<User> => {
     const res = await axiosClient.put('/users/me/basic', payload)
     return res.data?.data ?? res.data
   },
 
-  // CONTACT  <<< THÊM MỚI
+  // CONTACT
   updateContact: async (payload: UserContactUpdatePayload): Promise<User> => {
     const res = await axiosClient.put('/users/me/contact', payload)
     return res.data?.data ?? res.data
@@ -148,19 +148,9 @@ export const userService = {
     return res.data ?? null
   },
 
-  getAvatarByUserId: async (userId: string): Promise<AvatarResponse | null> => {
-    const res = await axiosClient.get(`/users/avatar/${userId}`)
-    return (res.data?.data ?? res.data) || null
-  },
-
   getMyCover: async (): Promise<CoverResponse | null> => {
     const res = await axiosClient.get('/users/me/cover')
     return res.data ?? null
-  },
-
-  getCoverByUserId: async (userId: string): Promise<CoverResponse | null> => {
-    const res = await axiosClient.get(`/users/cover/${userId}`)
-    return (res.data?.data ?? res.data) || null
   },
 
   // MEDIA GALLERY
@@ -208,11 +198,11 @@ export const userService = {
 
   listUserExperiences: async (username: string): Promise<Experience[]> => {
     const res = await axiosClient.get(`/users/experiences/${username}`)
-    // backend example hơi “generic”, nên cố gắng tìm mảng hợp lệ
+    // Backend responses have varied over time, so accept the common array wrappers.
     const data = res.data?.data ?? res.data
     if (Array.isArray(data)) return data as Experience[]
     if (Array.isArray(data?.experiences)) return data.experiences as Experience[]
-    // fallback: lấy values đầu tiên là array
+    // Fallback to the first array value if the wrapper key changes.
     const firstArray = Object.values(data || {}).find(Array.isArray)
     return (firstArray as Experience[]) || []
   },

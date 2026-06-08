@@ -40,7 +40,9 @@ export const searchService = {
     // Transform to frontend expected format: { jobPosts: [...], totalCount, page, pageSize, totalPages, searchTime }
     // Backend returns data directly (not wrapped in ApiResult)
     // Backend returns data directly or wrapped in data field
-    const backendData = (res.data as unknown as ApiResult<BackendJobSearchResponse>)?.data ?? (res.data as BackendJobSearchResponse)
+    const backendData =
+      (res.data as unknown as ApiResult<BackendJobSearchResponse>)?.data ??
+      (res.data as BackendJobSearchResponse)
 
     return {
       jobPosts: backendData.posts || [],
@@ -52,13 +54,6 @@ export const searchService = {
     }
   },
 
-  getJobSuggestions: async (query: string, maxSuggestions = 10): Promise<string[]> => {
-    const res = await axiosClient.get<ApiResult<string[]>>('/search/jobs/suggestions', {
-      params: { query, maxSuggestions },
-    })
-    return res.data.data
-  },
-
   // ===== USERS =====
 
   searchUsers: async (request: UserSearchRequestDto): Promise<UserSearchResultDto> => {
@@ -66,7 +61,9 @@ export const searchService = {
 
     // Backend might return an array (legacy) or an object with pagination (new)
     // Backend returns data directly or wrapped in data field
-    const backendData = (res.data as unknown as ApiResult<BackendUserSearchResponse>)?.data ?? (res.data as BackendUserSearchResponse)
+    const backendData =
+      (res.data as unknown as ApiResult<BackendUserSearchResponse>)?.data ??
+      (res.data as BackendUserSearchResponse)
 
     let users: BackendUserDto[] = []
     let pagination = null
@@ -74,7 +71,15 @@ export const searchService = {
     if (Array.isArray(backendData)) {
       users = backendData as unknown as BackendUserDto[]
     } else if (typeof backendData === 'object' && backendData !== null && 'users' in backendData) {
-      const dataAsObj = backendData as unknown as { users: BackendUserDto[]; pagination: { total_items: number; current_page: number; page_size: number; total_pages: number } }
+      const dataAsObj = backendData as unknown as {
+        users: BackendUserDto[]
+        pagination: {
+          total_items: number
+          current_page: number
+          page_size: number
+          total_pages: number
+        }
+      }
       users = dataAsObj.users
       pagination = dataAsObj.pagination
     }
@@ -93,24 +98,26 @@ export const searchService = {
     }
 
     // Map backend snake_case to frontend camelCase
-    const mappedUsers: UserSearchDto[] = (finalUsers as unknown as BackendUserDto[]).map((u: BackendUserDto) => ({
-      id: u.id,
-      email: u.email,
-      username: u.username,
-      role: u.role,
-      avatarUrl: u.avatar_url,
-      isValidated: u.is_verified,
-      displayName: u.display_name,
-      location: u.city || u.location, // Handle potentially different field names
-      genres: u.genres,
-      phoneNumber: u.phone_number,
-      briefBio: u.brief_bio,
-      capacity: u.capacity,
-      openHour: u.open_hour,
-      rentPrice: u.rent_price,
-      businessTypes: u.business_types,
-      convenientFacilities: u.convenient_facilities,
-    }))
+    const mappedUsers: UserSearchDto[] = (finalUsers as unknown as BackendUserDto[]).map(
+      (u: BackendUserDto) => ({
+        id: u.id,
+        email: u.email,
+        username: u.username,
+        role: u.role,
+        avatarUrl: u.avatar_url,
+        isValidated: u.is_verified,
+        displayName: u.display_name,
+        location: u.city || u.location, // Handle potentially different field names
+        genres: u.genres,
+        phoneNumber: u.phone_number,
+        briefBio: u.brief_bio,
+        capacity: u.capacity,
+        openHour: u.open_hour,
+        rentPrice: u.rent_price,
+        businessTypes: u.business_types,
+        convenientFacilities: u.convenient_facilities,
+      }),
+    )
 
     return {
       userProfiles: mappedUsers,
@@ -124,7 +131,9 @@ export const searchService = {
 
   // ===== COMBINED =====
 
-  searchAll: async (query: string): Promise<{ jobs: JobSearchResultDto; users: UserSearchResultDto }> => {
+  searchAll: async (
+    query: string,
+  ): Promise<{ jobs: JobSearchResultDto; users: UserSearchResultDto }> => {
     const [jobs, users] = await Promise.all([
       searchService.searchJobs({
         query,
