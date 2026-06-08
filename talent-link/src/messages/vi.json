@@ -819,6 +819,7 @@
       "successVerified": "Xác minh người dùng thành công",
       "successUnverified": "Gỡ xác minh thành công",
       "errorAction": "Thực hiện thất bại, vui lòng thử lại",
+      "errorUnsupportedAction": "Tác vụ quản trị này chưa được backend API hiện tại hỗ trợ.",
       "errorLoad": "Không thể tải danh sách người dùng"
     },
     "userDetailPage": {

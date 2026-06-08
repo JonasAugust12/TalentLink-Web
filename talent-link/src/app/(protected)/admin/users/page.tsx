@@ -31,6 +31,10 @@ import { cn } from '@/lib/utils'
 const ROLES = ['singer', 'producer', 'venue', 'admin'] as const
 const STATUSES = ['active', 'banned', 'inactive'] as const
 
+function isMissingEndpointError(error: unknown) {
+  return (error as { response?: { status?: number } }).response?.status === 404
+}
+
 export default function AdminUsersPage() {
   const t = useTranslations('Admin.usersPage')
   const tCommon = useTranslations('Common')
@@ -125,7 +129,7 @@ export default function AdminUsersPage() {
       await fetchUsers()
     } catch (error) {
       console.error('Failed to perform action:', error)
-      toast.error(t('errorAction'))
+      toast.error(isMissingEndpointError(error) ? t('errorUnsupportedAction') : t('errorAction'))
     } finally {
       setActionLoading(null)
     }

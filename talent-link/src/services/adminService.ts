@@ -166,11 +166,6 @@ export const adminService = {
     return res.data.data ?? res.data
   },
 
-  updateUserRole: async (userId: string, role: string): Promise<AdminUserActionResponse> => {
-    const res = await axiosClient.put(`/admin/users/${userId}/role`, { role })
-    return res.data
-  },
-
   banUser: async (userId: string): Promise<AdminUserActionResponse> => {
     const res = await axiosClient.put(`/admin/users/${userId}/ban`)
     return res.data

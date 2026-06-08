@@ -819,6 +819,7 @@
       "successVerified": "User has been verified",
       "successUnverified": "User verification removed",
       "errorAction": "Failed to perform action",
+      "errorUnsupportedAction": "This admin action is not supported by the current backend API.",
       "errorLoad": "Failed to load users"
     },
     "userDetailPage": {
