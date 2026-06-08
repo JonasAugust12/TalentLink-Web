@@ -11,15 +11,7 @@ import ImageCropper from '@/components/common/ImageCropper'
 import type { FeaturedUser } from '@/types/admin'
 import type { Media } from '@/types/media'
 import { toast } from 'sonner'
-import {
-  Upload,
-  Loader2,
-  Trash2,
-  ImageIcon,
-  User as UserIcon,
-  Frame,
-  Images,
-} from 'lucide-react'
+import { Upload, Loader2, Trash2, ImageIcon, User as UserIcon, Frame, Images } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 interface AdminMediaUploadDialogProps {
@@ -98,7 +90,7 @@ export function AdminMediaUploadDialog({
     if (!user) return
     setLoadingPortfolio(true)
     try {
-      const res = await adminService.getUserMedia(user.id)
+      const res = await adminService.getUserMediaByUsername(user.username)
       setPortfolioMedia(res.media)
     } catch {
       // Portfolio may not be available for all users
@@ -346,12 +338,7 @@ export function AdminMediaUploadDialog({
                   {/* Cover preview */}
                   <div className="relative w-full h-40 rounded-lg overflow-hidden bg-muted ring-2 ring-border/50">
                     {coverPreview ? (
-                      <Image
-                        src={coverPreview}
-                        alt="Cover preview"
-                        fill
-                        className="object-cover"
-                      />
+                      <Image src={coverPreview} alt="Cover preview" fill className="object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                         <Frame className="w-12 h-12" />

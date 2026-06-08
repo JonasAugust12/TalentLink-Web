@@ -1,7 +1,5 @@
 import axiosClient from '@/api/axios'
 import type {
-  FeaturedUser,
-  FeaturedJob,
   FeaturedUsersResponse,
   FeaturedJobsResponse,
   FeatureActionResponse,
@@ -83,38 +81,22 @@ export const adminService = {
     return res.data
   },
 
-  // ===== SEARCH =====
-
-  searchUsers: async (query: string): Promise<FeaturedUser[]> => {
-    const res = await axiosClient.get('/search/users', {
-      params: { q: query },
-    })
-    return res.data.data || []
-  },
-
-  searchJobs: async (query: string): Promise<FeaturedJob[]> => {
-    const res = await axiosClient.get('/search/posts', {
-      params: { q: query },
-    })
-    return res.data.data || []
-  },
-
   // ===== ADMIN MEDIA MANAGEMENT =====
 
   uploadUserAvatar: async (userId: string, file: File): Promise<string> => {
-    return uploadImageWithFieldFallback(
-      `/admin/users/${userId}/avatar`,
-      file,
-      ['file', 'avatar', 'image'],
-    )
+    return uploadImageWithFieldFallback(`/admin/users/${userId}/avatar`, file, [
+      'file',
+      'avatar',
+      'image',
+    ])
   },
 
   uploadUserCover: async (userId: string, file: File): Promise<string> => {
-    return uploadImageWithFieldFallback(
-      `/admin/users/${userId}/cover`,
-      file,
-      ['file', 'cover', 'image'],
-    )
+    return uploadImageWithFieldFallback(`/admin/users/${userId}/cover`, file, [
+      'file',
+      'cover',
+      'image',
+    ])
   },
 
   uploadUserMedia: async (userId: string, file: File): Promise<Media> => {
@@ -128,8 +110,8 @@ export const adminService = {
     await axiosClient.delete(`/admin/users/${userId}/media/${mediaId}`)
   },
 
-  getUserMedia: async (userId: string): Promise<MediaListResponse> => {
-    const res = await axiosClient.get(`/admin/users/${userId}/media`)
+  getUserMediaByUsername: async (username: string): Promise<MediaListResponse> => {
+    const res = await axiosClient.get(`/users/media/${username}`)
     const data = res.data?.data ?? res.data
     return {
       media: data?.media ?? [],
