@@ -35,14 +35,16 @@ export interface JobSearchRequestDto {
 }
 
 // Backend response structure
+export interface BackendPagination {
+  current_page: number
+  page_size: number
+  total_pages: number
+  total_items: number
+}
+
 export interface BackendJobSearchResponse {
   posts: JobPostSearchDto[]
-  pagination: {
-    current_page: number
-    page_size: number
-    total_pages: number
-    total_items: number
-  }
+  pagination?: BackendPagination
 }
 
 // Frontend expected structure (transformed from backend)
@@ -111,16 +113,40 @@ export interface UserSearchRequestDto {
 }
 
 // Backend response structure
-export type BackendUserSearchResponse = 
-  | UserSearchDto[] 
+export interface BackendUserSearchDto {
+  id?: string
+  email?: string
+  username?: string
+  role?: string
+  avatar_url?: string
+  avatarUrl?: string
+  is_verified?: boolean
+  isValidated?: boolean
+  display_name?: string
+  displayName?: string
+  city?: string
+  location?: string
+  genres?: { id: string; name: string }[]
+  phone_number?: string
+  phoneNumber?: string
+  brief_bio?: string
+  briefBio?: string
+  capacity?: string
+  open_hour?: string
+  openHour?: string
+  rent_price?: string
+  rentPrice?: string
+  business_types?: string[]
+  businessTypes?: string[]
+  convenient_facilities?: string[]
+  convenientFacilities?: string[]
+}
+
+export type BackendUserSearchResponse =
+  | BackendUserSearchDto[]
   | {
-      users: UserSearchDto[]
-      pagination: {
-        current_page: number
-        page_size: number
-        total_pages: number
-        total_items: number
-      }
+      users?: BackendUserSearchDto[]
+      pagination?: BackendPagination
     }
 
 // Frontend expected structure (transformed from backend)

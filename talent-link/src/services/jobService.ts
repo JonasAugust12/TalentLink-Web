@@ -1,4 +1,5 @@
 import axiosClient from '@/api/axios'
+import { normalizeJobSearchResponse } from '@/lib/searchAdapters'
 import type {
   JobPost,
   JobPostListResponse,
@@ -39,18 +40,7 @@ export const jobService = {
   // Endpoint: POST /api/v1/search/jobs
   searchJobsAdvanced: async (request: JobSearchRequest): Promise<JobSearchResult> => {
     const res = await axiosClient.post<BackendJobSearchResponse>('/search/jobs', request)
-
-    // Backend returns: { posts: [...], pagination: {...} }
-    // Transform to frontend expected format: { jobPosts: [...], totalCount, page, pageSize, totalPages }
-    const backendData = res.data
-
-    return {
-      jobPosts: backendData.posts || [],
-      totalCount: backendData.pagination?.total_items || 0,
-      page: backendData.pagination?.current_page || 1,
-      pageSize: backendData.pagination?.page_size || 20,
-      totalPages: backendData.pagination?.total_pages || 0,
-    }
+    return normalizeJobSearchResponse(res.data)
   },
 
   getJobById: async (id: string, include?: string): Promise<JobPost> => {
