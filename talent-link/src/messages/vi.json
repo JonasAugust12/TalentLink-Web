@@ -970,6 +970,13 @@
       "update": "Cập nhật",
       "cancel": "Hủy"
     },
+    "stats": {
+      "videos": "Video",
+      "photos": "Hình ảnh",
+      "experience": "Kinh nghiệm",
+      "capacity": "Sức chứa",
+      "amenities": "Tiện nghi"
+    },
     "artist": {
       "editProfile": "Chỉnh sửa hồ sơ",
       "contactCollaboration": "Liên hệ hợp tác",
@@ -1022,14 +1029,27 @@
     "venue": {
       "updateInfo": "Cập nhật thông tin",
       "contactVenue": "Liên hệ & Địa chỉ",
+      "messageVenue": "Nhắn tin địa điểm",
       "contactVenueDesc": "Giúp các nghệ sĩ và nhà tổ chức dễ dàng liên hệ với bạn.",
       "performanceVenue": "Địa điểm biểu diễn",
       "noDescription": "Chưa có mô tả.",
       "reviewsCount": "({count} đánh giá)",
       "noTitle": "Chưa có tiêu đề",
+      "overview": "Tổng quan",
+      "location": "Địa điểm",
+      "locationUnknown": "Chưa cập nhật địa điểm",
       "capacity": "Sức chứa: {count}",
+      "capacityUnknown": "Chưa cập nhật sức chứa",
       "amenities": "Tiện nghi",
       "amenitiesNotUpdated": "Tiện ích chưa được cập nhật",
+      "contactDetails": "Thông tin liên hệ",
+      "noContactDetails": "Chưa cập nhật thông tin liên hệ.",
+      "photos": "Hình ảnh",
+      "noPhotos": "Chưa có hình ảnh địa điểm.",
+      "viewAllPhotos": "Xem tất cả ({count})",
+      "morePhotos": "+{count} ảnh khác",
+      "allPhotos": "Tất cả hình ảnh ({count})",
+      "browsePhotos": "Xem qua tất cả hình ảnh địa điểm.",
       "briefIntroduction": "Giới thiệu ngắn",
       "capacityLabel": "Sức chứa",
       "venueName": "Tên địa điểm",
@@ -1063,6 +1083,15 @@
         "theater": "Nhà hát",
         "event_center": "Trung tâm sự kiện"
       }
+    },
+    "venueJobs": {
+      "title": "Việc đang tuyển",
+      "loading": "Đang tải việc đang tuyển...",
+      "empty": "Địa điểm này hiện chưa có việc đang tuyển.",
+      "error": "Không thể tải việc làm của địa điểm này.",
+      "viewAll": "Xem tất cả việc làm",
+      "viewJob": "Xem việc",
+      "negotiable": "Thỏa thuận"
     }
   },
   "NotFound": {

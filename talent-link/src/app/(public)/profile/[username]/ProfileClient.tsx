@@ -114,7 +114,7 @@ const ProfilePage = () => {
     return () => {
       active = false
     }
-  }, [username])
+  }, [t, username])
 
   const handleEdit = () => {
     if (!profile) return
@@ -197,6 +197,7 @@ const ProfilePage = () => {
         profile={profile}
         avatarUrl={avatarUrl}
         coverUrl={coverUrl}
+        gallery={gallery}
         isOwner={isOwnProfile}
         onEdit={handleEdit}
         loadingProfile={loading}

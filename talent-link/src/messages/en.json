@@ -970,6 +970,13 @@
       "update": "Update",
       "cancel": "Cancel"
     },
+    "stats": {
+      "videos": "Videos",
+      "photos": "Photos",
+      "experience": "Experience",
+      "capacity": "Capacity",
+      "amenities": "Amenities"
+    },
     "artist": {
       "editProfile": "Edit Profile",
       "contactCollaboration": "Contact for Collaboration",
@@ -1022,14 +1029,27 @@
     "venue": {
       "updateInfo": "Update Information",
       "contactVenue": "Contact & Address",
+      "messageVenue": "Message venue",
       "contactVenueDesc": "Help artists and organizers easily reach out to you.",
       "performanceVenue": "Performance Venue",
       "noDescription": "No description available yet.",
       "reviewsCount": "({count} reviews)",
       "noTitle": "No title",
+      "overview": "Overview",
+      "location": "Location",
+      "locationUnknown": "Location not updated",
       "capacity": "Capacity: {count}",
+      "capacityUnknown": "Capacity not updated",
       "amenities": "Amenities",
       "amenitiesNotUpdated": "Amenities not updated",
+      "contactDetails": "Contact details",
+      "noContactDetails": "Contact details have not been updated.",
+      "photos": "Photos",
+      "noPhotos": "No venue photos yet.",
+      "viewAllPhotos": "View All ({count})",
+      "morePhotos": "+{count} more photos",
+      "allPhotos": "All Photos ({count})",
+      "browsePhotos": "Browse through all venue photos.",
       "briefIntroduction": "Brief Introduction",
       "capacityLabel": "Venue Capacity",
       "venueName": "Venue Name",
@@ -1063,6 +1083,15 @@
         "theater": "Theater (Nhà hát)",
         "event_center": "Event Center (Trung tâm sự kiện)"
       }
+    },
+    "venueJobs": {
+      "title": "Open jobs",
+      "loading": "Loading open jobs...",
+      "empty": "No open jobs from this venue right now.",
+      "error": "Unable to load this venue's jobs.",
+      "viewAll": "View all jobs",
+      "viewJob": "View job",
+      "negotiable": "Negotiable"
     }
   },
   "NotFound": {

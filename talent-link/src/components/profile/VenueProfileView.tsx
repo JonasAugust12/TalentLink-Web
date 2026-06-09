@@ -1,274 +1,262 @@
 'use client'
 
-import Image from 'next/image'
-import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { MapPin, Phone, Mail, Globe, Building2, Users, MessageCircle } from 'lucide-react'
+import {
+  Building2,
+  Clock,
+  Globe,
+  Images,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Users,
+  WalletCards,
+} from 'lucide-react'
+
+import { ProfileEmptyState } from '@/components/profile/ProfileEmptyState'
+import { ProfileGallery } from '@/components/profile/ProfileGallery'
+import { ProfileHero } from '@/components/profile/ProfileHero'
+import { ProfileSection } from '@/components/profile/ProfileSection'
+import { VenueOpenJobs } from '@/components/profile/VenueOpenJobs'
+import type { Media } from '@/types/media'
 import type { User } from '@/types/user'
-import { resolveMediaUrl } from '@/lib/utils'
 
 interface VenueProfileViewProps {
   profile: User
   avatarUrl?: string | null
   coverUrl?: string | null
+  gallery?: Media[]
   isOwner: boolean
   onEdit?: () => void
   loadingProfile?: boolean
   loadingGallery?: boolean
 }
 
-
+function formatWebsiteUrl(url: string): string {
+  if (!url) return ''
+  if (url.startsWith('http://') || url.startsWith('https://')) return url
+  return `https://${url}`
+}
 
 export function VenueProfileView({
   profile,
   avatarUrl,
   coverUrl,
+  gallery = [],
   isOwner,
   onEdit,
-  loadingProfile = false,
   loadingGallery = false,
 }: VenueProfileViewProps) {
   const t = useTranslations('Profile')
   const tOptions = useTranslations('options')
+
   const venueName = profile.display_name || profile.username
   const location = [profile.city, profile.country].filter(Boolean).join(', ')
   const phone = profile.phone_number || ''
   const email = profile.email || ''
   const website = profile.website_url || ''
-  const description = profile.open_hour || profile.detail_bio || t('venue.noDescription')
+  const description = profile.brief_bio || profile.detail_bio || t('venue.noDescription')
   const capacity = profile.capacity || ''
   const amenities = profile.convenient_facilities || []
+  const openingHours = profile.open_hour || ''
+  const rentalPrice = profile.rent_price || ''
 
-  // Map business types to their labels
   const businessTypeValues = Array.isArray(profile.business_types)
     ? profile.business_types
     : profile.business_types
       ? [profile.business_types]
       : []
-
   const businessTypeLabels = businessTypeValues
-    .map((value: string) => tOptions(`businessTypes.${value}`))
-    .filter(Boolean) as string[]
+    .map((value) => tOptions(`businessTypes.${value}`))
+    .filter(Boolean)
 
-  const formatWebsiteUrl = (url: string): string => {
-    if (!url) return ''
-    if (url.startsWith('http://') || url.startsWith('https://')) return url
-    return `https://${url}`
-  }
+  const heroAction = isOwner ? (
+    <Button onClick={onEdit} size="lg" className="w-full md:w-auto">
+      {t('venue.updateInfo')}
+    </Button>
+  ) : (
+    <Button size="lg" asChild className="w-full md:w-auto">
+      <Link href={`/messages?userId=${profile.id}`} className="flex items-center gap-2">
+        <MessageCircle className="h-5 w-5" />
+        {t('venue.messageVenue')}
+      </Link>
+    </Button>
+  )
+
+  const contactItems = [
+    location
+      ? {
+          href: undefined,
+          icon: MapPin,
+          label: t('venue.location'),
+          value: location,
+        }
+      : null,
+    phone
+      ? {
+          href: `tel:${phone}`,
+          icon: Phone,
+          label: t('venue.phoneNumber'),
+          value: phone,
+        }
+      : null,
+    email
+      ? {
+          href: `mailto:${email}`,
+          icon: Mail,
+          label: t('venue.email'),
+          value: email,
+        }
+      : null,
+    website
+      ? {
+          href: formatWebsiteUrl(website),
+          icon: Globe,
+          label: t('venue.website'),
+          value: website,
+        }
+      : null,
+    openingHours
+      ? {
+          href: undefined,
+          icon: Clock,
+          label: t('venue.openingHours'),
+          value: openingHours,
+        }
+      : null,
+    rentalPrice
+      ? {
+          href: undefined,
+          icon: WalletCards,
+          label: t('venue.rentalPrice'),
+          value: rentalPrice,
+        }
+      : null,
+  ].filter(Boolean) as Array<{
+    href?: string
+    icon: typeof MapPin
+    label: string
+    value: string
+  }>
 
   return (
-    <main className="flex-1">
-      <div className="h-80 md:h-100 bg-gradient-dark relative overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-90"
-          style={{
-            backgroundImage: `url(${coverUrl
-              ? `${resolveMediaUrl(coverUrl)}?v=${profile.updated_at ?? ''}`
-              : '/images/profile/background-default.jpg'
-              })`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
-        />
-        <div className="absolute inset-0 bg-linear-to-b from-transparent to-background" />
-      </div>
+    <main className="flex-1 bg-background pb-12">
+      <ProfileHero
+        avatarAlt={venueName}
+        avatarFallback="/images/artist/default-avatar.jpeg"
+        avatarUrl={avatarUrl}
+        chips={businessTypeLabels}
+        coverUrl={coverUrl}
+        description={description}
+        roleIcon={Building2}
+        roleLabel={tOptions('roles.venue')}
+        title={venueName}
+        updatedAt={profile.updated_at}
+        action={heroAction}
+        stats={[
+          { label: t('stats.capacity'), value: capacity || '—' },
+          { label: t('stats.amenities'), value: amenities.length },
+          { label: t('stats.photos'), value: gallery.length },
+        ]}
+        meta={
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="h-4 w-4" />
+              {location || t('venue.locationUnknown')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="h-4 w-4" />
+              {capacity ? t('venue.capacity', { count: capacity }) : t('venue.capacityUnknown')}
+            </span>
+          </>
+        }
+      />
 
-      <div className="px-6 md:px-8 -mt-20 relative z-10">
-        <div className="mx-auto max-w-[1320px]">
-          <Card className="mb-8 bg-card border-border/40 shadow-lg">
-            <CardContent className="p-8">
-              {loadingProfile ? (
-                <div className="flex flex-col md:flex-row gap-8">
-                  <Skeleton className="w-32 h-32 rounded-2xl shrink-0" />
-                  <div className="flex-1 space-y-4">
-                    <Skeleton className="h-10 w-3/4" />
-                    <Skeleton className="h-6 w-1/2" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Skeleton className="h-5 w-full" />
-                      <Skeleton className="h-5 w-full" />
-                      <Skeleton className="h-5 w-full" />
-                      <Skeleton className="h-5 w-full" />
-                    </div>
-                    <div className="space-y-2">
-                      <Skeleton className="h-6 w-32" />
-                      <div className="flex flex-wrap gap-2">
-                        <Skeleton className="h-6 w-20" />
-                        <Skeleton className="h-6 w-24" />
-                        <Skeleton className="h-6 w-16" />
+      <div className="px-4 pt-8 md:px-8">
+        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="space-y-8">
+            <ProfileSection title={t('venue.overview')} framed>
+              {profile.detail_bio?.trim() ? (
+                <p className="whitespace-pre-line leading-7 text-muted-foreground">
+                  {profile.detail_bio.trim()}
+                </p>
+              ) : (
+                <p className="leading-7 text-muted-foreground">{description}</p>
+              )}
+            </ProfileSection>
+
+            <VenueOpenJobs venueId={profile.id} />
+
+            <ProfileGallery
+              title={t('venue.photos')}
+              emptyMessage={t('venue.noPhotos')}
+              gallery={gallery}
+              loading={loadingGallery}
+              viewAllLabel={t('venue.viewAllPhotos', { count: gallery.length })}
+              moreLabel={t('venue.morePhotos', { count: Math.max(gallery.length - 6, 0) })}
+              modalTitle={t('venue.allPhotos', { count: gallery.length })}
+              modalDescription={t('venue.browsePhotos')}
+            />
+          </div>
+
+          <aside className="space-y-8 lg:sticky lg:top-24 lg:self-start">
+            <ProfileSection title={t('venue.contactDetails')} framed>
+              {contactItems.length > 0 ? (
+                <div className="space-y-4">
+                  {contactItems.map((item) => {
+                    const Icon = item.icon
+                    const value = (
+                      <span className="min-w-0 break-words text-sm text-foreground">
+                        {item.value}
+                      </span>
+                    )
+                    return (
+                      <div key={`${item.label}-${item.value}`} className="flex gap-3">
+                        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
+                            {item.label}
+                          </p>
+                          {item.href ? (
+                            <a
+                              href={item.href}
+                              target={item.href.startsWith('http') ? '_blank' : undefined}
+                              rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                              className="hover:text-primary hover:underline"
+                            >
+                              {value}
+                            </a>
+                          ) : (
+                            value
+                          )}
+                        </div>
                       </div>
-                      <Skeleton className="h-4 w-24" />
-                    </div>
-                  </div>
+                    )
+                  })}
                 </div>
               ) : (
-                <div className="flex flex-col md:flex-row gap-8">
-                  <Image
-                    unoptimized
-                    src={
-                      avatarUrl
-                        ? `${resolveMediaUrl(avatarUrl)}?v=${profile.updated_at ?? ''}`
-                        : '/images/artist/default-avatar.jpeg'
-                    }
-                    alt={venueName}
-                    width={128}
-                    height={128}
-                    className="w-32 h-32 rounded-2xl object-cover border-4 border-background shadow-lg shrink-0"
-                  />
-
-                  <div className="flex-1">
-                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
-                      <div>
-                        <h1 className="text-4xl font-bold mb-2">{venueName}</h1>
-                        {businessTypeLabels.length > 0 ? (
-                          <div className="flex flex-wrap gap-2 mt-2">
-                            {businessTypeLabels.map((label) => (
-                              <Badge
-                                key={label}
-                                variant="secondary"
-                                className="text-sm px-2 py-0.5"
-                              >
-                                {label}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-muted-foreground text-lg">{t('venue.performanceVenue')}</p>
-                        )}
-                      </div>
-
-                      {isOwner ? (
-                        <Button onClick={onEdit} size="lg">
-                          {t('venue.updateInfo')}
-                        </Button>
-                      ) : (
-                        <div className="flex flex-col gap-2">
-                          {/* <Button size="lg" variant="default" asChild>
-                            <Link href="/booking">{t('venue.contactVenue')}</Link>
-                          </Button> */}
-                          <Button size="lg" variant="default" asChild>
-                            <Link
-                              href={`/messages?userId=${profile.id}`}
-                              className="flex items-center justify-center gap-2"
-                            >
-                              <MessageCircle className="h-5 w-5" />
-                                {t('venue.contactVenue')}
-                            </Link>
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-
-                    <p className="text-foreground/90 mb-6 leading-relaxed">{description}</p>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                      {location ? (
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <MapPin className="w-5 h-5" />
-                          <span>{location}</span>
-                        </div>
-                      ) : null}
-                      {phone ? (
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Phone className="w-5 h-5" />
-                          <a href={`tel:${phone}`} className="hover:text-primary transition-colors">
-                            {phone}
-                          </a>
-                        </div>
-                      ) : null}
-                      {email ? (
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Mail className="w-5 h-5" />
-                          <a
-                            href={`mailto:${email}`}
-                            className="hover:text-primary transition-colors"
-                          >
-                            {email}
-                          </a>
-                        </div>
-                      ) : null}
-                      {website ? (
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Globe className="w-5 h-5" />
-                          <a
-                            href={formatWebsiteUrl(website)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hover:text-primary transition-colors"
-                          >
-                            {website}
-                          </a>
-                        </div>
-                      ) : null}
-                      {capacity ? (
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Users className="w-5 h-5" />
-                          <span>{t('venue.capacity', { count: capacity })}</span>
-                        </div>
-                      ) : null}
-                    </div>
-
-                    <div>
-                      <h3 className="font-semibold mb-3 flex items-center gap-2">
-                        <Building2 className="w-5 h-5" />
-                        {t('venue.amenities')}
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        {amenities.length ? (
-                          amenities.map((amenity) => (
-                            <Badge key={amenity} variant="secondary">
-                              {amenity}
-                            </Badge>
-                          ))
-                        ) : (
-                          <span className="text-muted-foreground">{t('venue.amenitiesNotUpdated')}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <ProfileEmptyState message={t('venue.noContactDetails')} />
               )}
-            </CardContent>
-          </Card>
+            </ProfileSection>
 
-          {/* <div className="mb-12">
-            <Tabs defaultValue="upcoming" className="w-full">
-              <TabsList className="grid w-full max-w-md grid-cols-3 mb-8">
-                <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-                <TabsTrigger value="ongoing">Ongoing</TabsTrigger>
-                <TabsTrigger value="past">Past</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="upcoming">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {sampleEvents.upcoming.map((event) => (
-                    <EventCard key={event.id} event={event} />
+            <ProfileSection title={t('venue.amenities')} framed>
+              {amenities.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {amenities.map((amenity) => (
+                    <Badge key={amenity} variant="secondary">
+                      {amenity}
+                    </Badge>
                   ))}
                 </div>
-              </TabsContent>
-
-              <TabsContent value="ongoing">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {sampleEvents.ongoing.map((event) => (
-                    <EventCard key={event.id} event={event} />
-                  ))}
-                </div>
-              </TabsContent>
-
-              <TabsContent value="past">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {sampleEvents.past.map((event) => (
-                    <EventCard key={event.id} event={event} />
-                  ))}
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div> */}
+              ) : (
+                <ProfileEmptyState icon={Images} message={t('venue.amenitiesNotUpdated')} />
+              )}
+            </ProfileSection>
+          </aside>
         </div>
       </div>
     </main>

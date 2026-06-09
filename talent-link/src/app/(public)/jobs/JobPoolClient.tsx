@@ -2,7 +2,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { motion, Variants } from 'framer-motion'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import JobCard from '@/components/jobs/JobCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,7 +21,8 @@ import {
 import { useTranslations } from 'next-intl'
 import { jobService } from '@/services/jobService'
 import { userService } from '@/services/userService'
-import type { JobPost, JobSearchRequest, JobPostSearchDto } from '@/types/job'
+import { createPublishedCreatorJobFilters } from '@/lib/jobFilters'
+import type { JobPost, JobSearchRequest } from '@/types/job'
 import { useSavedJobs } from '@/hooks/useSavedJobs'
 import ApplicationDialog from '@/components/jobs/ApplicationDialog'
 
@@ -30,14 +31,15 @@ type JobType = 'all' | 'producer' | 'singer' | 'saved'
 // Backend now returns creator_name, creator_username, creator_avatar directly
 type JobWithCreator = JobPost
 
-const SAVED_JOBS_KEY = 'talentlink_saved_jobs'
-
 interface JobPoolClientProps {
   initialJobs: JobWithCreator[]
 }
 
+const BUDGET_RANGE_DEFAULT: [number, number] = [0, 20000000]
+
 const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const t = useTranslations('JobPool')
   const tCommon = useTranslations('Common')
   const tDetail = useTranslations('JobDetail')
@@ -57,10 +59,10 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
   const [selectedRecruitment, setSelectedRecruitment] = useState<
     'all' | 'full_time' | 'part_time' | 'contract' | 'one_time'
   >('all')
-  const BUDGET_RANGE_DEFAULT: [number, number] = [0, 20000000]
   const [budgetRange, setBudgetRange] = useState<[number, number]>([...BUDGET_RANGE_DEFAULT])
   const [activeTab, setActiveTab] = useState<JobType>('all')
   const { savedJobs, toggleSave, isJobSaved } = useSavedJobs()
+  const creatorIdFilter = searchParams.get('creator_id') || ''
 
   // Initialize jobs with initialJobs
   const [jobs, setJobs] = useState<JobWithCreator[]>(initialJobs)
@@ -113,6 +115,29 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
   const fetchJobs = useCallback(async () => {
     setLoading(true)
     try {
+      if (creatorIdFilter) {
+        const response = await jobService.listJobs({
+          ...createPublishedCreatorJobFilters(creatorIdFilter, 20),
+          ...(selectedGenre !== 'all' ? { genres: [selectedGenre] } : {}),
+          ...(selectedLocation !== 'all' ? { location: selectedLocation } : {}),
+          ...(selectedLocationType !== 'all' ? { location_type: selectedLocationType } : {}),
+          ...(selectedExperience !== 'all' ? { experience_level: selectedExperience } : {}),
+          ...(budgetRange[0] > BUDGET_RANGE_DEFAULT[0] ? { budget_min: budgetRange[0] } : {}),
+          ...(budgetRange[1] < BUDGET_RANGE_DEFAULT[1] ? { budget_max: budgetRange[1] } : {}),
+        })
+        const query = debouncedSearch.trim().toLowerCase()
+        const nextJobs = query
+          ? response.posts.filter((job) =>
+              [job.title, job.brief_description, job.description]
+                .filter(Boolean)
+                .some((value) => value?.toLowerCase().includes(query)),
+            )
+          : response.posts
+
+        setJobs(nextJobs)
+        return
+      }
+
       // Build search request
       const searchRequest: JobSearchRequest = {
         query: debouncedSearch.trim() || undefined,
@@ -241,6 +266,7 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
     selectedRecruitment,
     activeTab,
     budgetRange,
+    creatorIdFilter,
   ])
 
   // Fetch jobs when filters or search change
