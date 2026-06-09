@@ -1,4 +1,11 @@
 import axiosClient from '@/api/axios'
+import { unwrapApiData } from '@/lib/apiResponse'
+import {
+  normalizeJobPostListResponse,
+  normalizeListMediaResponse,
+  normalizeMySubmissionsResponse,
+  normalizeSubmissionListResponse,
+} from '@/lib/jobAdapters'
 import { normalizeJobSearchResponse } from '@/lib/searchAdapters'
 import type {
   JobPost,
@@ -26,14 +33,14 @@ export const jobService = {
   // JOB POSTS
   listJobs: async (filters?: JobPostFilters): Promise<JobPostListResponse> => {
     const res = await axiosClient.get('/posts', { params: filters })
-    return res.data?.data ?? res.data
+    return normalizeJobPostListResponse(res.data)
   },
 
   searchJobs: async (query: string, page = 1, pageSize = 20): Promise<JobPostListResponse> => {
     const res = await axiosClient.get('/posts/search', {
       params: { q: query, page, page_size: pageSize },
     })
-    return res.data?.data ?? res.data
+    return normalizeJobPostListResponse(res.data)
   },
 
   // Search and Matching Service - Advanced job search
@@ -47,24 +54,24 @@ export const jobService = {
     const res = await axiosClient.get(`/posts/${id}`, {
       params: include ? { include } : undefined,
     })
-    return res.data?.data ?? res.data
+    return unwrapApiData<JobPost>(res.data)
   },
 
   getMyJobs: async (page = 1, pageSize = 20): Promise<JobPostListResponse> => {
     const res = await axiosClient.get('/posts/me', {
       params: { page, page_size: pageSize },
     })
-    return res.data?.data ?? res.data
+    return normalizeJobPostListResponse(res.data)
   },
 
   createJob: async (data: CreateJobPostRequest): Promise<JobPost> => {
     const res = await axiosClient.post('/posts', data)
-    return res.data?.data ?? res.data
+    return unwrapApiData<JobPost>(res.data)
   },
 
   updateJob: async (id: string, data: UpdateJobPostRequest): Promise<JobPost> => {
     const res = await axiosClient.put(`/posts/${id}`, data)
-    return res.data?.data ?? res.data
+    return unwrapApiData<JobPost>(res.data)
   },
 
   deleteJob: async (id: string): Promise<void> => {
@@ -73,12 +80,12 @@ export const jobService = {
 
   publishJob: async (id: string): Promise<JobPost> => {
     const res = await axiosClient.post(`/posts/${id}/publish`)
-    return res.data?.data ?? res.data
+    return unwrapApiData<JobPost>(res.data)
   },
 
   closeJob: async (id: string): Promise<JobPost> => {
     const res = await axiosClient.post(`/posts/${id}/close`)
-    return res.data?.data ?? res.data
+    return unwrapApiData<JobPost>(res.data)
   },
 
   // SUBMISSIONS
@@ -87,7 +94,7 @@ export const jobService = {
     data: CreateSubmissionRequest,
   ): Promise<SubmissionResponse> => {
     const res = await axiosClient.post(`/posts/${jobId}/submit`, data)
-    return res.data?.data ?? res.data
+    return unwrapApiData<SubmissionResponse>(res.data)
   },
 
   uploadSubmissionMedia: async (file: File): Promise<MediaResponse> => {
@@ -96,14 +103,14 @@ export const jobService = {
     const res = await axiosClient.post('/submissions/media', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
-    return res.data?.data ?? res.data
+    return unwrapApiData<MediaResponse>(res.data)
   },
 
   getMyMedia: async (includeInactive?: boolean): Promise<ListMediaResponse> => {
     const res = await axiosClient.get('/submissions/me/media', {
       params: includeInactive ? { include_inactive: includeInactive } : undefined,
     })
-    return res.data?.data ?? res.data
+    return normalizeListMediaResponse(res.data)
   },
 
   deleteSubmissionMedia: async (id: string): Promise<void> => {
@@ -114,19 +121,19 @@ export const jobService = {
     const res = await axiosClient.get('/my-submissions', {
       params: { page, page_size: pageSize },
     })
-    return res.data?.data ?? res.data
+    return normalizeMySubmissionsResponse(res.data)
   },
 
   getSubmissionById: async (id: string): Promise<SubmissionDetailResponse> => {
     const res = await axiosClient.get(`/submissions/${id}`, {
       params: { include: 'creator_profile' },
     })
-    return res.data?.data ?? res.data
+    return unwrapApiData<SubmissionDetailResponse>(res.data)
   },
 
   withdrawSubmission: async (id: string, reason?: string) => {
     const res = await axiosClient.put(`/submissions/${id}/withdraw`, { reason })
-    return res.data?.data ?? res.data
+    return unwrapApiData<SubmissionResponse>(res.data)
   },
 
   // JOB OWNER ONLY
@@ -141,7 +148,7 @@ export const jobService = {
     },
   ): Promise<SubmissionListResponse> => {
     const res = await axiosClient.get(`/posts/${jobId}/submissions`, { params })
-    return res.data?.data ?? res.data
+    return normalizeSubmissionListResponse(res.data)
   },
 
   reviewSubmission: async (
@@ -153,7 +160,7 @@ export const jobService = {
       action,
       review_notes: reviewNotes,
     })
-    return res.data?.data ?? res.data
+    return unwrapApiData<SubmissionResponse>(res.data)
   },
 
   bulkReviewAction: async (
@@ -166,16 +173,16 @@ export const jobService = {
       action,
       notes,
     })
-    return res.data?.data ?? res.data
+    return unwrapApiData<BulkActionResponse>(res.data)
   },
 
   getReviewStatistics: async (jobId: string): Promise<PoolStatisticsResponse> => {
     const res = await axiosClient.get(`/posts/${jobId}/review-statistics`)
-    return res.data?.data ?? res.data
+    return unwrapApiData<PoolStatisticsResponse>(res.data)
   },
 
   getSubmissionTimeline: async (submissionId: string): Promise<SubmissionTimelineResponse> => {
     const res = await axiosClient.get(`/submissions/${submissionId}/timeline`)
-    return res.data?.data ?? res.data
+    return unwrapApiData<SubmissionTimelineResponse>(res.data)
   },
 }
