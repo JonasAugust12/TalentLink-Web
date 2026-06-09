@@ -1,4 +1,14 @@
 import axiosClient from '@/api/axios'
+import { unwrapApiData } from '@/lib/apiResponse'
+import {
+  extractUploadedMediaUrl,
+  normalizeExperienceListResponse,
+  normalizeExperienceResponse,
+  normalizeGenreListResponse,
+  normalizeMediaListResponse,
+  normalizeMediaResponse,
+  normalizeNullableMediaResponse,
+} from '@/lib/userAdapters'
 import type {
   User,
   Genre,
@@ -16,29 +26,29 @@ export const userService = {
   // USER
   getMe: async (): Promise<User> => {
     const res = await axiosClient.get('/users/me')
-    return res.data?.data ?? res.data
+    return unwrapApiData<User>(res.data)
   },
 
   getUser: async (id: string): Promise<User> => {
     const res = await axiosClient.get(`/users/${id}`)
-    return res.data?.data ?? res.data
+    return unwrapApiData<User>(res.data)
   },
 
   getUserByUsername: async (username: string): Promise<User> => {
     const res = await axiosClient.get(`/users/${username}`)
-    return res.data?.data ?? res.data
+    return unwrapApiData<User>(res.data)
   },
 
   // BASIC
   updateBasic: async (payload: UserBasicUpdatePayload): Promise<User> => {
     const res = await axiosClient.put('/users/me/basic', payload)
-    return res.data?.data ?? res.data
+    return unwrapApiData<User>(res.data)
   },
 
   // CONTACT
   updateContact: async (payload: UserContactUpdatePayload): Promise<User> => {
     const res = await axiosClient.put('/users/me/contact', payload)
-    return res.data?.data ?? res.data
+    return unwrapApiData<User>(res.data)
   },
 
   // AVATAR / COVER
@@ -50,8 +60,7 @@ export const userService = {
         const form = new FormData()
         form.append(field, file)
         const res = await axiosClient.post('/users/me/avatar', form)
-        const data = res.data?.data ?? res.data
-        return data?.url ?? data?.file_url ?? data?.path ?? ''
+        return extractUploadedMediaUrl(res.data)
       } catch (e) {
         lastErr = e
         continue
@@ -68,8 +77,7 @@ export const userService = {
         const form = new FormData()
         form.append(field, file)
         const res = await axiosClient.post('/users/me/cover', form)
-        const data = res.data?.data ?? res.data
-        return data?.url ?? data?.file_url ?? data?.path ?? ''
+        return extractUploadedMediaUrl(res.data)
       } catch (e) {
         lastErr = e
         continue
@@ -80,12 +88,12 @@ export const userService = {
 
   getMyAvatar: async (): Promise<AvatarResponse | null> => {
     const res = await axiosClient.get('/users/me/avatar')
-    return res.data ?? null
+    return normalizeNullableMediaResponse<AvatarResponse>(res.data)
   },
 
   getMyCover: async (): Promise<CoverResponse | null> => {
     const res = await axiosClient.get('/users/me/cover')
-    return res.data ?? null
+    return normalizeNullableMediaResponse<CoverResponse>(res.data)
   },
 
   // MEDIA GALLERY
@@ -93,27 +101,19 @@ export const userService = {
     const res = await axiosClient.get('/users/me/media', {
       params: include_inactive ? { include_inactive: true } : undefined,
     })
-    const data = res.data?.data ?? res.data
-    return {
-      media: data?.media ?? [],
-      total: data?.total ?? data?.media?.length ?? 0,
-    }
+    return normalizeMediaListResponse(res.data)
   },
 
   getUserMediaByUsername: async (username: string): Promise<MediaListResponse> => {
     const res = await axiosClient.get(`/users/media/${username}`)
-    const data = res.data?.data ?? res.data
-    return {
-      media: data?.media ?? [],
-      total: data?.total ?? data?.media?.length ?? 0,
-    }
+    return normalizeMediaListResponse(res.data)
   },
 
   uploadMedia: async (file: File): Promise<Media> => {
     const form = new FormData()
     form.append('file', file)
     const res = await axiosClient.post('/users/me/media', form)
-    return res.data?.data ?? res.data
+    return normalizeMediaResponse(res.data)
   },
 
   deleteMedia: async (id: string): Promise<void> => {
@@ -123,8 +123,7 @@ export const userService = {
   // ===== EXPERIENCES =====
   getExperience: async (id: string): Promise<Experience> => {
     const res = await axiosClient.get(`/experiences/${id}`)
-    const data = res.data?.data ?? res.data
-    return data?.experience ?? data
+    return normalizeExperienceResponse(res.data)
   },
 
   deleteExperience: async (id: string): Promise<void> => {
@@ -133,25 +132,17 @@ export const userService = {
 
   listUserExperiences: async (username: string): Promise<Experience[]> => {
     const res = await axiosClient.get(`/users/experiences/${username}`)
-    // Backend responses have varied over time, so accept the common array wrappers.
-    const data = res.data?.data ?? res.data
-    if (Array.isArray(data)) return data as Experience[]
-    if (Array.isArray(data?.experiences)) return data.experiences as Experience[]
-    // Fallback to the first array value if the wrapper key changes.
-    const firstArray = Object.values(data || {}).find(Array.isArray)
-    return (firstArray as Experience[]) || []
+    return normalizeExperienceListResponse(res.data)
   },
 
   createExperience: async (payload: ExperienceCreatePayload): Promise<Experience> => {
     const res = await axiosClient.post('/experiences', payload)
-    const data = res.data?.data ?? res.data
-    return data?.experience ?? data
+    return normalizeExperienceResponse(res.data)
   },
 
   updateExperience: async (id: string, payload: Partial<Experience>): Promise<Experience> => {
     const res = await axiosClient.put(`/experiences/${id}`, payload)
-    const data = res.data?.data ?? res.data
-    return data?.experience ?? data
+    return normalizeExperienceResponse(res.data)
   },
 
   updateExperienceGenres: async (id: string, genreNames: string[]): Promise<void> => {
@@ -164,17 +155,17 @@ export const userService = {
   // ===== SOCIAL LINKS =====
   updateSocial: async (payload: UserSocialUpdatePayload): Promise<User> => {
     const res = await axiosClient.put('/users/me/social', payload)
-    return res.data?.data ?? res.data
+    return unwrapApiData<User>(res.data)
   },
 
   // ===== GENRES =====
   getGenres: async (): Promise<Genre[]> => {
     const res = await axiosClient.get('/users/genres')
-    return res.data?.data?.genres ?? res.data?.genres ?? []
+    return normalizeGenreListResponse(res.data)
   },
 
   updateGenres: async (username: string, payload: UserGenresUpdatePayload): Promise<User> => {
     const res = await axiosClient.put(`/users/genres/${username}`, payload)
-    return res.data?.data ?? res.data
+    return unwrapApiData<User>(res.data)
   },
 }
