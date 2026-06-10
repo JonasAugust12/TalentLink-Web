@@ -10,9 +10,46 @@ import type {
   SubmissionResponse,
 } from '@/types/job'
 
+const JOB_POST_TYPES = ['job_offer', 'gig', 'availability'] as const
+const JOB_TYPES = ['producer', 'singer', 'venue'] as const
+const JOB_STATUSES = ['draft', 'published', 'closed', 'completed', 'cancelled'] as const
+const JOB_VISIBILITIES = ['public', 'private', 'invite_only'] as const
+const LOCATION_TYPES = ['remote', 'onsite', 'hybrid'] as const
+const BUDGET_CURRENCIES = ['USD', 'EUR', 'JPY', 'VND'] as const
+const PAYMENT_TYPES = ['bySession', 'byHour', 'byProject', 'byMonth'] as const
+const RECRUITMENT_TYPES = ['full_time', 'part_time', 'contract', 'one_time'] as const
+const EXPERIENCE_LEVELS = ['beginner', 'intermediate', 'expert', 'any'] as const
+
 function numberValue(value: unknown, fallback: number) {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : fallback
+}
+
+function stringValue(value: unknown, fallback = '') {
+  return typeof value === 'string' ? value : fallback
+}
+
+function booleanValue(value: unknown): boolean | undefined {
+  return typeof value === 'boolean' ? value : undefined
+}
+
+function stringArray(value: unknown): string[] | undefined {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : undefined
+}
+
+function optionalNumber(value: unknown): number | undefined {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
+function enumValue<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback?: T,
+): T | undefined {
+  return typeof value === 'string' && allowed.includes(value as T) ? (value as T) : fallback
 }
 
 function normalizePagination(raw: unknown, itemCount: number): PaginationMeta {
@@ -27,6 +64,56 @@ function normalizePagination(raw: unknown, itemCount: number): PaginationMeta {
     total_items: totalItems,
     total_pages: numberValue(data.total_pages ?? data.totalPages, Math.ceil(totalItems / pageSize)),
   }
+}
+
+export function normalizeJobSearchPost(raw: unknown): JobPost {
+  const job = isRecord(raw) ? raw : {}
+
+  return {
+    id: stringValue(job.id),
+    title: stringValue(job.title),
+    description: stringValue(job.description ?? job.briefDescription),
+    brief_description: stringValue(job.brief_description ?? job.briefDescription) || undefined,
+    post_type: enumValue(job.post_type ?? job.postType, JOB_POST_TYPES, 'job_offer') ?? 'job_offer',
+    type: enumValue(job.type, JOB_TYPES),
+    status: enumValue(job.status, JOB_STATUSES, 'published') ?? 'published',
+    visibility: enumValue(job.visibility, JOB_VISIBILITIES, 'public') ?? 'public',
+    creator_id: stringValue(job.creator_id ?? job.creatorId),
+    creator_role: stringValue(job.creator_role ?? job.creatorRole),
+    creator_display_name:
+      stringValue(job.creator_display_name ?? job.creatorDisplayName) || undefined,
+    creator_username: stringValue(job.creator_username ?? job.creatorUsername) || undefined,
+    creator_avatar: stringValue(job.creator_avatar_url ?? job.creatorAvatarUrl) || undefined,
+    location: stringValue(job.location ?? job.locationText) || undefined,
+    location_type: enumValue(job.location_type ?? job.locationType, LOCATION_TYPES),
+    budget_min: optionalNumber(job.budget_min ?? job.budgetMin),
+    budget_max: optionalNumber(job.budget_max ?? job.budgetMax),
+    budget_currency: enumValue(job.budget_currency ?? job.budgetCurrency, BUDGET_CURRENCIES),
+    is_negotiable: booleanValue(job.is_negotiable ?? job.isNegotiable),
+    payment_type: enumValue(job.payment_type ?? job.paymentType, PAYMENT_TYPES),
+    recruitment_type: enumValue(job.recruitment_type ?? job.recruitmentType, RECRUITMENT_TYPES),
+    experience_level: enumValue(job.experience_level ?? job.experienceLevel, EXPERIENCE_LEVELS),
+    required_skills: stringArray(job.required_skills ?? job.requiredSkills),
+    genres: stringArray(job.genres),
+    benefits: stringArray(job.benefits),
+    deadline: stringValue(job.deadline) || undefined,
+    submission_deadline:
+      stringValue(job.submission_deadline ?? job.submissionDeadline ?? job.deadline) || undefined,
+    created_at: stringValue(job.created_at ?? job.createdAt),
+    updated_at: stringValue(job.updated_at ?? job.updatedAt),
+    published_at: stringValue(job.published_at ?? job.publishedAt) || undefined,
+    closed_at: stringValue(job.closed_at ?? job.closedAt) || undefined,
+    total_submissions: optionalNumber(job.total_submissions ?? job.applicationsCount),
+    applications_count: optionalNumber(job.applications_count ?? job.applicationsCount),
+    bookings_count: optionalNumber(job.bookings_count ?? job.bookingsCount),
+    views_count: optionalNumber(job.views_count ?? job.viewsCount),
+    is_deadline_passed: booleanValue(job.is_deadline_passed ?? job.isDeadlinePassed),
+    can_accept_submissions: booleanValue(job.can_accept_submissions ?? job.canAcceptSubmissions),
+  }
+}
+
+export function normalizeJobSearchPosts(rawPosts: unknown): JobPost[] {
+  return Array.isArray(rawPosts) ? rawPosts.map(normalizeJobSearchPost) : []
 }
 
 export function normalizeJobPostListResponse(payload: unknown): JobPostListResponse {

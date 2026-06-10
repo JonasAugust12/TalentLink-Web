@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { unwrapApiData } from './apiResponse'
 import {
+  normalizeJobSearchPost,
+  normalizeJobSearchPosts,
   normalizeJobPostListResponse,
   normalizeListMediaResponse,
   normalizeMySubmissionsResponse,
@@ -18,6 +20,82 @@ describe('apiResponse helpers', () => {
 })
 
 describe('jobAdapters', () => {
+  it('normalizes camelCase search jobs into JobPost records', () => {
+    const result = normalizeJobSearchPost({
+      id: 'job-1',
+      title: 'Need a vocalist',
+      description: 'Remote topline session',
+      postType: 'job_offer',
+      creatorId: 'creator-1',
+      creatorRole: 'producer',
+      creatorDisplayName: 'Producer One',
+      creatorAvatarUrl: 'https://example.com/avatar.jpg',
+      locationType: 'remote',
+      budgetMin: 100,
+      budgetMax: 500,
+      budgetCurrency: 'USD',
+      recruitmentType: 'contract',
+      experienceLevel: 'intermediate',
+      requiredSkills: ['Vocals'],
+      applicationsCount: 3,
+      viewsCount: 20,
+      status: 'published',
+      visibility: 'public',
+      createdAt: '2026-06-01T00:00:00Z',
+      updatedAt: '2026-06-02T00:00:00Z',
+    })
+
+    expect(result).toMatchObject({
+      id: 'job-1',
+      post_type: 'job_offer',
+      creator_id: 'creator-1',
+      creator_display_name: 'Producer One',
+      creator_avatar: 'https://example.com/avatar.jpg',
+      location_type: 'remote',
+      budget_min: 100,
+      budget_max: 500,
+      recruitment_type: 'contract',
+      experience_level: 'intermediate',
+      required_skills: ['Vocals'],
+      applications_count: 3,
+      views_count: 20,
+    })
+  })
+
+  it('normalizes snake_case search jobs into JobPost records', () => {
+    const result = normalizeJobSearchPosts([
+      {
+        id: 'job-2',
+        title: 'Live venue engineer',
+        brief_description: 'Weekend show support',
+        post_type: 'gig',
+        creator_id: 'venue-1',
+        creator_role: 'venue',
+        creator_username: 'star_lounge_venue',
+        location_type: 'onsite',
+        budget_min: 2000000,
+        budget_currency: 'VND',
+        status: 'published',
+        visibility: 'public',
+        created_at: '2026-06-01T00:00:00Z',
+        updated_at: '2026-06-02T00:00:00Z',
+      },
+    ])
+
+    expect(result).toHaveLength(1)
+    expect(result[0]).toMatchObject({
+      id: 'job-2',
+      description: '',
+      brief_description: 'Weekend show support',
+      post_type: 'gig',
+      creator_id: 'venue-1',
+      creator_username: 'star_lounge_venue',
+      location_type: 'onsite',
+      budget_min: 2000000,
+      budget_currency: 'VND',
+    })
+  })
+
   it('normalizes wrapped job post lists with pagination', () => {
     const result = normalizeJobPostListResponse({
       data: {
