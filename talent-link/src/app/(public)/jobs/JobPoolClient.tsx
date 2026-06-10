@@ -1,6 +1,6 @@
 'use client'
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { jobService } from '@/services/jobService'
 import { userService } from '@/services/userService'
@@ -9,6 +9,8 @@ import { normalizeJobSearchPosts } from '@/lib/jobAdapters'
 import type { JobSearchRequest } from '@/types/job'
 import { useSavedJobs } from '@/hooks/useSavedJobs'
 import ApplicationDialog from '@/components/jobs/ApplicationDialog'
+import { buildLoginHref } from '@/lib/authRedirect'
+import { useAuthStore } from '@/stores/authStore'
 import { JobPoolFilters } from './_components/JobPoolFilters'
 import { JobPoolHero } from './_components/JobPoolHero'
 import { JobPoolResults } from './_components/JobPoolResults'
@@ -27,6 +29,7 @@ interface JobPoolClientProps {
 
 const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
   const tCommon = useTranslations('Common')
 
@@ -41,7 +44,10 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
   const [budgetRange, setBudgetRange] = useState<[number, number]>([...BUDGET_RANGE_DEFAULT])
   const [activeTab, setActiveTab] = useState<JobType>('all')
   const { savedJobs, toggleSave, isJobSaved } = useSavedJobs()
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const isInitialized = useAuthStore((state) => state.isInitialized)
   const creatorIdFilter = searchParams.get('creator_id') || ''
+  const currentPath = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
 
   // Initialize jobs with initialJobs
   const [jobs, setJobs] = useState<JobWithCreator[]>(initialJobs)
@@ -248,6 +254,16 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
   // State for application dialog
   const [applicationDialogJob, setApplicationDialogJob] = useState<JobWithCreator | null>(null)
 
+  const handleApply = (job: JobWithCreator) => {
+    if (!isInitialized) return
+    if (!isAuthenticated) {
+      router.push(buildLoginHref(currentPath))
+      return
+    }
+
+    setApplicationDialogJob(job)
+  }
+
   return (
     <div className="min-h-screen relative">
       <JobPoolHero />
@@ -282,7 +298,7 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
                 jobs={filteredJobs}
                 loading={loading}
                 isJobSaved={isJobSaved}
-                onApply={setApplicationDialogJob}
+                onApply={handleApply}
                 onClearFilters={clearFilters}
                 onTabChange={setActiveTab}
                 onToggleSave={toggleSave}

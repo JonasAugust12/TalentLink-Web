@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Bookmark, Share2, Send, MessageCircle, BookmarkCheck, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +15,7 @@ import { jobService } from '@/services/jobService'
 import type { JobPost, MySubmissionsResponse, MySubmissionItem } from '@/types/job'
 import JobMessageDialog from './JobMessageDialog'
 import { useAuthStore } from '@/stores/authStore'
+import { buildLoginHref } from '@/lib/authRedirect'
 
 interface JobWithCreator extends JobPost {
   creator_display_name?: string
@@ -28,6 +30,9 @@ interface JobInteractionsProps {
 export default function JobInteractions({ job }: JobInteractionsProps) {
   const t = useTranslations('JobDetail')
   const tCommon = useTranslations('Common')
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
 
   const [isApplicationOpen, setIsApplicationOpen] = useState(false)
   const [isMessageDialogOpen, setIsMessageDialogOpen] = useState(false)
@@ -40,6 +45,24 @@ export default function JobInteractions({ job }: JobInteractionsProps) {
   const isSaved = isJobSaved(job.id)
   const visibleHasApplied = isAuthenticated && hasApplied
   const visibleApplicationStatus = isAuthenticated ? applicationStatus : null
+  const currentPath = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
+
+  const requireAuth = () => {
+    if (!isInitialized) return false
+    if (isAuthenticated) return true
+    router.push(buildLoginHref(currentPath))
+    return false
+  }
+
+  const openApplication = () => {
+    if (!requireAuth()) return
+    setIsApplicationOpen(true)
+  }
+
+  const openMessageDialog = () => {
+    if (!requireAuth()) return
+    setIsMessageDialogOpen(true)
+  }
 
   useEffect(() => {
     if (!isInitialized || !isAuthenticated) {
@@ -95,7 +118,7 @@ export default function JobInteractions({ job }: JobInteractionsProps) {
               <Button
                 className="w-full bg-primary hover:bg-primary/90 hidden sm:flex"
                 size="lg"
-                onClick={() => setIsApplicationOpen(true)}
+                onClick={openApplication}
                 disabled={job?.status !== 'published' || job?.is_deadline_passed}
               >
                 {job?.is_deadline_passed ? t('closed') : t('applyNow')}
@@ -135,7 +158,7 @@ export default function JobInteractions({ job }: JobInteractionsProps) {
             <Button
               variant="secondary"
               className="w-full flex items-center justify-center gap-2"
-              onClick={() => setIsMessageDialogOpen(true)}
+              onClick={openMessageDialog}
             >
               <MessageCircle className="w-4 h-4" />
               {t('message')}
@@ -199,7 +222,7 @@ export default function JobInteractions({ job }: JobInteractionsProps) {
           ) : (
             <Button
               className="flex-1 h-12 bg-primary hover:bg-primary/90"
-              onClick={() => setIsApplicationOpen(true)}
+              onClick={openApplication}
               disabled={job?.status !== 'published' || job?.is_deadline_passed}
             >
               <Send className="w-4 h-4 mr-2" />
@@ -224,11 +247,7 @@ export default function JobInteractions({ job }: JobInteractionsProps) {
             <Share2 className="w-4 h-4 mr-2" />
             {t('share')}
           </Button>
-          <Button
-            variant="secondary"
-            className="flex-1 h-12"
-            onClick={() => setIsMessageDialogOpen(true)}
-          >
+          <Button variant="secondary" className="flex-1 h-12" onClick={openMessageDialog}>
             <MessageCircle className="w-4 h-4 mr-2" />
             {t('message')}
           </Button>

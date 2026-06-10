@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { FieldSeparator } from '@/components/ui/field'
@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { startGoogleOAuth } from '@/lib/oauth'
+import { getSafeReturnPath } from '@/lib/authRedirect'
 
 type LogInFormValues = {
   identifier: string
@@ -23,6 +24,8 @@ type LogInFormValues = {
 export function LoginForm({ className, ...props }: React.ComponentProps<'form'>) {
   const t = useTranslations('Auth.login')
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const returnTo = getSafeReturnPath(searchParams.get('returnTo'), '')
 
   const loginSchema = z.object({
     identifier: z.string().min(1, t('emailInvalid')),
@@ -46,7 +49,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
       return
     }
 
-    router.replace(currentUser?.username ? `/profile/${currentUser.username}` : '/')
+    router.replace(returnTo || (currentUser?.username ? `/profile/${currentUser.username}` : '/'))
     // try {
     //   await login(identifier, password)
     //   navigate('/users/dashboard')
@@ -74,6 +77,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
             type="text"
             id="identifier"
             placeholder={t('emailPlaceholder')}
+            autoComplete="username"
             {...register('identifier')}
           />
           {errors.identifier && (
@@ -98,6 +102,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
               id="password"
               type="password"
               placeholder={t('passwordPlaceholder')}
+              autoComplete="current-password"
               className="pr-10"
               {...register('password')}
             />

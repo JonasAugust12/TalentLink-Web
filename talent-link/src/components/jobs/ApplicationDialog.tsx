@@ -16,6 +16,8 @@ import { toast } from 'sonner'
 import { Upload, X, Loader2 } from 'lucide-react'
 import { jobService } from '@/services/jobService'
 import { analytics } from '@/lib/analytics'
+import { useTranslations } from 'next-intl'
+import { formatAttachmentSize, normalizePortfolioLinks } from '@/lib/jobInteractionHelpers'
 
 interface ApplicationDialogProps {
   open: boolean
@@ -32,6 +34,7 @@ const ApplicationDialog = ({
   jobTitle,
   companyName,
 }: ApplicationDialogProps) => {
+  const t = useTranslations('JobDetail.application')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -46,7 +49,7 @@ const ApplicationDialog = ({
       // Validate file size (10MB max)
       const validFiles = newFiles.filter((file) => {
         if (file.size > 10 * 1024 * 1024) {
-          toast.error(`${file.name} is too large. Max size is 10MB.`)
+          toast.error(t('fileTooLarge', { fileName: file.name }))
           return false
         }
         return true
@@ -79,7 +82,7 @@ const ApplicationDialog = ({
     e.preventDefault()
 
     if (attachments.length === 0) {
-      toast.error('Please attach at least one demo file (audio, video, or document).')
+      toast.error(t('attachmentRequired'))
       return
     }
 
@@ -94,22 +97,21 @@ const ApplicationDialog = ({
           uploadedUrls.push(response.media?.file_url)
         } catch (error) {
           console.error('Failed to upload file:', file.name, error)
-          toast.error(`Failed to upload ${file.name}`)
+          toast.error(t('uploadFailed', { fileName: file.name }))
         }
       }
 
       if (uploadedUrls.length === 0) {
-        toast.error('Failed to upload attachments. Please try again.')
+        toast.error(t('uploadAllFailed'))
         setSubmitting(false)
         return
       }
-
 
       // Use the first uploaded file as demo_file (required)
       const demoFile = uploadedUrls[0]
 
       // Filter out empty portfolio links
-      const validPortfolioLinks = portfolioLinks.filter((link) => link.trim() !== '')
+      const validPortfolioLinks = normalizePortfolioLinks(portfolioLinks)
 
       // Submit application
       await jobService.submitApplication(jobId, {
@@ -124,8 +126,8 @@ const ApplicationDialog = ({
       // Track job application event
       analytics.logApplyJob(jobId, jobTitle).catch(console.error)
 
-      toast.success('Application submitted successfully!', {
-        description: 'Your application has been sent to the employer.',
+      toast.success(t('submitSuccess'), {
+        description: t('submitSuccessDescription'),
       })
 
       // Reset form
@@ -142,7 +144,7 @@ const ApplicationDialog = ({
         error instanceof Error && 'response' in error
           ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined
-      toast.error(errorMessage || 'Failed to submit application. Please try again.')
+      toast.error(errorMessage || t('submitError'))
     } finally {
       setSubmitting(false)
     }
@@ -152,9 +154,9 @@ const ApplicationDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg sm:text-xl">Apply for Job</DialogTitle>
+          <DialogTitle className="text-lg sm:text-xl">{t('title')}</DialogTitle>
           <DialogDescription className="text-sm sm:text-base">
-            {jobTitle} at {companyName}
+            {t('subtitle', { jobTitle, companyName })}
           </DialogDescription>
         </DialogHeader>
 
@@ -162,11 +164,11 @@ const ApplicationDialog = ({
           {/* Full Name */}
           <div className="flex flex-col gap-3">
             <Label htmlFor="fullName" className="block text-sm">
-              Full Name *
+              {t('fullName')} *
             </Label>
             <Input
               id="fullName"
-              placeholder="Enter your full name"
+              placeholder={t('fullNamePlaceholder')}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
@@ -177,12 +179,12 @@ const ApplicationDialog = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-3">
               <Label htmlFor="email" className="block text-sm">
-                Email *
+                {t('email')} *
               </Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="email@example.com"
+                placeholder={t('emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -190,12 +192,12 @@ const ApplicationDialog = ({
             </div>
             <div className="flex flex-col gap-3">
               <Label htmlFor="phone" className="block text-sm">
-                Phone Number *
+                {t('phone')} *
               </Label>
               <Input
                 id="phone"
                 type="tel"
-                placeholder="+1 234 567 8900"
+                placeholder={t('phonePlaceholder')}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
@@ -205,15 +207,13 @@ const ApplicationDialog = ({
 
           {/* Portfolio Links */}
           <div className="flex flex-col gap-3">
-            <Label className="block text-sm">
-              Portfolio/Video Links (YouTube, SoundCloud, etc.)
-            </Label>
+            <Label className="block text-sm">{t('portfolioLinks')}</Label>
             <div className="space-y-2">
               {portfolioLinks.map((link, index) => (
                 <div key={index} className="flex items-center gap-2">
                   <Input
                     type="url"
-                    placeholder="https://..."
+                    placeholder={t('portfolioPlaceholder')}
                     value={link}
                     onChange={(e) => updatePortfolioLink(index, e.target.value)}
                   />
@@ -231,7 +231,7 @@ const ApplicationDialog = ({
               ))}
               {portfolioLinks.length < 10 && (
                 <Button type="button" variant="outline" size="sm" onClick={addPortfolioLink}>
-                  Add Another Link
+                  {t('addPortfolioLink')}
                 </Button>
               )}
             </div>
@@ -240,11 +240,11 @@ const ApplicationDialog = ({
           {/* Message */}
           <div className="flex flex-col gap-3">
             <Label htmlFor="message" className="block text-sm">
-              About Yourself *
+              {t('about')} *
             </Label>
             <Textarea
               id="message"
-              placeholder="Share your experience, skills, and why you're a good fit for this position..."
+              placeholder={t('aboutPlaceholder')}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={5}
@@ -255,7 +255,7 @@ const ApplicationDialog = ({
           {/* File Upload */}
           <div className="flex flex-col gap-3">
             <Label htmlFor="attachments" className="block text-sm">
-              Attach Demo Files (Required) *
+              {t('attachments')} *
             </Label>
             <div className="space-y-3">
               <div className="flex items-center gap-2">
@@ -275,7 +275,7 @@ const ApplicationDialog = ({
                   disabled={submitting}
                 >
                   <Upload className="w-4 h-4 mr-2" />
-                  Choose Files
+                  {t('chooseFiles')}
                 </Button>
               </div>
 
@@ -289,7 +289,7 @@ const ApplicationDialog = ({
                       <div className="flex-1 min-w-0">
                         <span className="text-sm truncate block">{file.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          {(file.size / 1024 / 1024).toFixed(2)} MB
+                          {formatAttachmentSize(file.size)}
                         </span>
                       </div>
                       <Button
@@ -307,10 +307,7 @@ const ApplicationDialog = ({
                 </div>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Upload audio demos, video performances, CV, or portfolio. At least one file is
-              required. (Max 10MB per file)
-            </p>
+            <p className="text-xs text-muted-foreground">{t('attachmentHint')}</p>
           </div>
 
           {/* Submit Buttons */}
@@ -322,7 +319,7 @@ const ApplicationDialog = ({
               onClick={() => onOpenChange(false)}
               disabled={submitting}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               type="submit"
@@ -332,10 +329,10 @@ const ApplicationDialog = ({
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Submitting...
+                  {t('submitting')}
                 </>
               ) : (
-                'Submit Application'
+                t('submit')
               )}
             </Button>
           </div>
