@@ -4,16 +4,6 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Header from '@/components/public/Header'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import {
   buildThreadMessages,
   findDirectConversationByParticipant,
   getAttachmentTypeFromMimeType,
@@ -28,12 +18,13 @@ import { useAuthStore } from '@/stores/authStore'
 import { useSocket } from '@/hooks/useSocket'
 import type { Conversation, Message } from '@/types/message'
 import { useTranslations } from 'next-intl'
+import { ConversationDeleteDialog } from './_components/ConversationDeleteDialog'
 import { ConversationList } from './_components/ConversationList'
 import { MessageThreadPanel } from './_components/MessageThreadPanel'
+import { useMessageLabels } from './_hooks/useMessageLabels'
 
 const MessagesPage = () => {
   const t = useTranslations('MessagesPage')
-  const commonT = useTranslations('Common')
   const { user } = useAuthStore()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -49,24 +40,7 @@ const MessagesPage = () => {
   const [conversationDeleteId, setConversationDeleteId] = useState<string | null>(null)
   const [deletingConversation, setDeletingConversation] = useState(false)
 
-  const messageLabels = useMemo(
-    () => ({
-      attachment: t('preview.attachment'),
-      audio: t('preview.audio'),
-      daysAgo: (count: number) => t('time.daysAgo', { count }),
-      hoursAgo: (count: number) => t('time.hoursAgo', { count }),
-      jobApplication: t('jobApplication'),
-      justNow: t('time.justNow'),
-      minutesAgo: (count: number) => t('time.minutesAgo', { count }),
-      noMessages: t('preview.noMessages'),
-      photo: t('preview.photo'),
-      unknown: t('preview.unknown'),
-      user: t('preview.user'),
-      video: t('preview.video'),
-      you: t('preview.you'),
-    }),
-    [t],
-  )
+  const messageLabels = useMessageLabels()
 
   const updateStickToBottomState = useCallback(() => {
     const container = threadContainerRef.current
@@ -445,33 +419,16 @@ const MessagesPage = () => {
         </div>
       </main>
 
-      <AlertDialog
+      <ConversationDeleteDialog
+        deleting={deletingConversation}
         open={!!conversationDeleteId}
         onOpenChange={(open) => {
           if (!open && !deletingConversation) {
             setConversationDeleteId(null)
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteConversationTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('confirmDelete')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deletingConversation}>
-              {commonT('cancel')}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDeleteConversation}
-              disabled={deletingConversation}
-              className="bg-destructive hover:bg-destructive/90"
-            >
-              {deletingConversation ? t('deleting') : t('deleteConversation')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onConfirm={handleConfirmDeleteConversation}
+      />
     </div>
   )
 }

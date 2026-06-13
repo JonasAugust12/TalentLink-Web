@@ -1,6 +1,5 @@
 'use client'
 
-import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Search } from 'lucide-react'
 
@@ -9,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { formatMessageTime, getConversationPeer, getMessagePreviewText } from '@/lib/messageHelpers'
 import { resolveMediaUrl } from '@/lib/utils'
 import type { Conversation } from '@/types/message'
+import { useMessageLabels } from '../_hooks/useMessageLabels'
 
 interface ConversationListProps {
   conversations: Conversation[]
@@ -30,24 +30,7 @@ export function ConversationList({
   onSelectConversation,
 }: ConversationListProps) {
   const t = useTranslations('MessagesPage')
-  const messageLabels = useMemo(
-    () => ({
-      attachment: t('preview.attachment'),
-      audio: t('preview.audio'),
-      daysAgo: (count: number) => t('time.daysAgo', { count }),
-      hoursAgo: (count: number) => t('time.hoursAgo', { count }),
-      jobApplication: t('jobApplication'),
-      justNow: t('time.justNow'),
-      minutesAgo: (count: number) => t('time.minutesAgo', { count }),
-      noMessages: t('preview.noMessages'),
-      photo: t('preview.photo'),
-      unknown: t('preview.unknown'),
-      user: t('preview.user'),
-      video: t('preview.video'),
-      you: t('preview.you'),
-    }),
-    [t],
-  )
+  const messageLabels = useMessageLabels()
 
   const filteredConversations = conversations.filter((conversation) => {
     const { name } = getConversationPeer(conversation, currentUserId, messageLabels.unknown)
