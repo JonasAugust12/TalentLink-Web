@@ -1,12 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
 import Header from '@/components/public/Header'
 import {
   buildThreadMessages,
-  findDirectConversationByParticipant,
-  getAttachmentTypeFromMimeType,
   getConversationPeer,
   isMessageViewportNearBottom,
   shouldAutoScrollForMessage,
@@ -17,27 +14,23 @@ import { messageService } from '@/services/messageService'
 import { useAuthStore } from '@/stores/authStore'
 import { useSocket } from '@/hooks/useSocket'
 import type { Conversation, Message } from '@/types/message'
-import { useTranslations } from 'next-intl'
 import { ConversationDeleteDialog } from './_components/ConversationDeleteDialog'
 import { ConversationList } from './_components/ConversationList'
 import { MessageThreadPanel } from './_components/MessageThreadPanel'
 import { useConversationDelete } from './_hooks/useConversationDelete'
+import { useMessageComposer } from './_hooks/useMessageComposer'
 import { useMessageLabels } from './_hooks/useMessageLabels'
+import { useMessageRouteIntent } from './_hooks/useMessageRouteIntent'
 
 const MessagesPage = () => {
-  const t = useTranslations('MessagesPage')
   const { user } = useAuthStore()
-  const searchParams = useSearchParams()
-  const router = useRouter()
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
-  const [messageInput, setMessageInput] = useState('')
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const previousConversationRef = useRef<string | null>(null)
   const threadContainerRef = useRef<HTMLDivElement | null>(null)
   const shouldStickToBottomRef = useRef(true)
-  const [creatingConversation, setCreatingConversation] = useState(false)
 
   const messageLabels = useMessageLabels()
 
@@ -97,9 +90,6 @@ const MessagesPage = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [loadingConversations, setLoadingConversations] = useState(true)
   const [loadingMessages, setLoadingMessages] = useState(false)
-  const [sendingMessage, setSendingMessage] = useState(false)
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [uploadingFile, setUploadingFile] = useState(false)
 
   const fetchUnreadCounts = useCallback(async (items: Conversation[]) => {
     try {
@@ -136,52 +126,6 @@ const MessagesPage = () => {
     }
     fetchConversations()
   }, [fetchUnreadCounts])
-
-  useEffect(() => {
-    const userId = searchParams.get('userId')
-    if (!userId || !user?.id || userId === user.id) return
-    if (loadingConversations || creatingConversation) return
-
-    const createOrOpenConversation = async () => {
-      try {
-        setCreatingConversation(true)
-
-        const existingConv = findDirectConversationByParticipant(conversations, userId)
-
-        if (existingConv) {
-          setSelectedConversation(existingConv.id)
-          router.replace('/messages', { scroll: false })
-          return
-        }
-
-        const newConversation = await messageService.createConversation({
-          isGroup: false,
-          participantIds: [userId],
-        })
-
-        setConversations((prev) => [newConversation, ...prev])
-        setSelectedConversation(newConversation.id)
-
-        router.replace('/messages', { scroll: false })
-      } catch (error) {
-        console.error('Failed to create/open conversation:', error)
-        router.replace('/messages', { scroll: false })
-      } finally {
-        setCreatingConversation(false)
-      }
-    }
-
-    createOrOpenConversation()
-  }, [searchParams, user, conversations, loadingConversations, creatingConversation, router])
-
-  useEffect(() => {
-    const jobId = searchParams.get('jobId')
-    const jobTitle = searchParams.get('jobTitle')
-
-    if (jobId && jobTitle) {
-      setMessageInput(t('prefillMessage', { title: jobTitle, id: jobId }))
-    }
-  }, [searchParams, t])
 
   useEffect(() => {
     if (previousConversationRef.current) {
@@ -262,6 +206,53 @@ const MessagesPage = () => {
     }
   }, [])
 
+  const handleSentMessage = useCallback((newMessage: Message) => {
+    shouldStickToBottomRef.current = true
+    setMessages((prev) => {
+      if (prev.some((message) => message.id === newMessage.id)) return prev
+      return sortMessagesByCreatedAt([...prev, newMessage])
+    })
+
+    setConversations((prev) => {
+      const updated = prev.map((conversation) =>
+        conversation.id === newMessage.conversationId
+          ? { ...conversation, lastMessage: newMessage, unreadCount: 0 }
+          : conversation,
+      )
+      return sortConversationsByRecentActivity(updated)
+    })
+  }, [])
+
+  const {
+    blurMessageInput,
+    changeMessageInput,
+    clearSelectedFile,
+    messageInput,
+    selectedFile,
+    sendingMessage,
+    sendMessage,
+    setPrefillMessage,
+    setSelectedFile,
+    uploadingFile,
+  } = useMessageComposer({
+    selectedConversationId: selectedConversation,
+    onMessageSent: handleSentMessage,
+    onTyping: sendTyping,
+  })
+
+  const handleConversationCreated = useCallback((conversation: Conversation) => {
+    setConversations((prev) => [conversation, ...prev])
+  }, [])
+
+  useMessageRouteIntent({
+    conversations,
+    currentUserId: user?.id,
+    loadingConversations,
+    onConversationCreated: handleConversationCreated,
+    onPrefillMessage: setPrefillMessage,
+    onSelectConversation: setSelectedConversation,
+  })
+
   const handleConversationDeleted = useCallback((conversationId: string) => {
     setConversations((prev) => prev.filter((conversation) => conversation.id !== conversationId))
     setSelectedConversation((current) => (current === conversationId ? null : current))
@@ -274,58 +265,6 @@ const MessagesPage = () => {
     deletingConversation,
     requestDeleteConversation,
   } = useConversationDelete({ onDeleteLocal: handleConversationDeleted })
-
-  const handleSendMessage = useCallback(async () => {
-    if ((!messageInput.trim() && !selectedFile) || !selectedConversation || sendingMessage) return
-
-    try {
-      setSendingMessage(true)
-
-      let attachmentUrl: string | undefined
-      let attachmentType: 'image' | 'video' | 'audio' | 'file' | undefined
-
-      if (selectedFile) {
-        setUploadingFile(true)
-        try {
-          const uploadResult = await messageService.uploadFile(selectedFile, 'messages')
-          attachmentUrl = uploadResult.url
-          attachmentType = getAttachmentTypeFromMimeType(selectedFile.type)
-        } catch (error) {
-          console.error('Failed to upload file:', error)
-        } finally {
-          setUploadingFile(false)
-        }
-      }
-
-      const newMessage = await messageService.sendMessage({
-        conversationId: selectedConversation,
-        content: messageInput.trim(),
-        attachmentUrl,
-        attachmentType,
-      })
-
-      shouldStickToBottomRef.current = true
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === newMessage.id)) return prev
-        return sortMessagesByCreatedAt([...prev, newMessage])
-      })
-      setMessageInput('')
-      setSelectedFile(null)
-
-      setConversations((prev) => {
-        const updated = prev.map((conv) =>
-          conv.id === selectedConversation
-            ? { ...conv, lastMessage: newMessage, unreadCount: 0 }
-            : conv,
-        )
-        return sortConversationsByRecentActivity(updated)
-      })
-    } catch (error) {
-      console.error('Failed to send message:', error)
-    } finally {
-      setSendingMessage(false)
-    }
-  }, [messageInput, selectedConversation, sendingMessage, selectedFile])
 
   const selectedConv = conversations.find((c) => c.id === selectedConversation)
   const selectedConvInfo = selectedConv
@@ -385,24 +324,15 @@ const MessagesPage = () => {
                 typingUserId={typingUser}
                 uploadingFile={uploadingFile}
                 onBackToConversations={() => setSelectedConversation(null)}
-                onBlurInput={() => {
-                  if (selectedConversation) {
-                    sendTyping(selectedConversation, false)
-                  }
-                }}
-                onChangeInput={(value) => {
-                  setMessageInput(value)
-                  if (selectedConversation) {
-                    sendTyping(selectedConversation, true)
-                  }
-                }}
-                onClearFile={() => setSelectedFile(null)}
+                onBlurInput={blurMessageInput}
+                onChangeInput={changeMessageInput}
+                onClearFile={clearSelectedFile}
                 onDeleteConversation={requestDeleteConversation}
                 onDeleteMessage={handleDeleteMessage}
                 onEditMessage={handleEditMessage}
                 onFileSelect={setSelectedFile}
                 onScrollThread={updateStickToBottomState}
-                onSendMessage={handleSendMessage}
+                onSendMessage={sendMessage}
               />
             </div>
           </div>
