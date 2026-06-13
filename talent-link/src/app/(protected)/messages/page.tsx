@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl'
 import { ConversationDeleteDialog } from './_components/ConversationDeleteDialog'
 import { ConversationList } from './_components/ConversationList'
 import { MessageThreadPanel } from './_components/MessageThreadPanel'
+import { useConversationDelete } from './_hooks/useConversationDelete'
 import { useMessageLabels } from './_hooks/useMessageLabels'
 
 const MessagesPage = () => {
@@ -37,8 +38,6 @@ const MessagesPage = () => {
   const threadContainerRef = useRef<HTMLDivElement | null>(null)
   const shouldStickToBottomRef = useRef(true)
   const [creatingConversation, setCreatingConversation] = useState(false)
-  const [conversationDeleteId, setConversationDeleteId] = useState<string | null>(null)
-  const [deletingConversation, setDeletingConversation] = useState(false)
 
   const messageLabels = useMessageLabels()
 
@@ -263,27 +262,18 @@ const MessagesPage = () => {
     }
   }, [])
 
-  const requestDeleteConversation = useCallback((conversationId: string) => {
-    setConversationDeleteId(conversationId)
+  const handleConversationDeleted = useCallback((conversationId: string) => {
+    setConversations((prev) => prev.filter((conversation) => conversation.id !== conversationId))
+    setSelectedConversation((current) => (current === conversationId ? null : current))
   }, [])
 
-  const handleConfirmDeleteConversation = useCallback(async () => {
-    if (!conversationDeleteId) return
-
-    try {
-      setDeletingConversation(true)
-      await messageService.deleteConversation(conversationDeleteId)
-      setConversations((prev) =>
-        prev.filter((conversation) => conversation.id !== conversationDeleteId),
-      )
-      setSelectedConversation((current) => (current === conversationDeleteId ? null : current))
-      setConversationDeleteId(null)
-    } catch (error) {
-      console.error('Failed to delete conversation:', error)
-    } finally {
-      setDeletingConversation(false)
-    }
-  }, [conversationDeleteId])
+  const {
+    closeDeleteDialog,
+    confirmDeleteConversation,
+    conversationDeleteId,
+    deletingConversation,
+    requestDeleteConversation,
+  } = useConversationDelete({ onDeleteLocal: handleConversationDeleted })
 
   const handleSendMessage = useCallback(async () => {
     if ((!messageInput.trim() && !selectedFile) || !selectedConversation || sendingMessage) return
@@ -422,12 +412,8 @@ const MessagesPage = () => {
       <ConversationDeleteDialog
         deleting={deletingConversation}
         open={!!conversationDeleteId}
-        onOpenChange={(open) => {
-          if (!open && !deletingConversation) {
-            setConversationDeleteId(null)
-          }
-        }}
-        onConfirm={handleConfirmDeleteConversation}
+        onOpenChange={closeDeleteDialog}
+        onConfirm={confirmDeleteConversation}
       />
     </div>
   )
