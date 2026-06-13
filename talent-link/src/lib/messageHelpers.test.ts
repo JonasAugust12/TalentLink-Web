@@ -7,6 +7,8 @@ import {
   getAttachmentTypeFromMimeType,
   getConversationPeer,
   getMessagePreviewText,
+  isMessageViewportNearBottom,
+  shouldAutoScrollForMessage,
   sortConversationsByRecentActivity,
   sortMessagesByCreatedAt,
 } from './messageHelpers'
@@ -112,6 +114,30 @@ describe('message helpers', () => {
     expect(getAttachmentTypeFromMimeType('video/mp4')).toBe('video')
     expect(getAttachmentTypeFromMimeType('audio/mpeg')).toBe('audio')
     expect(getAttachmentTypeFromMimeType('application/pdf')).toBe('file')
+  })
+
+  it('detects whether the message viewport is near the bottom', () => {
+    expect(
+      isMessageViewportNearBottom({
+        clientHeight: 400,
+        scrollHeight: 1000,
+        scrollTop: 520,
+      }),
+    ).toBe(true)
+
+    expect(
+      isMessageViewportNearBottom({
+        clientHeight: 400,
+        scrollHeight: 1000,
+        scrollTop: 300,
+      }),
+    ).toBe(false)
+  })
+
+  it('auto-scrolls own messages and incoming messages only when already near bottom', () => {
+    expect(shouldAutoScrollForMessage({ isOwnMessage: true, wasNearBottom: false })).toBe(true)
+    expect(shouldAutoScrollForMessage({ isOwnMessage: false, wasNearBottom: true })).toBe(true)
+    expect(shouldAutoScrollForMessage({ isOwnMessage: false, wasNearBottom: false })).toBe(false)
   })
 
   it('builds preview text for attachments and job references', () => {

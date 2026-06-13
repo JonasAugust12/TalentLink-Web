@@ -190,10 +190,10 @@ const MessageThread = ({
                 </div>
               ) : showAttachment ? (
                 <div
-                  className={`space-y-2 max-w-full ${isOwn ? 'flex flex-col items-end pl-12' : 'flex flex-col items-start pr-12'}`}
+                  className={`flex max-w-full flex-col space-y-2 ${isOwn ? 'items-end pl-12' : 'items-start pr-12'}`}
                 >
                   {isImage ? (
-                    <div className={cn('group relative', isOwn && 'mr-7')}>
+                    <div className="group relative">
                       <NextImage
                         src={attachmentUrl}
                         alt={t('attachedImage')}
@@ -228,7 +228,7 @@ const MessageThread = ({
                   ) : message.attachmentUrl &&
                     message.attachmentType &&
                     message.attachmentType !== 'image' ? (
-                    <div className="group flex items-center gap-1 w-full">
+                    <div className="group relative w-full">
                       <AttachmentLink
                         url={message.attachmentUrl}
                         type={message.attachmentType as 'video' | 'audio' | 'file'}
@@ -241,7 +241,7 @@ const MessageThread = ({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
+                              className="absolute -left-8 top-1/2 h-6 w-6 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100"
                             >
                               <MoreVertical className="h-4 w-4" />
                             </Button>
@@ -392,7 +392,7 @@ const MessageThread = ({
 
                   // Normal message logic
                   return (
-                    <div className="group flex items-center gap-1">
+                    <div className="group relative">
                       <div
                         className={`rounded-2xl px-4 py-3 shadow-md transition-all hover:shadow-lg ${
                           isOwn
@@ -429,7 +429,7 @@ const MessageThread = ({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
+                              className="absolute -left-8 top-1/2 h-6 w-6 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100"
                             >
                               <MoreVertical className="h-4 w-4" />
                             </Button>

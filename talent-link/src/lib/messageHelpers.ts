@@ -38,6 +38,13 @@ interface ThreadMessageOptions {
 }
 
 const JOB_REFERENCE_PATTERN = /^:::JOB_REF:(\{.*\}):::\n([\s\S]*)$/
+const DEFAULT_SCROLL_THRESHOLD = 100
+
+interface MessageScrollState {
+  clientHeight: number
+  scrollHeight: number
+  scrollTop: number
+}
 
 export function sortMessagesByCreatedAt(items: Message[]): Message[] {
   return [...items].sort(
@@ -56,6 +63,23 @@ export function sortConversationsByRecentActivity(items: Conversation[]): Conver
 
     return dateB - dateA
   })
+}
+
+export function isMessageViewportNearBottom(
+  { clientHeight, scrollHeight, scrollTop }: MessageScrollState,
+  threshold = DEFAULT_SCROLL_THRESHOLD,
+): boolean {
+  return scrollHeight - scrollTop - clientHeight <= threshold
+}
+
+export function shouldAutoScrollForMessage({
+  isOwnMessage,
+  wasNearBottom,
+}: {
+  isOwnMessage: boolean
+  wasNearBottom: boolean
+}): boolean {
+  return isOwnMessage || wasNearBottom
 }
 
 export function getConversationPeer(

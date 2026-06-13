@@ -5,23 +5,8 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Header from '@/components/public/Header'
 import MessageThread from '@/components/messages/MessageThread'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import {
-  Search,
-  Send,
-  Loader2,
-  Paperclip,
-  X,
-  Image as ImageIcon,
-  FileText,
-  Film,
-  Music,
-  MoreVertical,
-  Trash2,
-  MessageCircle,
-  ChevronLeft,
-} from 'lucide-react'
+import { Loader2, MoreVertical, Trash2, MessageCircle, ChevronLeft } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -42,10 +27,10 @@ import {
 import {
   buildThreadMessages,
   findDirectConversationByParticipant,
-  formatMessageTime,
   getAttachmentTypeFromMimeType,
   getConversationPeer,
-  getMessagePreviewText,
+  isMessageViewportNearBottom,
+  shouldAutoScrollForMessage,
   sortConversationsByRecentActivity,
   sortMessagesByCreatedAt,
 } from '@/lib/messageHelpers'
@@ -55,6 +40,8 @@ import { useSocket } from '@/hooks/useSocket'
 import type { Conversation, Message } from '@/types/message'
 import { resolveMediaUrl } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
+import { ConversationList } from './_components/ConversationList'
+import { MessageComposer } from './_components/MessageComposer'
 
 const MessagesPage = () => {
   const t = useTranslations('MessagesPage')
@@ -69,6 +56,7 @@ const MessagesPage = () => {
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const previousConversationRef = useRef<string | null>(null)
   const threadContainerRef = useRef<HTMLDivElement | null>(null)
+  const shouldStickToBottomRef = useRef(true)
   const [creatingConversation, setCreatingConversation] = useState(false)
   const [conversationDeleteId, setConversationDeleteId] = useState<string | null>(null)
   const [deletingConversation, setDeletingConversation] = useState(false)
@@ -92,11 +80,32 @@ const MessagesPage = () => {
     [t],
   )
 
+  const updateStickToBottomState = useCallback(() => {
+    const container = threadContainerRef.current
+    if (!container) return
+
+    shouldStickToBottomRef.current = isMessageViewportNearBottom(container)
+  }, [])
+
+  const scrollThreadToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
+    const container = threadContainerRef.current
+    if (!container) return
+
+    container.scrollTo({ top: container.scrollHeight, behavior })
+  }, [])
+
   const { joinConversation, leaveConversation, sendTyping, onlineUsers } = useSocket({
     onNewMessage: (message: Message) => {
       const isActiveConversation = message.conversationId === selectedConversation
 
       if (isActiveConversation) {
+        const container = threadContainerRef.current
+        const wasNearBottom = container ? isMessageViewportNearBottom(container) : true
+        shouldStickToBottomRef.current = shouldAutoScrollForMessage({
+          isOwnMessage: message.senderId === user?.id,
+          wasNearBottom,
+        })
+
         setMessages((prev) => {
           if (prev.some((m) => m.id === message.id)) {
             return prev
@@ -254,41 +263,19 @@ const MessagesPage = () => {
 
   useEffect(() => {
     if (!selectedConversation || loadingMessages) return
-    const container = threadContainerRef.current
-    if (!container) return
-    container.scrollTo({ top: container.scrollHeight, behavior: 'auto' })
-  }, [selectedConversation, loadingMessages])
+    shouldStickToBottomRef.current = true
+    scrollThreadToBottom('auto')
+  }, [selectedConversation, loadingMessages, scrollThreadToBottom])
 
   useEffect(() => {
     if (!messages.length || loadingMessages) return
-    const container = threadContainerRef.current
-    if (!container) return
 
-    const threshold = 100
-    const isNearBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight <= threshold
-
-    if (isNearBottom) {
+    if (shouldStickToBottomRef.current) {
       requestAnimationFrame(() => {
-        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' })
+        scrollThreadToBottom('smooth')
       })
     }
-  }, [messages, loadingMessages])
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      setSelectedFile(file)
-    }
-  }
-
-  const getFileIcon = (file: File) => {
-    const type = getAttachmentTypeFromMimeType(file.type)
-    if (type === 'image') return <ImageIcon className="w-4 h-4" />
-    if (type === 'video') return <Film className="w-4 h-4" />
-    if (type === 'audio') return <Music className="w-4 h-4" />
-    return <FileText className="w-4 h-4" />
-  }
+  }, [messages, loadingMessages, scrollThreadToBottom])
 
   const handleEditMessage = useCallback(async (messageId: string, newContent: string) => {
     try {
@@ -365,6 +352,7 @@ const MessagesPage = () => {
         attachmentType,
       })
 
+      shouldStickToBottomRef.current = true
       setMessages((prev) => {
         if (prev.some((m) => m.id === newMessage.id)) return prev
         return sortMessagesByCreatedAt([...prev, newMessage])
@@ -386,11 +374,6 @@ const MessagesPage = () => {
       setSendingMessage(false)
     }
   }, [messageInput, selectedConversation, sendingMessage, selectedFile])
-
-  const filteredConversations = conversations.filter((conv) => {
-    const { name } = getConversationPeer(conv, user?.id, messageLabels.unknown)
-    return name.toLowerCase().includes(searchQuery.toLowerCase())
-  })
 
   const selectedConv = conversations.find((c) => c.id === selectedConversation)
   const selectedConvInfo = selectedConv
@@ -425,117 +408,15 @@ const MessagesPage = () => {
             style={{ height: 'calc(100vh - 180px)' }}
           >
             <div className="flex h-full">
-              {/* Conversations List */}
-              <div
-                className={`w-full md:w-1/3 border-r border-border/50 flex flex-col bg-linear-to-b from-muted/20 to-transparent ${selectedConversation ? 'hidden md:flex' : 'flex'}`}
-              >
-                <div className="p-5 border-b border-border/50 backdrop-blur-sm bg-background/50">
-                  <h2 className="text-2xl font-bold mb-4 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-                    {t('title')}
-                  </h2>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
-                    <Input
-                      placeholder={t('searchPlaceholder')}
-                      className="pl-10 bg-background/80 border-border/50 focus:border-primary/50 transition-all"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="flex-1 overflow-y-auto">
-                  {loadingConversations ? (
-                    <div className="flex items-center justify-center h-32">
-                      <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-                    </div>
-                  ) : filteredConversations.length === 0 ? (
-                    <div className="flex items-center justify-center h-32 text-muted-foreground">
-                      {t('noConversations')}
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-border">
-                      {filteredConversations.map((conv) => {
-                        const { name, avatar } = getConversationPeer(
-                          conv,
-                          user?.id,
-                          messageLabels.unknown,
-                        )
-                        const unreadCount = conv.unreadCount ?? 0
-                        const isUnread = unreadCount > 0
-                        const isActive = selectedConversation === conv.id
-                        const previewText = getMessagePreviewText(conv, user?.id, messageLabels)
-                        return (
-                          <div
-                            key={conv.id}
-                            onClick={() => setSelectedConversation(conv.id)}
-                            className={`p-4 cursor-pointer transition-all duration-200 border-l-4 hover:scale-[1.01] ${
-                              isActive
-                                ? 'bg-primary/10 border-primary shadow-sm'
-                                : isUnread
-                                  ? 'bg-muted/50 border-primary/60 hover:bg-muted/70 hover:border-primary'
-                                  : 'border-transparent hover:bg-accent/50 hover:shadow-sm'
-                            }`}
-                          >
-                            <div className="flex gap-3">
-                              <div className="relative">
-                                <Avatar className="ring-2 ring-background shadow-md">
-                                  <AvatarImage
-                                    src={avatar ? resolveMediaUrl(avatar) : undefined}
-                                    alt={name}
-                                  />
-                                  <AvatarFallback className="bg-linear-to-br from-primary to-primary/60 text-primary-foreground">
-                                    {name[0]?.toUpperCase()}
-                                  </AvatarFallback>
-                                </Avatar>
-                                {isUnread && (
-                                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background animate-pulse" />
-                                )}
-                              </div>
-
-                              <div className="flex-1 min-w-0">
-                                <div className="flex justify-between items-start mb-1">
-                                  <h3
-                                    className={`truncate ${
-                                      isUnread ? 'font-semibold text-foreground' : 'font-medium'
-                                    }`}
-                                  >
-                                    {name}
-                                  </h3>
-                                  {conv.lastMessage && (
-                                    <span
-                                      className={`text-xs whitespace-nowrap ml-2 ${
-                                        isUnread ? 'text-foreground' : 'text-muted-foreground'
-                                      }`}
-                                    >
-                                      {formatMessageTime(conv.lastMessage.createdAt, messageLabels)}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex justify-between items-center gap-2">
-                                  <p
-                                    className={`text-sm truncate ${
-                                      isUnread
-                                        ? 'text-foreground font-medium'
-                                        : 'text-muted-foreground'
-                                    }`}
-                                  >
-                                    {previewText}
-                                  </p>
-                                  {isUnread && (
-                                    <span className="ml-auto bg-linear-to-r from-primary to-primary/80 text-primary-foreground text-xs font-bold px-2.5 py-1 rounded-full shadow-lg animate-pulse min-w-[24px] text-center">
-                                      {unreadCount}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <ConversationList
+                conversations={conversations}
+                currentUserId={user?.id}
+                loading={loadingConversations}
+                searchQuery={searchQuery}
+                selectedConversationId={selectedConversation}
+                onSearchQueryChange={setSearchQuery}
+                onSelectConversation={setSelectedConversation}
+              />
 
               {/* Message Thread */}
               <div
@@ -644,6 +525,7 @@ const MessagesPage = () => {
                     {/* Messages */}
                     <div
                       ref={threadContainerRef}
+                      onScroll={updateStickToBottomState}
                       className="flex-1 overflow-y-auto overflow-x-hidden p-6 bg-linear-to-b from-transparent to-muted/5 scrollbar-thin"
                     >
                       {loadingMessages ? (
@@ -667,94 +549,27 @@ const MessagesPage = () => {
                       )}
                     </div>
 
-                    {/* Input */}
-                    <div className="p-4 border-t border-border/50 bg-background/50 backdrop-blur-sm">
-                      {selectedFile && (
-                        <div className="mb-2 p-2 bg-muted rounded-lg flex items-center justify-between animate-in slide-in-from-bottom-2">
-                          <div className="flex items-center gap-2">
-                            {getFileIcon(selectedFile)}
-                            <span className="text-sm truncate max-w-[200px]">
-                              {selectedFile.name}
-                            </span>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 hover:bg-background/80"
-                            onClick={() => setSelectedFile(null)}
-                          >
-                            <X className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      )}
-
-                      {typingUser && typingUser !== user?.id && (
-                        <div className="mb-2 px-2">
-                          <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            <span className="animate-bounce">●</span>
-                            <span className="animate-bounce delay-100">●</span>
-                            <span className="animate-bounce delay-200">●</span>
-                            <span className="ml-1">{t('typing')}</span>
-                          </p>
-                        </div>
-                      )}
-
-                      <div className="flex gap-2">
-                        <input
-                          type="file"
-                          id="file-upload"
-                          className="hidden"
-                          onChange={handleFileSelect}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
-                          onClick={() => document.getElementById('file-upload')?.click()}
-                          disabled={sendingMessage || uploadingFile}
-                        >
-                          <Paperclip className="w-5 h-5" />
-                        </Button>
-                        <Input
-                          placeholder={t('typePlaceholder')}
-                          value={messageInput}
-                          onChange={(e) => {
-                            setMessageInput(e.target.value)
-                            if (selectedConversation) {
-                              sendTyping(selectedConversation, true)
-                            }
-                          }}
-                          onBlur={() => {
-                            if (selectedConversation) {
-                              sendTyping(selectedConversation, false)
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.shiftKey) {
-                              e.preventDefault()
-                              handleSendMessage()
-                            }
-                          }}
-                          className="flex-1 bg-background/50 focus:bg-background transition-all"
-                          disabled={uploadingFile}
-                        />
-                        <Button
-                          onClick={handleSendMessage}
-                          disabled={
-                            (!messageInput.trim() && !selectedFile) ||
-                            sendingMessage ||
-                            uploadingFile
-                          }
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg hover:shadow-primary/20 transition-all duration-300"
-                        >
-                          {sendingMessage || uploadingFile ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <Send className="w-4 h-4" />
-                          )}
-                        </Button>
-                      </div>
-                    </div>
+                    <MessageComposer
+                      isTyping={Boolean(typingUser && typingUser !== user?.id)}
+                      messageInput={messageInput}
+                      selectedFile={selectedFile}
+                      sendingMessage={sendingMessage}
+                      uploadingFile={uploadingFile}
+                      onBlurInput={() => {
+                        if (selectedConversation) {
+                          sendTyping(selectedConversation, false)
+                        }
+                      }}
+                      onChangeInput={(value) => {
+                        setMessageInput(value)
+                        if (selectedConversation) {
+                          sendTyping(selectedConversation, true)
+                        }
+                      }}
+                      onClearFile={() => setSelectedFile(null)}
+                      onFileSelect={setSelectedFile}
+                      onSendMessage={handleSendMessage}
+                    />
                   </>
                 ) : (
                   <div className="flex-1 flex items-center justify-center text-muted-foreground bg-muted/5">
