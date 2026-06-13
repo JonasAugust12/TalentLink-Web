@@ -1,10 +1,9 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import Header from '@/components/public/Header'
 import { buildThreadMessages, getConversationPeer } from '@/lib/messageHelpers'
 import { useAuthStore } from '@/stores/authStore'
-import { useSocket } from '@/hooks/useSocket'
 import type { Message } from '@/types/message'
 import { ConversationDeleteDialog } from './_components/ConversationDeleteDialog'
 import { ConversationList } from './_components/ConversationList'
@@ -14,12 +13,11 @@ import { useMessageComposer } from './_hooks/useMessageComposer'
 import { useMessageConversations } from './_hooks/useMessageConversations'
 import { useMessageLabels } from './_hooks/useMessageLabels'
 import { useMessageRouteIntent } from './_hooks/useMessageRouteIntent'
+import { useMessageSocketSession } from './_hooks/useMessageSocketSession'
 import { useMessageThread } from './_hooks/useMessageThread'
 
 const MessagesPage = () => {
   const { user } = useAuthStore()
-  const [typingUser, setTypingUser] = useState<string | null>(null)
-  const previousConversationRef = useRef<string | null>(null)
 
   const messageLabels = useMessageLabels()
 
@@ -53,33 +51,12 @@ const MessagesPage = () => {
     selectedConversationId,
   })
 
-  const { joinConversation, leaveConversation, sendTyping, onlineUsers } = useSocket({
-    onNewMessage: (message: Message) => {
-      const isActiveConversation = appendIncomingMessage(message)
-      applyMessageToConversation(message, { isActiveConversation })
-    },
-    onTyping: (data) => {
-      if (data.conversationId === selectedConversationId && data.userId !== user?.id) {
-        setTypingUser(data.isTyping ? data.userId : null)
-      }
-    },
+  const { onlineUsers, sendTyping, typingUser } = useMessageSocketSession({
+    currentUserId: user?.id,
+    onConversationMessage: applyMessageToConversation,
+    onThreadMessage: appendIncomingMessage,
+    selectedConversationId,
   })
-
-  useEffect(() => {
-    if (previousConversationRef.current) {
-      leaveConversation(previousConversationRef.current)
-    }
-    if (selectedConversationId) {
-      const tryJoin = () => {
-        joinConversation(selectedConversationId)
-        setTimeout(() => {
-          joinConversation(selectedConversationId)
-        }, 500)
-      }
-      tryJoin()
-    }
-    previousConversationRef.current = selectedConversationId
-  }, [selectedConversationId, joinConversation, leaveConversation])
 
   const handleSentMessage = useCallback(
     (newMessage: Message) => {
