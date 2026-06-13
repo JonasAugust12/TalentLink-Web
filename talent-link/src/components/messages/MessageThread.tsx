@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import NextImage from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   FileText,
@@ -73,20 +74,10 @@ const MessageThread = ({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // Tìm tin nhắn cuối cùng của mình đã được đọc
   const lastReadOwnMessageId = messages
     .slice()
     .reverse()
     .find((msg) => msg.isOwn && msg.isRead)?.id
-
-  // Debug log
-  console.log('🔍 Debug read status:', {
-    totalMessages: messages.length,
-    ownMessages: messages.filter((m) => m.isOwn).length,
-    readOwnMessages: messages.filter((m) => m.isOwn && m.isRead).length,
-    lastReadOwnMessageId,
-    hasAvatar: !!otherParticipantAvatar,
-  })
 
   const handleStartEdit = (message: ThreadMessage) => {
     setEditingMessageId(message.id)
@@ -125,16 +116,15 @@ const MessageThread = ({
   return (
     <div className="space-y-0 w-full overflow-hidden pb-4">
       {messages.map((message, index) => {
-        const showAttachment = message.attachmentUrl && message.attachmentType
+        const attachmentUrl = message.attachmentUrl ?? ''
+        const showAttachment = Boolean(attachmentUrl && message.attachmentType)
         const isImage = message.attachmentType === 'image'
-        const attachmentName = message.attachmentName || message.attachmentUrl?.split('/').pop()
+        const attachmentName = message.attachmentName || attachmentUrl.split('/').pop()
         const isOwn = message.isOwn
 
-        // Kiểm tra xem có phải tin nhắn đầu tiên hoặc người gửi khác với tin nhắn trước không
         const prevMessage = index > 0 ? messages[index - 1] : null
         const isFirstMessageFromSender = !prevMessage || prevMessage.senderId !== message.senderId
 
-        // Kiểm tra xem tin nhắn tiếp theo có cùng người gửi không
         const nextMessage = index < messages.length - 1 ? messages[index + 1] : null
         const isLastMessageFromSender = !nextMessage || nextMessage.senderId !== message.senderId
 
@@ -204,12 +194,14 @@ const MessageThread = ({
                 >
                   {isImage ? (
                     <div className={cn('group relative', isOwn && 'mr-7')}>
-                      <img
-                        src={message.attachmentUrl}
+                      <NextImage
+                        src={attachmentUrl}
                         alt={t('attachedImage')}
-                        className="max-h-64 rounded-2xl object-cover shadow-lg hover:shadow-xl transition-shadow border-2 border-background"
+                        width={320}
+                        height={240}
+                        unoptimized
+                        className="h-auto max-h-64 w-auto max-w-full rounded-2xl border-2 border-background object-cover shadow-lg transition-shadow hover:shadow-xl"
                       />
-                      {/* Dropdown menu cho ảnh - chỉ hiển thị cho tin nhắn của mình */}
                       {isOwn && onDeleteMessage && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -243,7 +235,6 @@ const MessageThread = ({
                         name={attachmentName}
                         isOwn={isOwn}
                       />
-                      {/* Dropdown menu cho file - chỉ hiển thị cho tin nhắn của mình */}
                       {isOwn && onDeleteMessage && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -432,7 +423,6 @@ const MessageThread = ({
                         )}
                       </div>
 
-                      {/* Dropdown menu - chỉ hiển thị cho tin nhắn của mình */}
                       {isOwn && (onEditMessage || onDeleteMessage) && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -472,7 +462,6 @@ const MessageThread = ({
         )
       })}
 
-      {/* Read status with avatar - hiển thị sau tin nhắn cuối cùng đã đọc */}
       {lastReadOwnMessageId && otherParticipantAvatar && (
         <div className="flex justify-end items-center gap-1.5 mt-2 mb-2 mr-1">
           <span className="text-xs font-medium text-foreground/70 tracking-wide">{t('seen')}</span>

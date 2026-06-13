@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Header from '@/components/public/Header'
-import MessageThread, { ThreadMessage } from '@/components/messages/MessageThread'
+import MessageThread from '@/components/messages/MessageThread'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,7 +13,7 @@ import {
   Loader2,
   Paperclip,
   X,
-  Image,
+  Image as ImageIcon,
   FileText,
   Film,
   Music,
@@ -29,6 +29,26 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  buildThreadMessages,
+  findDirectConversationByParticipant,
+  formatMessageTime,
+  getAttachmentTypeFromMimeType,
+  getConversationPeer,
+  getMessagePreviewText,
+  sortConversationsByRecentActivity,
+  sortMessagesByCreatedAt,
+} from '@/lib/messageHelpers'
 import { messageService } from '@/services/messageService'
 import { useAuthStore } from '@/stores/authStore'
 import { useSocket } from '@/hooks/useSocket'
@@ -38,59 +58,53 @@ import { useTranslations } from 'next-intl'
 
 const MessagesPage = () => {
   const t = useTranslations('MessagesPage')
+  const commonT = useTranslations('Common')
   const { user } = useAuthStore()
   const searchParams = useSearchParams()
   const router = useRouter()
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
-  const sortMessages = useCallback((items: Message[]) => {
-    return [...items].sort(
-      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-    )
-  }, [])
-
-  const sortConversations = useCallback((items: Conversation[]) => {
-    return [...items].sort((a, b) => {
-      const dateA = a.lastMessage
-        ? new Date(a.lastMessage.createdAt).getTime()
-        : new Date(a.updatedAt).getTime()
-      const dateB = b.lastMessage
-        ? new Date(b.lastMessage.createdAt).getTime()
-        : new Date(b.updatedAt).getTime()
-      return dateB - dateA
-    })
-  }, [])
   const [messageInput, setMessageInput] = useState('')
-  // const [isTyping, setIsTyping] = useState(false)
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const previousConversationRef = useRef<string | null>(null)
   const threadContainerRef = useRef<HTMLDivElement | null>(null)
   const [creatingConversation, setCreatingConversation] = useState(false)
+  const [conversationDeleteId, setConversationDeleteId] = useState<string | null>(null)
+  const [deletingConversation, setDeletingConversation] = useState(false)
 
-  // Socket connection for real-time messaging
+  const messageLabels = useMemo(
+    () => ({
+      attachment: t('preview.attachment'),
+      audio: t('preview.audio'),
+      daysAgo: (count: number) => t('time.daysAgo', { count }),
+      hoursAgo: (count: number) => t('time.hoursAgo', { count }),
+      jobApplication: t('jobApplication'),
+      justNow: t('time.justNow'),
+      minutesAgo: (count: number) => t('time.minutesAgo', { count }),
+      noMessages: t('preview.noMessages'),
+      photo: t('preview.photo'),
+      unknown: t('preview.unknown'),
+      user: t('preview.user'),
+      video: t('preview.video'),
+      you: t('preview.you'),
+    }),
+    [t],
+  )
+
   const { joinConversation, leaveConversation, sendTyping, onlineUsers } = useSocket({
     onNewMessage: (message: Message) => {
-      console.log('📨 Socket nhận tin nhắn mới:', message)
       const isActiveConversation = message.conversationId === selectedConversation
-      console.log('🔍 Có phải conversation hiện tại?', isActiveConversation, {
-        messageConvId: message.conversationId,
-        selectedConvId: selectedConversation,
-      })
 
-      // Add new message if it's for the current conversation
       if (isActiveConversation) {
         setMessages((prev) => {
-          // Avoid duplicates
           if (prev.some((m) => m.id === message.id)) {
-            console.log('⚠️ Tin nhắn đã tồn tại, bỏ qua')
             return prev
           }
-          console.log('✅ Thêm tin nhắn mới vào danh sách')
-          return sortMessages([...prev, message])
+          return sortMessagesByCreatedAt([...prev, message])
         })
       }
-      // Update last message in conversation list
+
       setConversations((prev) => {
         const updated = prev.map((conv) =>
           conv.id === message.conversationId
@@ -101,7 +115,7 @@ const MessagesPage = () => {
               }
             : conv,
         )
-        return sortConversations(updated)
+        return sortConversationsByRecentActivity(updated)
       })
     },
     onTyping: (data) => {
@@ -116,96 +130,6 @@ const MessagesPage = () => {
   const [sendingMessage, setSendingMessage] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [uploadingFile, setUploadingFile] = useState(false)
-
-  // Mock data for testing - remove when API is ready
-  const mockConversations: Conversation[] = [
-    {
-      id: '1',
-      isGroup: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      participants: [
-        {
-          id: 'other-user-1',
-          username: 'acoustic_cafe',
-          displayName: 'Acoustic Cafe & Bar',
-          avatarUrl:
-            'https://images.unsplash.com/photo-1470337458703-46ad1756a187?w=100&h=100&fit=crop',
-        },
-      ],
-      lastMessage: {
-        id: 'm1',
-        conversationId: '1',
-        senderId: 'other-user-1',
-        content: 'Thank you for your interest! We will get back to you this week.',
-        isRead: false,
-        createdAt: new Date(Date.now() - 10 * 60000).toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      unreadCount: 2,
-    },
-    {
-      id: '2',
-      isGroup: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      participants: [
-        {
-          id: 'other-user-2',
-          username: 'minhtam',
-          displayName: 'Minh Tam (Artist)',
-          avatarUrl:
-            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
-        },
-      ],
-      lastMessage: {
-        id: 'm2',
-        conversationId: '2',
-        senderId: 'other-user-2',
-        content: 'I can perform next Saturday!',
-        isRead: true,
-        createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-      unreadCount: 0,
-    },
-  ]
-
-  const mockMessages: Message[] = [
-    {
-      id: '1',
-      conversationId: '1',
-      senderId: 'other-user-1',
-      senderName: 'Acoustic Cafe & Bar',
-      content: 'Hello! Thank you for sending a collaboration request to our venue.',
-      isRead: true,
-      createdAt: new Date(Date.now() - 30 * 60000).toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-    {
-      id: '2',
-      conversationId: '1',
-      senderId: user?.id || 'current-user',
-      senderName: 'You',
-      content: 'Hi venue! I am very interested in performing at your space.',
-      isRead: true,
-      createdAt: new Date(Date.now() - 25 * 60000).toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-    {
-      id: '3',
-      conversationId: '1',
-      senderId: 'other-user-1',
-      senderName: 'Acoustic Cafe & Bar',
-      content: 'Thank you for your interest! We will get back to you this week.',
-      isRead: false,
-      createdAt: new Date(Date.now() - 10 * 60000).toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-  ]
-
-  // Set to true to use mock data, false to use real API
-  const USE_MOCK_DATA = false
 
   const fetchUnreadCounts = useCallback(async (items: Conversation[]) => {
     try {
@@ -227,19 +151,13 @@ const MessagesPage = () => {
     }
   }, [])
 
-  // Fetch conversations
   useEffect(() => {
     const fetchConversations = async () => {
       try {
         setLoadingConversations(true)
-        // if (USE_MOCK_DATA) {
-        //   setConversations(mockConversations)
-        //   setSelectedConversation(mockConversations[0]?.id || null)
-        //   return
-        // }
         const data = await messageService.getConversations()
         const conversationsWithUnread = await fetchUnreadCounts(data)
-        setConversations(sortConversations(conversationsWithUnread))
+        setConversations(sortConversationsByRecentActivity(conversationsWithUnread))
       } catch (error) {
         console.error('Failed to fetch conversations:', error)
       } finally {
@@ -249,46 +167,34 @@ const MessagesPage = () => {
     fetchConversations()
   }, [fetchUnreadCounts])
 
-  // Xử lý userId từ query params để tạo/mở conversation
   useEffect(() => {
     const userId = searchParams.get('userId')
-    if (!userId || !user?.id || userId === user.id || USE_MOCK_DATA) return
+    if (!userId || !user?.id || userId === user.id) return
     if (loadingConversations || creatingConversation) return
 
     const createOrOpenConversation = async () => {
       try {
         setCreatingConversation(true)
 
-        // Kiểm tra xem đã có conversation với user này chưa
-        const existingConv = conversations.find(
-          (conv) =>
-            !conv.isGroup &&
-            conv.participants.some((p) => p.id === userId || p.odUserId === userId),
-        )
+        const existingConv = findDirectConversationByParticipant(conversations, userId)
 
         if (existingConv) {
-          // Nếu đã có, mở conversation đó
           setSelectedConversation(existingConv.id)
-          // Xóa userId khỏi URL
           router.replace('/messages', { scroll: false })
           return
         }
 
-        // Nếu chưa có, tạo mới
         const newConversation = await messageService.createConversation({
           isGroup: false,
           participantIds: [userId],
         })
 
-        // Thêm vào danh sách và chọn
         setConversations((prev) => [newConversation, ...prev])
         setSelectedConversation(newConversation.id)
 
-        // Xóa userId khỏi URL
         router.replace('/messages', { scroll: false })
       } catch (error) {
         console.error('Failed to create/open conversation:', error)
-        // Xóa userId khỏi URL ngay cả khi lỗi
         router.replace('/messages', { scroll: false })
       } finally {
         setCreatingConversation(false)
@@ -298,7 +204,6 @@ const MessagesPage = () => {
     createOrOpenConversation()
   }, [searchParams, user, conversations, loadingConversations, creatingConversation, router])
 
-  // Xử lý jobId và jobTitle để pre-fill nội dung tin nhắn
   useEffect(() => {
     const jobId = searchParams.get('jobId')
     const jobTitle = searchParams.get('jobTitle')
@@ -308,18 +213,13 @@ const MessagesPage = () => {
     }
   }, [searchParams, t])
 
-  // Join/leave socket rooms when conversation changes
   useEffect(() => {
     if (previousConversationRef.current) {
-      console.log('🚪 Rời khỏi conversation:', previousConversationRef.current)
       leaveConversation(previousConversationRef.current)
     }
     if (selectedConversation) {
-      console.log('🚪 Tham gia conversation:', selectedConversation)
-      // Retry join nếu socket chưa sẵn sàng
       const tryJoin = () => {
         joinConversation(selectedConversation)
-        // Retry sau 500ms nếu cần
         setTimeout(() => {
           joinConversation(selectedConversation)
         }, 500)
@@ -329,22 +229,14 @@ const MessagesPage = () => {
     previousConversationRef.current = selectedConversation
   }, [selectedConversation, joinConversation, leaveConversation])
 
-  // Fetch messages when conversation changes
   useEffect(() => {
     if (!selectedConversation) return
 
     const fetchMessages = async () => {
       try {
         setLoadingMessages(true)
-        // if (USE_MOCK_DATA) {
-        //   setMessages(
-        //     sortMessages(mockMessages.filter((m) => m.conversationId === selectedConversation)),
-        //   )
-        //   return
-        // }
         const data = await messageService.getMessages(selectedConversation)
-        setMessages(sortMessages(data))
-        // Mark conversation as read
+        setMessages(sortMessagesByCreatedAt(data))
         await messageService.markConversationAsRead(selectedConversation)
         setConversations((prev) =>
           prev.map((conv) =>
@@ -358,9 +250,8 @@ const MessagesPage = () => {
       }
     }
     fetchMessages()
-  }, [selectedConversation, sortMessages])
+  }, [selectedConversation])
 
-  // Khi chọn cuộc trò chuyện mới và dữ liệu đã load, mặc định hiển thị đoạn tin nhắn gần nhất
   useEffect(() => {
     if (!selectedConversation || loadingMessages) return
     const container = threadContainerRef.current
@@ -368,25 +259,14 @@ const MessagesPage = () => {
     container.scrollTo({ top: container.scrollHeight, behavior: 'auto' })
   }, [selectedConversation, loadingMessages])
 
-  // Auto scroll logic
   useEffect(() => {
     if (!messages.length || loadingMessages) return
     const container = threadContainerRef.current
     if (!container) return
 
-    // Logic: Only auto-scroll if user is already near bottom OR if the new message is from "me"
-    // Since we don't track "who sent the last message" easily in this effect without looking at messages[last],
-    // we can check if we are near bottom.
-
-    // Threshold to consider "near bottom"
     const threshold = 100
     const isNearBottom =
       container.scrollHeight - container.scrollTop - container.clientHeight <= threshold
-
-    // If it's a new message (messages changed), assume we might want to scroll.
-    // For simplicity in MVP: If it's my message (added to local state), we forced scroll in handleSendMessage usually?
-    // Actually handleSendMessage just updates state.
-    // Let's scroll if near bottom.
 
     if (isNearBottom) {
       requestAnimationFrame(() => {
@@ -403,30 +283,15 @@ const MessagesPage = () => {
   }
 
   const getFileIcon = (file: File) => {
-    const type = file.type
-    if (type.startsWith('image/')) return <Image className="w-4 h-4" />
-    if (type.startsWith('video/')) return <Film className="w-4 h-4" />
-    if (type.startsWith('audio/')) return <Music className="w-4 h-4" />
+    const type = getAttachmentTypeFromMimeType(file.type)
+    if (type === 'image') return <ImageIcon className="w-4 h-4" />
+    if (type === 'video') return <Film className="w-4 h-4" />
+    if (type === 'audio') return <Music className="w-4 h-4" />
     return <FileText className="w-4 h-4" />
   }
 
-  const getAttachmentType = (file: File): 'image' | 'video' | 'audio' | 'file' => {
-    const type = file.type
-    if (type.startsWith('image/')) return 'image'
-    if (type.startsWith('video/')) return 'video'
-    if (type.startsWith('audio/')) return 'audio'
-    return 'file'
-  }
-
-  // Edit message
   const handleEditMessage = useCallback(async (messageId: string, newContent: string) => {
     try {
-      if (USE_MOCK_DATA) {
-        setMessages((prev) =>
-          prev.map((msg) => (msg.id === messageId ? { ...msg, content: newContent } : msg)),
-        )
-        return
-      }
       const updatedMessage = await messageService.updateMessage(messageId, { content: newContent })
       setMessages((prev) =>
         prev.map((msg) =>
@@ -439,13 +304,8 @@ const MessagesPage = () => {
     }
   }, [])
 
-  // Delete message
   const handleDeleteMessage = useCallback(async (messageId: string) => {
     try {
-      if (USE_MOCK_DATA) {
-        setMessages((prev) => prev.filter((msg) => msg.id !== messageId))
-        return
-      }
       await messageService.deleteMessage(messageId)
       setMessages((prev) => prev.filter((msg) => msg.id !== messageId))
     } catch (error) {
@@ -454,27 +314,28 @@ const MessagesPage = () => {
     }
   }, [])
 
-  // Delete conversation
-  const handleDeleteConversation = useCallback(async (conversationId: string) => {
-    if (!confirm(t('confirmDelete'))) return
-
-    try {
-      if (USE_MOCK_DATA) {
-        setConversations((prev) => prev.filter((conv) => conv.id !== conversationId))
-        setSelectedConversation(null)
-        return
-      }
-      await messageService.deleteConversation(conversationId)
-      setConversations((prev) => prev.filter((conv) => conv.id !== conversationId))
-      setSelectedConversation(null)
-    } catch (error) {
-      console.error('Failed to delete conversation:', error)
-    }
+  const requestDeleteConversation = useCallback((conversationId: string) => {
+    setConversationDeleteId(conversationId)
   }, [])
 
-  // Gửi tin nhắn qua REST API.
-  // Backend sau khi lưu DB sẽ tự emit sự kiện socket (vd: 'newMessage')
-  // để các client khác (đối phương) nhận được realtime qua useSocket.onNewMessage.
+  const handleConfirmDeleteConversation = useCallback(async () => {
+    if (!conversationDeleteId) return
+
+    try {
+      setDeletingConversation(true)
+      await messageService.deleteConversation(conversationDeleteId)
+      setConversations((prev) =>
+        prev.filter((conversation) => conversation.id !== conversationDeleteId),
+      )
+      setSelectedConversation((current) => (current === conversationDeleteId ? null : current))
+      setConversationDeleteId(null)
+    } catch (error) {
+      console.error('Failed to delete conversation:', error)
+    } finally {
+      setDeletingConversation(false)
+    }
+  }, [conversationDeleteId])
+
   const handleSendMessage = useCallback(async () => {
     if ((!messageInput.trim() && !selectedFile) || !selectedConversation || sendingMessage) return
 
@@ -484,43 +345,18 @@ const MessagesPage = () => {
       let attachmentUrl: string | undefined
       let attachmentType: 'image' | 'video' | 'audio' | 'file' | undefined
 
-      // Upload file if selected
-      if (selectedFile && !USE_MOCK_DATA) {
+      if (selectedFile) {
         setUploadingFile(true)
         try {
           const uploadResult = await messageService.uploadFile(selectedFile, 'messages')
           attachmentUrl = uploadResult.url
-          attachmentType = getAttachmentType(selectedFile)
+          attachmentType = getAttachmentTypeFromMimeType(selectedFile.type)
         } catch (error) {
           console.error('Failed to upload file:', error)
         } finally {
           setUploadingFile(false)
         }
       }
-
-      if (USE_MOCK_DATA) {
-        const newMessage: Message = {
-          id: Date.now().toString(),
-          conversationId: selectedConversation,
-          senderId: user?.id || 'current-user',
-          senderName: user?.display_name || 'You',
-          content: messageInput.trim(),
-          attachmentUrl: selectedFile ? URL.createObjectURL(selectedFile) : undefined,
-          attachmentType: selectedFile ? getAttachmentType(selectedFile) : undefined,
-          isRead: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }
-        setMessages((prev) => sortMessages([...prev, newMessage]))
-        setMessageInput('')
-        setSelectedFile(null)
-        return
-      }
-
-      console.log('📤 Gửi tin nhắn qua API...', {
-        conversationId: selectedConversation,
-        content: messageInput.trim(),
-      })
 
       const newMessage = await messageService.sendMessage({
         conversationId: selectedConversation,
@@ -529,171 +365,54 @@ const MessagesPage = () => {
         attachmentType,
       })
 
-      console.log('✅ Tin nhắn đã gửi thành công:', newMessage)
-
-      // Add message to local state (socket sẽ broadcast cho người khác)
       setMessages((prev) => {
         if (prev.some((m) => m.id === newMessage.id)) return prev
-        return sortMessages([...prev, newMessage])
+        return sortMessagesByCreatedAt([...prev, newMessage])
       })
       setMessageInput('')
       setSelectedFile(null)
 
-      // Update last message in conversation list & sort
       setConversations((prev) => {
         const updated = prev.map((conv) =>
           conv.id === selectedConversation
             ? { ...conv, lastMessage: newMessage, unreadCount: 0 }
             : conv,
         )
-        return sortConversations(updated)
+        return sortConversationsByRecentActivity(updated)
       })
     } catch (error) {
       console.error('Failed to send message:', error)
     } finally {
       setSendingMessage(false)
     }
-  }, [messageInput, selectedConversation, sendingMessage, user, selectedFile, sortMessages])
-
-  const getOtherParticipant = (conversation: Conversation) => {
-    if (conversation.isGroup) {
-      return {
-        name: conversation.name || 'Group',
-        avatar: undefined,
-        username: undefined,
-      }
-    }
-    // API trả về p.id là odUserId của participant
-    const other = conversation.participants.find((p) => p.id !== user?.id)
-    return {
-      name: other?.displayName || other?.username || 'Unknown',
-      avatar: other?.avatarUrl || undefined,
-      username: other?.username,
-    }
-  }
-
-  const formatTime = (dateString: string) => {
-    try {
-      const date = new Date(dateString)
-      const now = new Date()
-      const diffMs = now.getTime() - date.getTime()
-      const diffMins = Math.floor(diffMs / 60000)
-      const diffHours = Math.floor(diffMs / 3600000)
-      const diffDays = Math.floor(diffMs / 86400000)
-
-      if (diffMins < 1) return t('time.justNow')
-      if (diffMins < 60) return t('time.minutesAgo', { count: diffMins })
-      if (diffHours < 24) return t('time.hoursAgo', { count: diffHours })
-      if (diffDays < 7) return t('time.daysAgo', { count: diffDays })
-      return date.toLocaleDateString('en-US')
-    } catch {
-      return ''
-    }
-  }
-
-  const getPreviewText = (conv: Conversation): string => {
-    if (!conv.lastMessage) return t('preview.noMessages')
-
-    const lastMsg = conv.lastMessage
-    const isOwn = lastMsg.senderId === user?.id
-
-    // Tìm tên người gửi
-    let senderName = t('preview.user')
-    if (isOwn) {
-      senderName = t('preview.you')
-    } else {
-      const sender = conv.participants.find((p) => p.id === lastMsg.senderId)
-      senderName = sender?.displayName || sender?.username || t('preview.user')
-    }
-
-    // Kiểm tra attachment URL trước (có thể attachmentType chưa set)
-    if (lastMsg.attachmentUrl || lastMsg.attachmentType) {
-      // Xác định loại attachment
-      const attachmentType = lastMsg.attachmentType
-
-      if (attachmentType === 'image') {
-        return `${senderName}: 📷 ${t('preview.photo')}`
-      } else if (attachmentType === 'video') {
-        return `${senderName}: 🎥 ${t('preview.video')}`
-      } else if (attachmentType === 'audio') {
-        return `${senderName}: 🎵 ${t('preview.audio')}`
-      } else {
-        return `${senderName}: 📎 ${t('preview.attachment')}`
-      }
-    }
-
-    // Nếu có nội dung text
-    if (lastMsg.content?.trim()) {
-      const content = lastMsg.content.trim()
-
-      // Check for job reference
-      const jobRefMatch = content.match(/^:::JOB_REF:(\{.*\}):::\n([\s\S]*)$/)
-      if (jobRefMatch) {
-        return `${senderName}: ${t('jobApplication')}`
-      }
-
-      // Truncate nếu quá dài
-      return content.length > 50 ? `${content.substring(0, 50)}...` : content
-    }
-
-    // Fallback nếu có tin nhắn nhưng không xác định được nội dung (thường là do attachment bị thiếu field từ API)
-    return `${senderName}: 📎 ${t('preview.attachment')}`
-  }
+  }, [messageInput, selectedConversation, sendingMessage, selectedFile])
 
   const filteredConversations = conversations.filter((conv) => {
-    const { name } = getOtherParticipant(conv)
+    const { name } = getConversationPeer(conv, user?.id, messageLabels.unknown)
     return name.toLowerCase().includes(searchQuery.toLowerCase())
   })
 
   const selectedConv = conversations.find((c) => c.id === selectedConversation)
-  const selectedConvInfo = selectedConv ? getOtherParticipant(selectedConv) : null
+  const selectedConvInfo = selectedConv
+    ? getConversationPeer(selectedConv, user?.id, messageLabels.unknown)
+    : null
 
-  // Determine if other user is online
   const otherParticipantId = selectedConv?.participants.find((p) => p.id !== user?.id)?.id
   const isOnline = otherParticipantId ? onlineUsers.has(otherParticipantId) : false
 
-  const participantNameMap = useMemo(() => {
-    const map: Record<string, string> = {}
-    if (selectedConv) {
-      selectedConv.participants.forEach((participant) => {
-        map[participant.id] = participant.displayName || participant.username || t('preview.user')
-      })
-    }
-    if (user?.id) {
-      map[user.id] = user.display_name || user.username || t('preview.you')
-    }
-    return map
-  }, [selectedConv, user, t])
-
-  const participantAvatarMap = useMemo(() => {
-    const map: Record<string, string | undefined> = {}
-    if (selectedConv) {
-      selectedConv.participants.forEach((participant) => {
-        map[participant.id] = participant.avatarUrl || undefined
-      })
-    }
-    if (user?.id) {
-      map[user.id] = user.avatar_url ? resolveMediaUrl(user.avatar_url) : undefined
-    }
-    return map
-  }, [selectedConv, user])
-
-  const formattedMessages: ThreadMessage[] = messages.map((msg) => ({
-    id: msg.id,
-    senderId: msg.senderId,
-    senderName:
-      msg.senderName ||
-      participantNameMap[msg.senderId] ||
-      (msg.senderId === user?.id ? t('preview.you') : t('preview.user')),
-    content: msg.content,
-    timestamp: formatTime(msg.createdAt),
-    isOwn: msg.senderId === user?.id,
-    isRead: msg.isRead,
-    avatarUrl: participantAvatarMap[msg.senderId],
-    attachmentUrl: msg.attachmentUrl ? resolveMediaUrl(msg.attachmentUrl) : undefined,
-    attachmentType: msg.attachmentType,
-    attachmentName: msg.attachmentUrl?.split('/').pop(),
-  }))
+  const formattedMessages = useMemo(
+    () =>
+      buildThreadMessages({
+        currentUserAvatarUrl: user?.avatar_url,
+        currentUserDisplayName: user?.display_name,
+        currentUserId: user?.id,
+        currentUsername: user?.username,
+        labels: messageLabels,
+        messages,
+        selectedConversation: selectedConv,
+      }),
+    [messageLabels, messages, selectedConv, user],
+  )
 
   return (
     <div className="min-h-screen flex flex-col bg-linear-to-br from-background via-background to-muted/20">
@@ -736,11 +455,15 @@ const MessagesPage = () => {
                   ) : (
                     <div className="divide-y divide-border">
                       {filteredConversations.map((conv) => {
-                        const { name, avatar } = getOtherParticipant(conv)
+                        const { name, avatar } = getConversationPeer(
+                          conv,
+                          user?.id,
+                          messageLabels.unknown,
+                        )
                         const unreadCount = conv.unreadCount ?? 0
                         const isUnread = unreadCount > 0
                         const isActive = selectedConversation === conv.id
-                        const previewText = getPreviewText(conv)
+                        const previewText = getMessagePreviewText(conv, user?.id, messageLabels)
                         return (
                           <div
                             key={conv.id}
@@ -784,7 +507,7 @@ const MessagesPage = () => {
                                         isUnread ? 'text-foreground' : 'text-muted-foreground'
                                       }`}
                                     >
-                                      {formatTime(conv.lastMessage.createdAt)}
+                                      {formatMessageTime(conv.lastMessage.createdAt, messageLabels)}
                                     </span>
                                   )}
                                 </div>
@@ -908,7 +631,7 @@ const MessagesPage = () => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem
-                            onClick={() => handleDeleteConversation(selectedConversation)}
+                            onClick={() => requestDeleteConversation(selectedConversation)}
                             className="text-destructive focus:text-destructive"
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
@@ -933,6 +656,8 @@ const MessagesPage = () => {
                       ) : (
                         <MessageThread
                           messages={formattedMessages}
+                          onDeleteMessage={handleDeleteMessage}
+                          onEditMessage={handleEditMessage}
                           otherParticipantAvatar={
                             selectedConvInfo.avatar
                               ? resolveMediaUrl(selectedConvInfo.avatar)
@@ -963,14 +688,13 @@ const MessagesPage = () => {
                         </div>
                       )}
 
-                      {/* Typing indicator */}
                       {typingUser && typingUser !== user?.id && (
                         <div className="mb-2 px-2">
                           <p className="text-xs text-muted-foreground flex items-center gap-1">
                             <span className="animate-bounce">●</span>
                             <span className="animate-bounce delay-100">●</span>
                             <span className="animate-bounce delay-200">●</span>
-                            <span className="ml-1">Typing...</span>
+                            <span className="ml-1">{t('typing')}</span>
                           </p>
                         </div>
                       )}
@@ -992,13 +716,12 @@ const MessagesPage = () => {
                           <Paperclip className="w-5 h-5" />
                         </Button>
                         <Input
-                          placeholder="Type a message..."
+                          placeholder={t('typePlaceholder')}
                           value={messageInput}
                           onChange={(e) => {
                             setMessageInput(e.target.value)
                             if (selectedConversation) {
                               sendTyping(selectedConversation, true)
-                              // Debounce stop typing could be added here
                             }
                           }}
                           onBlur={() => {
@@ -1041,7 +764,7 @@ const MessagesPage = () => {
                       </div>
                       <h3 className="text-xl font-semibold">{t('title')}</h3>
                       <p className="max-w-xs mx-auto text-sm text-muted-foreground/80">
-                        Select a conversation to start chatting or search for a user to connect.
+                        {t('emptyThreadDescription')}
                       </p>
                     </div>
                   </div>
@@ -1051,6 +774,34 @@ const MessagesPage = () => {
           </div>
         </div>
       </main>
+
+      <AlertDialog
+        open={!!conversationDeleteId}
+        onOpenChange={(open) => {
+          if (!open && !deletingConversation) {
+            setConversationDeleteId(null)
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('deleteConversationTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('confirmDelete')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingConversation}>
+              {commonT('cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDeleteConversation}
+              disabled={deletingConversation}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {deletingConversation ? t('deleting') : t('deleteConversation')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

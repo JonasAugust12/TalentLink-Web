@@ -39,7 +39,7 @@ export interface CreateConversationPayload {
 }
 
 export interface SendMessagePayload {
-  // conversationId hoặc recipientId – ít nhất 1 field
+  // At least one target identifier is required.
   conversationId?: string
   recipientId?: string
   content: string
@@ -57,4 +57,3 @@ export interface UploadResponse {
   mimetype: string
   size: number
 }
-
