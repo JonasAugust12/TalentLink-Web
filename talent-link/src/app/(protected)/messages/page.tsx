@@ -2,40 +2,41 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import Header from '@/components/public/Header'
-import {
-  buildThreadMessages,
-  getConversationPeer,
-  sortConversationsByRecentActivity,
-} from '@/lib/messageHelpers'
-import { messageService } from '@/services/messageService'
+import { buildThreadMessages, getConversationPeer } from '@/lib/messageHelpers'
 import { useAuthStore } from '@/stores/authStore'
 import { useSocket } from '@/hooks/useSocket'
-import type { Conversation, Message } from '@/types/message'
+import type { Message } from '@/types/message'
 import { ConversationDeleteDialog } from './_components/ConversationDeleteDialog'
 import { ConversationList } from './_components/ConversationList'
 import { MessageThreadPanel } from './_components/MessageThreadPanel'
 import { useConversationDelete } from './_hooks/useConversationDelete'
 import { useMessageComposer } from './_hooks/useMessageComposer'
+import { useMessageConversations } from './_hooks/useMessageConversations'
 import { useMessageLabels } from './_hooks/useMessageLabels'
 import { useMessageRouteIntent } from './_hooks/useMessageRouteIntent'
 import { useMessageThread } from './_hooks/useMessageThread'
 
 const MessagesPage = () => {
   const { user } = useAuthStore()
-  const [conversations, setConversations] = useState<Conversation[]>([])
-  const [selectedConversation, setSelectedConversation] = useState<string | null>(null)
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const previousConversationRef = useRef<string | null>(null)
 
   const messageLabels = useMessageLabels()
 
-  const markConversationReadLocally = useCallback((conversationId: string) => {
-    setConversations((prev) =>
-      prev.map((conversation) =>
-        conversation.id === conversationId ? { ...conversation, unreadCount: 0 } : conversation,
-      ),
-    )
-  }, [])
+  const {
+    addConversation,
+    applyMessageToConversation,
+    clearSelectedConversation,
+    conversations,
+    loadingConversations,
+    markConversationRead,
+    removeConversation,
+    searchQuery,
+    selectedConversation,
+    selectedConversationId,
+    selectConversation,
+    setSearchQuery,
+  } = useMessageConversations()
 
   const {
     appendIncomingMessage,
@@ -48,102 +49,44 @@ const MessagesPage = () => {
     updateStickToBottomState,
   } = useMessageThread({
     currentUserId: user?.id,
-    onConversationRead: markConversationReadLocally,
-    selectedConversationId: selectedConversation,
+    onConversationRead: markConversationRead,
+    selectedConversationId,
   })
 
   const { joinConversation, leaveConversation, sendTyping, onlineUsers } = useSocket({
     onNewMessage: (message: Message) => {
       const isActiveConversation = appendIncomingMessage(message)
-
-      setConversations((prev) => {
-        const updated = prev.map((conv) =>
-          conv.id === message.conversationId
-            ? {
-                ...conv,
-                lastMessage: message,
-                unreadCount: isActiveConversation ? 0 : (conv.unreadCount || 0) + 1,
-              }
-            : conv,
-        )
-        return sortConversationsByRecentActivity(updated)
-      })
+      applyMessageToConversation(message, { isActiveConversation })
     },
     onTyping: (data) => {
-      if (data.conversationId === selectedConversation && data.userId !== user?.id) {
+      if (data.conversationId === selectedConversationId && data.userId !== user?.id) {
         setTypingUser(data.isTyping ? data.userId : null)
       }
     },
   })
-  const [searchQuery, setSearchQuery] = useState('')
-  const [loadingConversations, setLoadingConversations] = useState(true)
-
-  const fetchUnreadCounts = useCallback(async (items: Conversation[]) => {
-    try {
-      const conversationsWithUnread = await Promise.all(
-        items.map(async (conversation) => {
-          try {
-            const unread = await messageService.getUnreadCount(conversation.id)
-            return { ...conversation, unreadCount: unread ?? 0 }
-          } catch (error) {
-            console.error(`Failed to fetch unread count for ${conversation.id}:`, error)
-            return conversation
-          }
-        }),
-      )
-      return conversationsWithUnread
-    } catch (error) {
-      console.error('Failed to fetch unread counts:', error)
-      return items
-    }
-  }, [])
-
-  useEffect(() => {
-    const fetchConversations = async () => {
-      try {
-        setLoadingConversations(true)
-        const data = await messageService.getConversations()
-        const conversationsWithUnread = await fetchUnreadCounts(data)
-        setConversations(sortConversationsByRecentActivity(conversationsWithUnread))
-      } catch (error) {
-        console.error('Failed to fetch conversations:', error)
-      } finally {
-        setLoadingConversations(false)
-      }
-    }
-    fetchConversations()
-  }, [fetchUnreadCounts])
 
   useEffect(() => {
     if (previousConversationRef.current) {
       leaveConversation(previousConversationRef.current)
     }
-    if (selectedConversation) {
+    if (selectedConversationId) {
       const tryJoin = () => {
-        joinConversation(selectedConversation)
+        joinConversation(selectedConversationId)
         setTimeout(() => {
-          joinConversation(selectedConversation)
+          joinConversation(selectedConversationId)
         }, 500)
       }
       tryJoin()
     }
-    previousConversationRef.current = selectedConversation
-  }, [selectedConversation, joinConversation, leaveConversation])
+    previousConversationRef.current = selectedConversationId
+  }, [selectedConversationId, joinConversation, leaveConversation])
 
   const handleSentMessage = useCallback(
     (newMessage: Message) => {
       appendSentMessage(newMessage)
-
-      setConversations((prev) => {
-        const updated = prev.map((conversation) =>
-          conversation.id === newMessage.conversationId
-            ? { ...conversation, lastMessage: newMessage, unreadCount: 0 }
-            : conversation,
-        )
-        return sortConversationsByRecentActivity(updated)
-      })
+      applyMessageToConversation(newMessage, { isActiveConversation: true })
     },
-    [appendSentMessage],
+    [appendSentMessage, applyMessageToConversation],
   )
 
   const {
@@ -158,28 +101,19 @@ const MessagesPage = () => {
     setSelectedFile,
     uploadingFile,
   } = useMessageComposer({
-    selectedConversationId: selectedConversation,
+    selectedConversationId,
     onMessageSent: handleSentMessage,
     onTyping: sendTyping,
   })
-
-  const handleConversationCreated = useCallback((conversation: Conversation) => {
-    setConversations((prev) => [conversation, ...prev])
-  }, [])
 
   useMessageRouteIntent({
     conversations,
     currentUserId: user?.id,
     loadingConversations,
-    onConversationCreated: handleConversationCreated,
+    onConversationCreated: addConversation,
     onPrefillMessage: setPrefillMessage,
-    onSelectConversation: setSelectedConversation,
+    onSelectConversation: selectConversation,
   })
-
-  const handleConversationDeleted = useCallback((conversationId: string) => {
-    setConversations((prev) => prev.filter((conversation) => conversation.id !== conversationId))
-    setSelectedConversation((current) => (current === conversationId ? null : current))
-  }, [])
 
   const {
     closeDeleteDialog,
@@ -187,14 +121,13 @@ const MessagesPage = () => {
     conversationDeleteId,
     deletingConversation,
     requestDeleteConversation,
-  } = useConversationDelete({ onDeleteLocal: handleConversationDeleted })
+  } = useConversationDelete({ onDeleteLocal: removeConversation })
 
-  const selectedConv = conversations.find((c) => c.id === selectedConversation)
-  const selectedConvInfo = selectedConv
-    ? getConversationPeer(selectedConv, user?.id, messageLabels.unknown)
+  const selectedConvInfo = selectedConversation
+    ? getConversationPeer(selectedConversation, user?.id, messageLabels.unknown)
     : null
 
-  const otherParticipantId = selectedConv?.participants.find((p) => p.id !== user?.id)?.id
+  const otherParticipantId = selectedConversation?.participants.find((p) => p.id !== user?.id)?.id
   const isOnline = otherParticipantId ? onlineUsers.has(otherParticipantId) : false
 
   const formattedMessages = useMemo(
@@ -206,9 +139,9 @@ const MessagesPage = () => {
         currentUsername: user?.username,
         labels: messageLabels,
         messages,
-        selectedConversation: selectedConv,
+        selectedConversation,
       }),
-    [messageLabels, messages, selectedConv, user],
+    [messageLabels, messages, selectedConversation, user],
   )
 
   return (
@@ -227,9 +160,9 @@ const MessagesPage = () => {
                 currentUserId={user?.id}
                 loading={loadingConversations}
                 searchQuery={searchQuery}
-                selectedConversationId={selectedConversation}
+                selectedConversationId={selectedConversationId}
                 onSearchQueryChange={setSearchQuery}
-                onSelectConversation={setSelectedConversation}
+                onSelectConversation={selectConversation}
               />
 
               <MessageThreadPanel
@@ -239,14 +172,14 @@ const MessagesPage = () => {
                 loadingMessages={loadingMessages}
                 messageInput={messageInput}
                 messages={formattedMessages}
-                selectedConversationId={selectedConversation}
+                selectedConversationId={selectedConversationId}
                 selectedConversationInfo={selectedConvInfo}
                 selectedFile={selectedFile}
                 sendingMessage={sendingMessage}
                 threadContainerRef={threadContainerRef}
                 typingUserId={typingUser}
                 uploadingFile={uploadingFile}
-                onBackToConversations={() => setSelectedConversation(null)}
+                onBackToConversations={clearSelectedConversation}
                 onBlurInput={blurMessageInput}
                 onChangeInput={changeMessageInput}
                 onClearFile={clearSelectedFile}
