@@ -5,10 +5,7 @@ import Header from '@/components/public/Header'
 import {
   buildThreadMessages,
   getConversationPeer,
-  isMessageViewportNearBottom,
-  shouldAutoScrollForMessage,
   sortConversationsByRecentActivity,
-  sortMessagesByCreatedAt,
 } from '@/lib/messageHelpers'
 import { messageService } from '@/services/messageService'
 import { useAuthStore } from '@/stores/authStore'
@@ -21,52 +18,43 @@ import { useConversationDelete } from './_hooks/useConversationDelete'
 import { useMessageComposer } from './_hooks/useMessageComposer'
 import { useMessageLabels } from './_hooks/useMessageLabels'
 import { useMessageRouteIntent } from './_hooks/useMessageRouteIntent'
+import { useMessageThread } from './_hooks/useMessageThread'
 
 const MessagesPage = () => {
   const { user } = useAuthStore()
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null)
-  const [messages, setMessages] = useState<Message[]>([])
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const previousConversationRef = useRef<string | null>(null)
-  const threadContainerRef = useRef<HTMLDivElement | null>(null)
-  const shouldStickToBottomRef = useRef(true)
 
   const messageLabels = useMessageLabels()
 
-  const updateStickToBottomState = useCallback(() => {
-    const container = threadContainerRef.current
-    if (!container) return
-
-    shouldStickToBottomRef.current = isMessageViewportNearBottom(container)
+  const markConversationReadLocally = useCallback((conversationId: string) => {
+    setConversations((prev) =>
+      prev.map((conversation) =>
+        conversation.id === conversationId ? { ...conversation, unreadCount: 0 } : conversation,
+      ),
+    )
   }, [])
 
-  const scrollThreadToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
-    const container = threadContainerRef.current
-    if (!container) return
-
-    container.scrollTo({ top: container.scrollHeight, behavior })
-  }, [])
+  const {
+    appendIncomingMessage,
+    appendSentMessage,
+    deleteMessage,
+    editMessage,
+    loadingMessages,
+    messages,
+    threadContainerRef,
+    updateStickToBottomState,
+  } = useMessageThread({
+    currentUserId: user?.id,
+    onConversationRead: markConversationReadLocally,
+    selectedConversationId: selectedConversation,
+  })
 
   const { joinConversation, leaveConversation, sendTyping, onlineUsers } = useSocket({
     onNewMessage: (message: Message) => {
-      const isActiveConversation = message.conversationId === selectedConversation
-
-      if (isActiveConversation) {
-        const container = threadContainerRef.current
-        const wasNearBottom = container ? isMessageViewportNearBottom(container) : true
-        shouldStickToBottomRef.current = shouldAutoScrollForMessage({
-          isOwnMessage: message.senderId === user?.id,
-          wasNearBottom,
-        })
-
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === message.id)) {
-            return prev
-          }
-          return sortMessagesByCreatedAt([...prev, message])
-        })
-      }
+      const isActiveConversation = appendIncomingMessage(message)
 
       setConversations((prev) => {
         const updated = prev.map((conv) =>
@@ -89,7 +77,6 @@ const MessagesPage = () => {
   })
   const [searchQuery, setSearchQuery] = useState('')
   const [loadingConversations, setLoadingConversations] = useState(true)
-  const [loadingMessages, setLoadingMessages] = useState(false)
 
   const fetchUnreadCounts = useCallback(async (items: Conversation[]) => {
     try {
@@ -143,85 +130,21 @@ const MessagesPage = () => {
     previousConversationRef.current = selectedConversation
   }, [selectedConversation, joinConversation, leaveConversation])
 
-  useEffect(() => {
-    if (!selectedConversation) return
+  const handleSentMessage = useCallback(
+    (newMessage: Message) => {
+      appendSentMessage(newMessage)
 
-    const fetchMessages = async () => {
-      try {
-        setLoadingMessages(true)
-        const data = await messageService.getMessages(selectedConversation)
-        setMessages(sortMessagesByCreatedAt(data))
-        await messageService.markConversationAsRead(selectedConversation)
-        setConversations((prev) =>
-          prev.map((conv) =>
-            conv.id === selectedConversation ? { ...conv, unreadCount: 0 } : conv,
-          ),
+      setConversations((prev) => {
+        const updated = prev.map((conversation) =>
+          conversation.id === newMessage.conversationId
+            ? { ...conversation, lastMessage: newMessage, unreadCount: 0 }
+            : conversation,
         )
-      } catch (error) {
-        console.error('Failed to fetch messages:', error)
-      } finally {
-        setLoadingMessages(false)
-      }
-    }
-    fetchMessages()
-  }, [selectedConversation])
-
-  useEffect(() => {
-    if (!selectedConversation || loadingMessages) return
-    shouldStickToBottomRef.current = true
-    scrollThreadToBottom('auto')
-  }, [selectedConversation, loadingMessages, scrollThreadToBottom])
-
-  useEffect(() => {
-    if (!messages.length || loadingMessages) return
-
-    if (shouldStickToBottomRef.current) {
-      requestAnimationFrame(() => {
-        scrollThreadToBottom('smooth')
+        return sortConversationsByRecentActivity(updated)
       })
-    }
-  }, [messages, loadingMessages, scrollThreadToBottom])
-
-  const handleEditMessage = useCallback(async (messageId: string, newContent: string) => {
-    try {
-      const updatedMessage = await messageService.updateMessage(messageId, { content: newContent })
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === messageId ? { ...msg, content: updatedMessage.content } : msg,
-        ),
-      )
-    } catch (error) {
-      console.error('Failed to edit message:', error)
-      throw error
-    }
-  }, [])
-
-  const handleDeleteMessage = useCallback(async (messageId: string) => {
-    try {
-      await messageService.deleteMessage(messageId)
-      setMessages((prev) => prev.filter((msg) => msg.id !== messageId))
-    } catch (error) {
-      console.error('Failed to delete message:', error)
-      throw error
-    }
-  }, [])
-
-  const handleSentMessage = useCallback((newMessage: Message) => {
-    shouldStickToBottomRef.current = true
-    setMessages((prev) => {
-      if (prev.some((message) => message.id === newMessage.id)) return prev
-      return sortMessagesByCreatedAt([...prev, newMessage])
-    })
-
-    setConversations((prev) => {
-      const updated = prev.map((conversation) =>
-        conversation.id === newMessage.conversationId
-          ? { ...conversation, lastMessage: newMessage, unreadCount: 0 }
-          : conversation,
-      )
-      return sortConversationsByRecentActivity(updated)
-    })
-  }, [])
+    },
+    [appendSentMessage],
+  )
 
   const {
     blurMessageInput,
@@ -328,8 +251,8 @@ const MessagesPage = () => {
                 onChangeInput={changeMessageInput}
                 onClearFile={clearSelectedFile}
                 onDeleteConversation={requestDeleteConversation}
-                onDeleteMessage={handleDeleteMessage}
-                onEditMessage={handleEditMessage}
+                onDeleteMessage={deleteMessage}
+                onEditMessage={editMessage}
                 onFileSelect={setSelectedFile}
                 onScrollThread={updateStickToBottomState}
                 onSendMessage={sendMessage}
