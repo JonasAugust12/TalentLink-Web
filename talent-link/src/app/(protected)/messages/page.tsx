@@ -2,18 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
 import Header from '@/components/public/Header'
-import MessageThread from '@/components/messages/MessageThread'
-import { Button } from '@/components/ui/button'
-import { Loader2, MoreVertical, Trash2, MessageCircle, ChevronLeft } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,10 +27,9 @@ import { messageService } from '@/services/messageService'
 import { useAuthStore } from '@/stores/authStore'
 import { useSocket } from '@/hooks/useSocket'
 import type { Conversation, Message } from '@/types/message'
-import { resolveMediaUrl } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { ConversationList } from './_components/ConversationList'
-import { MessageComposer } from './_components/MessageComposer'
+import { MessageThreadPanel } from './_components/MessageThreadPanel'
 
 const MessagesPage = () => {
   const t = useTranslations('MessagesPage')
@@ -418,173 +406,40 @@ const MessagesPage = () => {
                 onSelectConversation={setSelectedConversation}
               />
 
-              {/* Message Thread */}
-              <div
-                className={`${selectedConversation ? 'flex' : 'hidden'} md:flex md:w-2/3 flex-col w-full`}
-              >
-                {selectedConversation && selectedConvInfo ? (
-                  <>
-                    {/* Thread Header */}
-                    <div className="p-5 border-b border-border/50 flex items-center justify-between backdrop-blur-sm bg-linear-to-r from-background to-muted/20 shadow-sm">
-                      <div className="flex items-center gap-3">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="md:hidden -ml-2 h-9 w-9"
-                          onClick={() => setSelectedConversation(null)}
-                        >
-                          <ChevronLeft className="h-6 w-6" />
-                        </Button>
-                        {selectedConvInfo.username ? (
-                          <Link
-                            href={`/profile/${selectedConvInfo.username}`}
-                            className="flex items-center gap-3 hover:opacity-80 transition-opacity"
-                          >
-                            <Avatar className="h-11 w-11 ring-2 ring-primary/20 shadow-md">
-                              <AvatarImage
-                                src={
-                                  selectedConvInfo.avatar
-                                    ? resolveMediaUrl(selectedConvInfo.avatar)
-                                    : undefined
-                                }
-                                alt={selectedConvInfo.name}
-                              />
-                              <AvatarFallback className="bg-linear-to-br from-primary to-primary/60 text-primary-foreground">
-                                {selectedConvInfo.name[0]?.toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0">
-                              <h3 className="font-bold text-lg truncate whitespace-nowrap">
-                                {selectedConvInfo.name}
-                              </h3>
-                              {isOnline && (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="relative flex h-2 w-2">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                                  </span>
-                                  <p className="not-italic text-xs text-green-600 font-medium">
-                                    {t('activeNow')}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          </Link>
-                        ) : (
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-11 w-11 ring-2 ring-primary/20 shadow-md">
-                              <AvatarImage
-                                src={
-                                  selectedConvInfo.avatar
-                                    ? resolveMediaUrl(selectedConvInfo.avatar)
-                                    : undefined
-                                }
-                                alt={selectedConvInfo.name}
-                              />
-                              <AvatarFallback className="bg-linear-to-br from-primary to-primary/60 text-primary-foreground">
-                                {selectedConvInfo.name[0]?.toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0">
-                              <h3 className="font-bold text-lg truncate whitespace-nowrap">
-                                {selectedConvInfo.name}
-                              </h3>
-                              {isOnline && (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="relative flex h-2 w-2">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                                  </span>
-                                  <p className="text-xs text-green-600 font-medium">
-                                    {t('activeNow')}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="h-5 w-5" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => requestDeleteConversation(selectedConversation)}
-                            className="text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            <span>{t('deleteConversation')}</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-
-                    {/* Messages */}
-                    <div
-                      ref={threadContainerRef}
-                      onScroll={updateStickToBottomState}
-                      className="flex-1 overflow-y-auto overflow-x-hidden p-6 bg-linear-to-b from-transparent to-muted/5 scrollbar-thin"
-                    >
-                      {loadingMessages ? (
-                        <div className="flex items-center justify-center h-full">
-                          <div className="flex flex-col items-center gap-3">
-                            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                            <p className="text-sm text-muted-foreground">{t('loadingMessages')}</p>
-                          </div>
-                        </div>
-                      ) : (
-                        <MessageThread
-                          messages={formattedMessages}
-                          onDeleteMessage={handleDeleteMessage}
-                          onEditMessage={handleEditMessage}
-                          otherParticipantAvatar={
-                            selectedConvInfo.avatar
-                              ? resolveMediaUrl(selectedConvInfo.avatar)
-                              : undefined
-                          }
-                        />
-                      )}
-                    </div>
-
-                    <MessageComposer
-                      isTyping={Boolean(typingUser && typingUser !== user?.id)}
-                      messageInput={messageInput}
-                      selectedFile={selectedFile}
-                      sendingMessage={sendingMessage}
-                      uploadingFile={uploadingFile}
-                      onBlurInput={() => {
-                        if (selectedConversation) {
-                          sendTyping(selectedConversation, false)
-                        }
-                      }}
-                      onChangeInput={(value) => {
-                        setMessageInput(value)
-                        if (selectedConversation) {
-                          sendTyping(selectedConversation, true)
-                        }
-                      }}
-                      onClearFile={() => setSelectedFile(null)}
-                      onFileSelect={setSelectedFile}
-                      onSendMessage={handleSendMessage}
-                    />
-                  </>
-                ) : (
-                  <div className="flex-1 flex items-center justify-center text-muted-foreground bg-muted/5">
-                    <div className="text-center space-y-4 p-8">
-                      <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                        <MessageCircle className="w-12 h-12 text-muted-foreground/50" />
-                      </div>
-                      <h3 className="text-xl font-semibold">{t('title')}</h3>
-                      <p className="max-w-xs mx-auto text-sm text-muted-foreground/80">
-                        {t('emptyThreadDescription')}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <MessageThreadPanel
+                currentUserId={user?.id}
+                deletingDisabled={deletingConversation}
+                isOnline={isOnline}
+                loadingMessages={loadingMessages}
+                messageInput={messageInput}
+                messages={formattedMessages}
+                selectedConversationId={selectedConversation}
+                selectedConversationInfo={selectedConvInfo}
+                selectedFile={selectedFile}
+                sendingMessage={sendingMessage}
+                threadContainerRef={threadContainerRef}
+                typingUserId={typingUser}
+                uploadingFile={uploadingFile}
+                onBackToConversations={() => setSelectedConversation(null)}
+                onBlurInput={() => {
+                  if (selectedConversation) {
+                    sendTyping(selectedConversation, false)
+                  }
+                }}
+                onChangeInput={(value) => {
+                  setMessageInput(value)
+                  if (selectedConversation) {
+                    sendTyping(selectedConversation, true)
+                  }
+                }}
+                onClearFile={() => setSelectedFile(null)}
+                onDeleteConversation={requestDeleteConversation}
+                onDeleteMessage={handleDeleteMessage}
+                onEditMessage={handleEditMessage}
+                onFileSelect={setSelectedFile}
+                onScrollThread={updateStickToBottomState}
+                onSendMessage={handleSendMessage}
+              />
             </div>
           </div>
         </div>
