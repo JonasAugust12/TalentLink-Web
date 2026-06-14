@@ -10,10 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { MultiSelect, type Option } from '@/components/ui/multi-select'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +37,9 @@ import { getArtistProfileTabs } from './profileEditorConfig'
 import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
+import { ProfileEditorLoadingState } from './ProfileEditorLoadingState'
+import { ProfileEditorShell } from './ProfileEditorShell'
+import { ProfileEditorTabsList } from './ProfileEditorTabsList'
 
 export default function ArtistProfileEditor() {
   const t = useTranslations('Settings')
@@ -624,965 +626,764 @@ export default function ArtistProfileEditor() {
 
   if (loading) {
     return (
-      <main className="min-h-screen relative">
-        {/* Hero Section - Static Content Always Visible */}
-        <section className="relative border-b pt-24 pb-12 md:pt-32 md:pb-16 overflow-hidden bg-linear-to-br from-primary/15 via-primary/8 to-primary/5">
-          {/* Animated gradient background */}
-          <div className="absolute inset-0 bg-linear-to-br from-primary/20 via-primary/10 to-transparent animate-pulse" />
-
-          {/* Animated grid pattern */}
-          <div
-            className="absolute inset-0 opacity-30 animate-[gridMove_8s_linear_infinite]"
-            style={{
-              backgroundImage: `
-                linear-gradient(to right, hsl(var(--primary) / 0.3) 1px, transparent 1px),
-                linear-gradient(to bottom, hsl(var(--primary) / 0.3) 1px, transparent 1px)
-              `,
-              backgroundSize: '50px 50px',
-            }}
-          />
-
-          {/* Animated floating orbs */}
-          <div className="absolute top-10 left-10 w-40 h-40 bg-primary/30 rounded-full blur-3xl animate-float" />
-          <div className="absolute top-20 right-20 w-52 h-52 bg-primary/25 rounded-full blur-3xl animate-float-delayed" />
-          <div className="absolute bottom-10 left-1/3 w-44 h-44 bg-primary/20 rounded-full blur-3xl animate-float-slow" />
-
-          {/* Glowing accent lines */}
-          <div className="absolute top-0 left-0 w-full h-[2px] bg-linear-to-r from-transparent via-primary/70 to-transparent animate-shimmer" />
-          <div className="absolute bottom-0 left-0 w-full h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
-
-          <div className="relative mx-auto w-full max-w-[1320px] px-4 md:px-6 z-10">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground relative z-10">
-                {t('profile.settings')}
-              </p>
-              <h1 className="text-3xl md:text-4xl font-bold tracking-tight relative">
-                <span className="relative z-10">{t('profile.title')}</span>
-                <span className="absolute inset-0 bg-linear-to-r from-primary/40 via-primary/30 to-primary/20 blur-2xl animate-pulse opacity-60" />
-              </h1>
-              <p className="text-base md:text-lg text-muted-foreground leading-relaxed relative z-10">
-                {t('profile.subtitle')}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Full-width background wrapper */}
-        <div className="w-full bg-linear-to-br from-muted/50 via-muted/30 to-muted/40 relative">
-          {/* Subtle gradient overlay for depth */}
-          <div className="absolute inset-0 bg-linear-to-b from-transparent via-primary/3 to-transparent pointer-events-none" />
-          {/* Decorative blur orbs */}
-          <div className="absolute top-0 left-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-          <div className="absolute bottom-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl translate-x-1/2 translate-y-1/2 pointer-events-none" />
-          <div className="mx-auto w-full max-w-[1320px] px-4 md:px-6 py-8 md:py-10 relative z-10">
-            {/* Muted gradient background - blends with hero */}
-            <div className="absolute inset-0 -z-10 opacity-40 pointer-events-none">
-              <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/8 rounded-full blur-3xl" />
-              <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-primary/8 rounded-full blur-3xl" />
-            </div>
-
-            {/* Tabs - Static Content Always Visible */}
-            <Tabs defaultValue="overview" className="space-y-8">
-              <TabsList className="flex flex-wrap gap-2">
-                {getArtistProfileTabs(t).map((tab) => (
-                  <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
-                    {tab.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-
-              {/* Dynamic Content Skeletons */}
-              <div className="space-y-8">
-                {/* Profile Card Skeleton */}
-                <Card>
-                  <Skeleton className="h-52 w-full rounded-t-xl" />
-                  <CardContent className="p-6">
-                    <div className="flex flex-col md:flex-row gap-6 items-center md:items-start">
-                      <Skeleton className="h-32 w-32 rounded-2xl shrink-0" />
-                      <div className="flex-1 space-y-3 w-full">
-                        <Skeleton className="h-8 w-48" />
-                        <Skeleton className="h-4 w-64" />
-                        <div className="flex gap-2">
-                          <Skeleton className="h-6 w-16" />
-                          <Skeleton className="h-6 w-20" />
-                          <Skeleton className="h-6 w-14" />
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Form Section Skeleton */}
-                <Card>
-                  <CardHeader>
-                    <Skeleton className="h-6 w-48 mb-2" />
-                    <Skeleton className="h-4 w-96" />
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-24" />
-                      <Skeleton className="h-10 w-full" />
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <Skeleton className="h-4 w-16" />
-                        <Skeleton className="h-10 w-full" />
-                      </div>
-                      <div className="space-y-2">
-                        <Skeleton className="h-4 w-20" />
-                        <Skeleton className="h-10 w-full" />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-24 w-full" />
-                    </div>
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-40" />
-                      <Skeleton className="h-32 w-full" />
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </Tabs>
-          </div>
-        </div>
-      </main>
+      <ProfileEditorShell
+        eyebrow={t('profile.settings')}
+        title={tProfile('editor.manageArtistTitle')}
+        description={tProfile('editor.manageArtistSubtitle')}
+      >
+        <ProfileEditorLoadingState tabs={getArtistProfileTabs(t)} />
+      </ProfileEditorShell>
     )
   }
 
   return (
-    <main className="min-h-screen relative">
-      {/* Hero Section */}
-      <section className="relative border-b pt-24 pb-12 md:pt-32 md:pb-16 overflow-hidden bg-linear-to-br from-primary/15 via-primary/8 to-primary/5">
-        {/* Animated gradient background */}
-        <div className="absolute inset-0 bg-linear-to-br from-primary/20 via-primary/10 to-transparent animate-pulse" />
+    <ProfileEditorShell
+      eyebrow={t('profile.settings')}
+      title={tProfile('editor.manageArtistTitle')}
+      description={tProfile('editor.manageArtistSubtitle')}
+    >
+      <div className="space-y-8">
+        <Tabs defaultValue="overview" className="space-y-8">
+          <ProfileEditorTabsList tabs={getArtistProfileTabs(t)} />
 
-        {/* Animated grid pattern */}
-        <div
-          className="absolute inset-0 opacity-30 animate-[gridMove_8s_linear_infinite]"
-          style={{
-            backgroundImage: `
-              linear-gradient(to right, hsl(var(--primary) / 0.3) 1px, transparent 1px),
-              linear-gradient(to bottom, hsl(var(--primary) / 0.3) 1px, transparent 1px)
-            `,
-            backgroundSize: '50px 50px',
-          }}
-        />
+          <TabsContent value="overview" className="space-y-8">
+            <Card>
+              <div className="overflow-hidden rounded-xl">
+                <div className="relative h-52 w-full">
+                  <Image
+                    unoptimized
+                    src={
+                      coverPreviewUrl
+                        ? coverPreviewUrl
+                        : coverUrl
+                          ? `${coverUrl}?v=${cacheBust}`
+                          : '/images/profile/background-default.jpg'
+                    }
+                    alt="Cover"
+                    fill
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-linear-to-t from-background/80 via-background/30 to-transparent" />
+                  <div className="absolute inset-x-4 top-4 flex justify-end">
+                    <div className="flex flex-wrap gap-3">
+                      <label className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-medium shadow">
+                        <UploadCloud className="h-4 w-4" />
+                        <span>{tProfile('editor.changeCover')}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                          className="hidden"
+                          onChange={handleCoverFileChange}
+                        />
+                      </label>
+                      {(avatarFile || coverFile) && (
+                        <Button size="sm" onClick={handleSaveImages} disabled={savingImages}>
+                          {savingImages ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Save className="mr-2 h-4 w-4" />
+                          )}
+                          {savingImages ? tProfile('editor.saving') : tProfile('editor.savePhotos')}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
 
-        {/* Animated floating orbs */}
-        <div className="absolute top-10 left-10 w-40 h-40 bg-primary/30 rounded-full blur-3xl animate-float" />
-        <div className="absolute top-20 right-20 w-52 h-52 bg-primary/25 rounded-full blur-3xl animate-float-delayed" />
-        <div className="absolute bottom-10 left-1/3 w-44 h-44 bg-primary/20 rounded-full blur-3xl animate-float-slow" />
-
-        {/* Glowing accent lines */}
-        <div className="absolute top-0 left-0 w-full h-[2px] bg-linear-to-r from-transparent via-primary/70 to-transparent animate-shimmer" />
-        <div className="absolute bottom-0 left-0 w-full h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
-
-        <div className="relative mx-auto w-full max-w-[1320px] px-4 md:px-6 z-10">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground relative z-10">
-              {t('profile.settings')}
-            </p>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight relative">
-              <span className="relative z-10">{tProfile('editor.manageArtistTitle')}</span>
-              <span className="absolute inset-0 bg-linear-to-r from-primary/40 via-primary/30 to-primary/20 blur-2xl animate-pulse opacity-60" />
-            </h1>
-            <p className="text-base md:text-lg text-muted-foreground leading-relaxed relative z-10">
-              {tProfile('editor.manageArtistSubtitle')}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Full-width background wrapper */}
-      <div className="w-full bg-linear-to-br from-muted/50 via-muted/30 to-muted/40 relative">
-        {/* Subtle gradient overlay for depth */}
-        <div className="absolute inset-0 bg-linear-to-b from-transparent via-primary/3 to-transparent pointer-events-none" />
-        {/* Decorative blur orbs */}
-        <div className="absolute top-0 left-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl translate-x-1/2 translate-y-1/2 pointer-events-none" />
-        <div className="mx-auto w-full max-w-[1320px] px-4 md:px-6 py-8 md:py-10 relative z-10">
-          {/* Muted gradient background - blends with hero */}
-          <div className="absolute inset-0 -z-10 opacity-40 pointer-events-none">
-            <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/8 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-primary/8 rounded-full blur-3xl" />
-          </div>
-          {/* Main Content */}
-          <div className="space-y-8">
-            <Tabs defaultValue="overview" className="space-y-8">
-              <TabsList className="flex flex-wrap gap-2">
-                {getArtistProfileTabs(t).map((tab) => (
-                  <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
-                    {tab.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-
-              <TabsContent value="overview" className="space-y-8">
-                <Card>
-                  <div className="overflow-hidden rounded-xl">
-                    <div className="relative h-52 w-full">
+                <CardContent className="flex flex-col gap-6 px-6 py-6 md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-center gap-6">
+                    <div className="relative">
                       <Image
                         unoptimized
                         src={
-                          coverPreviewUrl
-                            ? coverPreviewUrl
-                            : coverUrl
-                              ? `${coverUrl}?v=${cacheBust}`
-                              : '/images/profile/background-default.jpg'
+                          avatarPreviewUrl
+                            ? avatarPreviewUrl
+                            : avatarUrl
+                              ? `${avatarUrl}?v=${cacheBust}`
+                              : '/images/profile/avatar-default.svg'
                         }
-                        alt="Cover"
-                        fill
-                        className="object-cover"
+                        alt={heroName}
+                        width={128}
+                        height={128}
+                        className="h-32 w-32 rounded-2xl border-4 border-background object-cover shadow-lg"
                       />
-                      <div className="absolute inset-0 bg-linear-to-t from-background/80 via-background/30 to-transparent" />
-                      <div className="absolute inset-x-4 top-4 flex justify-end">
-                        <div className="flex flex-wrap gap-3">
-                          <label className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-medium shadow">
-                            <UploadCloud className="h-4 w-4" />
-                            <span>{tProfile('editor.changeCover')}</span>
-                            <input
-                              type="file"
-                              accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                              className="hidden"
-                              onChange={handleCoverFileChange}
-                            />
-                          </label>
-                          {(avatarFile || coverFile) && (
-                            <Button size="sm" onClick={handleSaveImages} disabled={savingImages}>
-                              {savingImages ? (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              ) : (
-                                <Save className="mr-2 h-4 w-4" />
-                              )}
-                              {savingImages
-                                ? tProfile('editor.saving')
-                                : tProfile('editor.savePhotos')}
-                            </Button>
-                          )}
-                        </div>
+                      <label className="absolute bottom-2 right-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
+                        <Camera className="h-4 w-4" />
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                          className="hidden"
+                          onChange={handleAvatarFileChange}
+                        />
+                      </label>
+                    </div>
+                    <div className="space-y-2">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          {t('profile.artistProfile')}
+                        </p>
+                        <h2 className="text-2xl font-semibold">{heroName}</h2>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {formBasic.city || formBasic.country
+                          ? `${formBasic.city}, ${formBasic.country}`
+                          : t('profile.locationNotUpdated')}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {genresToRender.map((genre) => (
+                          <Badge key={genre} variant="secondary">
+                            {genre}
+                          </Badge>
+                        ))}
                       </div>
                     </div>
+                  </div>
+                </CardContent>
+              </div>
+            </Card>
 
-                    <CardContent className="flex flex-col gap-6 px-6 py-6 md:flex-row md:items-center md:justify-between">
-                      <div className="flex items-center gap-6">
-                        <div className="relative">
-                          <Image
-                            unoptimized
-                            src={
-                              avatarPreviewUrl
-                                ? avatarPreviewUrl
-                                : avatarUrl
-                                  ? `${avatarUrl}?v=${cacheBust}`
-                                  : '/images/profile/avatar-default.svg'
-                            }
-                            alt={heroName}
-                            width={128}
-                            height={128}
-                            className="h-32 w-32 rounded-2xl border-4 border-background object-cover shadow-lg"
-                          />
-                          <label className="absolute bottom-2 right-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
-                            <Camera className="h-4 w-4" />
-                            <input
-                              type="file"
-                              accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                              className="hidden"
-                              onChange={handleAvatarFileChange}
-                            />
-                          </label>
-                        </div>
-                        <div className="space-y-2">
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              {t('profile.artistProfile')}
-                            </p>
-                            <h2 className="text-2xl font-semibold">{heroName}</h2>
-                          </div>
-                          <p className="text-sm text-muted-foreground">
-                            {formBasic.city || formBasic.country
-                              ? `${formBasic.city}, ${formBasic.country}`
-                              : t('profile.locationNotUpdated')}
+            <SectionCard
+              title={tProfile('artist.mainInformation')}
+              description={tProfile('artist.mainInformationDesc')}
+              action={
+                <Button onClick={handleSaveBasic} disabled={savingBasic || !hasBasicChanges}>
+                  {savingBasic ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {tProfile('editor.saving')}
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      {tProfile('editor.saveChanges')}
+                    </>
+                  )}
+                </Button>
+              }
+            >
+              <form className="space-y-4" onSubmit={handleSaveBasic}>
+                <div>
+                  <Label htmlFor="display_name">{tProfile('editor.stageName')} *</Label>
+                  <Input
+                    id="display_name"
+                    name="display_name"
+                    value={formBasic.display_name}
+                    onChange={onBasicChange}
+                    required
+                  />
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <Label htmlFor="city">{t('city')} *</Label>
+                    <Input
+                      id="city"
+                      name="city"
+                      value={formBasic.city}
+                      onChange={onBasicChange}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="country">{t('country')} *</Label>
+                    <Input
+                      id="country"
+                      name="country"
+                      value={formBasic.country}
+                      onChange={onBasicChange}
+                      required
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="brief_bio">{tProfile('editor.briefIntroduction')} *</Label>
+                  <textarea
+                    id="brief_bio"
+                    name="brief_bio"
+                    rows={3}
+                    value={formBasic.brief_bio}
+                    onChange={onBasicChange}
+                    placeholder={tProfile('artist.briefIntroductionPlaceholder')}
+                    className="w-full rounded-md border bg-background p-3"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="detail_bio">{tProfile('editor.detailedIntroduction')}</Label>
+                  <textarea
+                    id="detail_bio"
+                    name="detail_bio"
+                    rows={5}
+                    value={formBasic.detail_bio}
+                    onChange={onBasicChange}
+                    placeholder={tProfile('artist.detailedIntroductionPlaceholder')}
+                    className="w-full rounded-md border bg-background p-3"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="genres">{tProfile('editor.genres')}</Label>
+                  <MultiSelect
+                    options={availableGenres}
+                    selected={formBasic.genres}
+                    onChange={(selected) => setFormBasic((prev) => ({ ...prev, genres: selected }))}
+                    placeholder={tProfile('editor.genresPlaceholder')}
+                    className="w-full"
+                  />
+                </div>
+              </form>
+            </SectionCard>
+          </TabsContent>
+
+          <TabsContent value="media" className="space-y-8">
+            <SectionCard
+              title={tProfile('editor.profilePhotos')}
+              description={tProfile('editor.profilePhotosDesc')}
+              action={
+                <Button
+                  onClick={handleSaveImages}
+                  disabled={savingImages || (!avatarFile && !coverFile)}
+                >
+                  {savingImages ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {tProfile('editor.saving')}
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      {tProfile('editor.savePhotos')}
+                    </>
+                  )}
+                </Button>
+              }
+            >
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-3">
+                  <Label>{tProfile('editor.profilePicture')}</Label>
+                  <div className="flex items-center gap-4 rounded-lg border p-4">
+                    <div className="h-20 w-20 overflow-hidden rounded-full border bg-muted">
+                      {avatarPreviewUrl || avatarUrl ? (
+                        <Image
+                          unoptimized
+                          src={avatarPreviewUrl || `${avatarUrl}?v=${cacheBust}`}
+                          alt="Avatar preview"
+                          width={80}
+                          height={80}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Camera className="mx-auto my-5 h-8 w-8 text-muted-foreground" />
+                      )}
+                    </div>
+                    <label className="flex flex-1 cursor-pointer flex-col gap-1 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                      {tProfile('editor.avatarFileDesc')}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                        className="hidden"
+                        onChange={handleAvatarFileChange}
+                      />
+                    </label>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <Label>{tProfile('editor.coverPhoto')}</Label>
+                  <div className="flex items-center gap-4 rounded-lg border p-4">
+                    <div className="h-20 w-32 overflow-hidden rounded-lg border bg-muted">
+                      {coverPreviewUrl || coverUrl ? (
+                        <Image
+                          unoptimized
+                          src={coverPreviewUrl || `${coverUrl}?v=${cacheBust}`}
+                          alt="Cover preview"
+                          width={160}
+                          height={100}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Camera className="mx-auto my-5 h-8 w-8 text-muted-foreground" />
+                      )}
+                    </div>
+                    <label className="flex flex-1 cursor-pointer flex-col gap-1 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                      {tProfile('editor.coverFileDesc')}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                        className="hidden"
+                        onChange={handleCoverFileChange}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              title={tProfile('editor.photoGallery')}
+              description={tProfile('editor.photoGalleryArtistDesc')}
+              action={
+                <>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/gif,image/webp"
+                    multiple
+                    className="hidden"
+                    onChange={handleAddGallery}
+                    disabled={uploadingGallery}
+                    id="gallery-upload"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={uploadingGallery}
+                    onClick={() => document.getElementById('gallery-upload')?.click()}
+                  >
+                    {uploadingGallery ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {tProfile('editor.uploading')}
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="mr-2 h-4 w-4" />
+                        {tProfile('editor.addPhotos')}
+                      </>
+                    )}
+                  </Button>
+                </>
+              }
+            >
+              {gallery.length === 0 ? (
+                <p className="text-muted-foreground">{tProfile('editor.noPhotos')}</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                  {gallery.map((m) => (
+                    <div key={m.id} className="group relative overflow-hidden rounded-xl border">
+                      <Image
+                        unoptimized
+                        src={`${m.file_url}?v=${m.updated_at ?? ''}`}
+                        alt={m.file_name}
+                        width={300}
+                        height={300}
+                        className="h-44 w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => requestDeleteMedia(m.id)}
+                        disabled={deletingId === m.id}
+                        className="absolute right-2 top-2 hidden rounded-full bg-background/80 p-2 text-destructive shadow transition group-hover:flex"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </SectionCard>
+
+            <SectionCard
+              title={tProfile('artist.videoPortfolio')}
+              description={tProfile('artist.videoPortfolioDesc')}
+              action={
+                <Button onClick={() => setOpenAddVideo(true)}>{tProfile('artist.addVideo')}</Button>
+              }
+            >
+              {videos.length === 0 ? (
+                <p className="text-muted-foreground">{tProfile('artist.noVideos')}</p>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {videos.map((video) => (
+                    <Card key={video.id} className="overflow-hidden">
+                      <div className="aspect-video bg-muted">
+                        <video
+                          src={video.video_url}
+                          controls
+                          className="h-full w-full object-cover"
+                          poster={video.thumbnail_url || undefined}
+                        />
+                      </div>
+                      <CardContent className="flex items-center justify-between p-4">
+                        <div>
+                          <p className="font-medium">{video.title || tProfile('editor.noTitle')}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(video.created_at).toLocaleDateString(tCommon('locale'))}
                           </p>
-                          <div className="flex flex-wrap gap-2">
-                            {genresToRender.map((genre) => (
-                              <Badge key={genre} variant="secondary">
-                                {genre}
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            onClick={() => {
+                              setEditVideoData({ id: video.id, title: video.title })
+                              setOpenEditVideo(true)
+                            }}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="destructive"
+                            onClick={() => handleVideoDeleted(video.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </SectionCard>
+          </TabsContent>
+
+          <TabsContent value="experience" className="space-y-8">
+            <SectionCard
+              title={tProfile('editor.experienceServices')}
+              description={tProfile('editor.experienceServicesDesc')}
+              action={
+                <div className="flex gap-2">
+                  {expForm.id && (
+                    <Button
+                      variant="outline"
+                      onClick={handleCancelEditExperience}
+                      disabled={savingExp}
+                    >
+                      <X className="mr-2 h-4 w-4" />
+                      {tProfile('editor.cancel')}
+                    </Button>
+                  )}
+                  <Button
+                    onClick={handleSaveExperience}
+                    disabled={savingExp || !expForm.title.trim()}
+                  >
+                    {savingExp ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {expForm.id ? tProfile('editor.updating') : tProfile('editor.saving')}
+                      </>
+                    ) : (
+                      <>
+                        <Save className="mr-2 h-4 w-4" />
+                        {expForm.id ? tProfile('editor.update') : tProfile('editor.saveNewItem')}
+                      </>
+                    )}
+                  </Button>
+                </div>
+              }
+            >
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="exp_title">{tProfile('artist.expTitle')} *</Label>
+                  <Input
+                    id="exp_title"
+                    name="title"
+                    value={expForm.title}
+                    onChange={(e) => setExpForm((prev) => ({ ...prev, title: e.target.value }))}
+                    placeholder={tProfile('artist.expTitlePlaceholder')}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="exp_description">{tProfile('artist.expDescription')}</Label>
+                  <textarea
+                    id="exp_description"
+                    name="description"
+                    rows={5}
+                    value={expForm.description}
+                    onChange={(e) =>
+                      setExpForm((prev) => ({ ...prev, description: e.target.value }))
+                    }
+                    placeholder={tProfile('artist.expDescriptionPlaceholder')}
+                    className="w-full rounded-md border bg-background p-3"
+                  />
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <Label htmlFor="exp_start_date">{tProfile('artist.startDate')}</Label>
+                    <Input
+                      id="exp_start_date"
+                      name="start_date"
+                      type="date"
+                      value={expForm.start_date}
+                      onChange={(e) =>
+                        setExpForm((prev) => ({ ...prev, start_date: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="exp_end_date">{tProfile('artist.endDate')}</Label>
+                    <Input
+                      id="exp_end_date"
+                      name="end_date"
+                      type="date"
+                      value={expForm.end_date}
+                      onChange={(e) =>
+                        setExpForm((prev) => ({ ...prev, end_date: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="genres">{tProfile('editor.genres')}</Label>
+                  <MultiSelect
+                    options={availableGenres}
+                    selected={expForm.genres}
+                    onChange={(selected) => setExpForm((prev) => ({ ...prev, genres: selected }))}
+                    placeholder={tProfile('editor.genresPlaceholder')}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="exp_portfolio_url">{tProfile('artist.portfolioLink')}</Label>
+                  <Input
+                    id="exp_portfolio_url"
+                    name="portfolio_url"
+                    type="url"
+                    value={expForm.portfolio_url}
+                    onChange={(e) =>
+                      setExpForm((prev) => ({ ...prev, portfolio_url: e.target.value }))
+                    }
+                    placeholder={tProfile('artist.portfolioLinkPlaceholder')}
+                  />
+                </div>
+              </div>
+            </SectionCard>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>{tProfile('artist.experienceList')}</CardTitle>
+                <CardDescription>{tProfile('artist.experienceListDesc')}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {experiences.length === 0 ? (
+                  <p className="text-muted-foreground">{tProfile('artist.noItems')}</p>
+                ) : (
+                  experiences.map((experience, index) => (
+                    <div
+                      key={experience.id || `experience-${index}`}
+                      className="flex flex-col gap-2 rounded-lg border p-4 md:flex-row md:items-start md:justify-between"
+                    >
+                      <div className="pr-3 space-y-1">
+                        <p className="font-medium">
+                          {experience.title || tProfile('editor.noTitle')}
+                        </p>
+                        {(experience.start_date || experience.end_date) && (
+                          <p className="text-xs text-muted-foreground">
+                            {experience.start_date
+                              ? new Date(experience.start_date).toLocaleDateString(
+                                  tCommon('locale'),
+                                  {
+                                    year: 'numeric',
+                                    month: 'short',
+                                  },
+                                )
+                              : tProfile('artist.startDateNotSet')}{' '}
+                            -{' '}
+                            {experience.end_date
+                              ? new Date(experience.end_date).toLocaleDateString(
+                                  tCommon('locale'),
+                                  {
+                                    year: 'numeric',
+                                    month: 'short',
+                                  },
+                                )
+                              : tProfile('artist.present')}
+                          </p>
+                        )}
+                        {experience.description ? (
+                          <p className="text-sm text-muted-foreground">{experience.description}</p>
+                        ) : null}
+                        {experience.genres && experience.genres.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {experience.genres.map((g) => (
+                              <Badge
+                                key={g.id || g.name}
+                                variant="secondary"
+                                className="text-[10px] px-1 py-0 h-5"
+                              >
+                                {g.name}
                               </Badge>
                             ))}
                           </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </div>
-                </Card>
-
-                <SectionCard
-                  title={tProfile('artist.mainInformation')}
-                  description={tProfile('artist.mainInformationDesc')}
-                  action={
-                    <Button onClick={handleSaveBasic} disabled={savingBasic || !hasBasicChanges}>
-                      {savingBasic ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          {tProfile('editor.saving')}
-                        </>
-                      ) : (
-                        <>
-                          <Save className="mr-2 h-4 w-4" />
-                          {tProfile('editor.saveChanges')}
-                        </>
-                      )}
-                    </Button>
-                  }
-                >
-                  <form className="space-y-4" onSubmit={handleSaveBasic}>
-                    <div>
-                      <Label htmlFor="display_name">{tProfile('editor.stageName')} *</Label>
-                      <Input
-                        id="display_name"
-                        name="display_name"
-                        value={formBasic.display_name}
-                        onChange={onBasicChange}
-                        required
-                      />
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div>
-                        <Label htmlFor="city">{t('city')} *</Label>
-                        <Input
-                          id="city"
-                          name="city"
-                          value={formBasic.city}
-                          onChange={onBasicChange}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="country">{t('country')} *</Label>
-                        <Input
-                          id="country"
-                          name="country"
-                          value={formBasic.country}
-                          onChange={onBasicChange}
-                          required
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <Label htmlFor="brief_bio">{tProfile('editor.briefIntroduction')} *</Label>
-                      <textarea
-                        id="brief_bio"
-                        name="brief_bio"
-                        rows={3}
-                        value={formBasic.brief_bio}
-                        onChange={onBasicChange}
-                        placeholder={tProfile('artist.briefIntroductionPlaceholder')}
-                        className="w-full rounded-md border bg-background p-3"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="detail_bio">{tProfile('editor.detailedIntroduction')}</Label>
-                      <textarea
-                        id="detail_bio"
-                        name="detail_bio"
-                        rows={5}
-                        value={formBasic.detail_bio}
-                        onChange={onBasicChange}
-                        placeholder={tProfile('artist.detailedIntroductionPlaceholder')}
-                        className="w-full rounded-md border bg-background p-3"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="genres">{tProfile('editor.genres')}</Label>
-                      <MultiSelect
-                        options={availableGenres}
-                        selected={formBasic.genres}
-                        onChange={(selected) =>
-                          setFormBasic((prev) => ({ ...prev, genres: selected }))
-                        }
-                        placeholder={tProfile('editor.genresPlaceholder')}
-                        className="w-full"
-                      />
-                    </div>
-                  </form>
-                </SectionCard>
-              </TabsContent>
-
-              <TabsContent value="media" className="space-y-8">
-                <SectionCard
-                  title={tProfile('editor.profilePhotos')}
-                  description={tProfile('editor.profilePhotosDesc')}
-                  action={
-                    <Button
-                      onClick={handleSaveImages}
-                      disabled={savingImages || (!avatarFile && !coverFile)}
-                    >
-                      {savingImages ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          {tProfile('editor.saving')}
-                        </>
-                      ) : (
-                        <>
-                          <Save className="mr-2 h-4 w-4" />
-                          {tProfile('editor.savePhotos')}
-                        </>
-                      )}
-                    </Button>
-                  }
-                >
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <div className="space-y-3">
-                      <Label>{tProfile('editor.profilePicture')}</Label>
-                      <div className="flex items-center gap-4 rounded-lg border p-4">
-                        <div className="h-20 w-20 overflow-hidden rounded-full border bg-muted">
-                          {avatarPreviewUrl || avatarUrl ? (
-                            <Image
-                              unoptimized
-                              src={avatarPreviewUrl || `${avatarUrl}?v=${cacheBust}`}
-                              alt="Avatar preview"
-                              width={80}
-                              height={80}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <Camera className="mx-auto my-5 h-8 w-8 text-muted-foreground" />
-                          )}
-                        </div>
-                        <label className="flex flex-1 cursor-pointer flex-col gap-1 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                          {tProfile('editor.avatarFileDesc')}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                            className="hidden"
-                            onChange={handleAvatarFileChange}
-                          />
-                        </label>
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      <Label>{tProfile('editor.coverPhoto')}</Label>
-                      <div className="flex items-center gap-4 rounded-lg border p-4">
-                        <div className="h-20 w-32 overflow-hidden rounded-lg border bg-muted">
-                          {coverPreviewUrl || coverUrl ? (
-                            <Image
-                              unoptimized
-                              src={coverPreviewUrl || `${coverUrl}?v=${cacheBust}`}
-                              alt="Cover preview"
-                              width={160}
-                              height={100}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <Camera className="mx-auto my-5 h-8 w-8 text-muted-foreground" />
-                          )}
-                        </div>
-                        <label className="flex flex-1 cursor-pointer flex-col gap-1 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                          {tProfile('editor.coverFileDesc')}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                            className="hidden"
-                            onChange={handleCoverFileChange}
-                          />
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-                </SectionCard>
-
-                <SectionCard
-                  title={tProfile('editor.photoGallery')}
-                  description={tProfile('editor.photoGalleryArtistDesc')}
-                  action={
-                    <>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/gif,image/webp"
-                        multiple
-                        className="hidden"
-                        onChange={handleAddGallery}
-                        disabled={uploadingGallery}
-                        id="gallery-upload"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={uploadingGallery}
-                        onClick={() => document.getElementById('gallery-upload')?.click()}
-                      >
-                        {uploadingGallery ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            {tProfile('editor.uploading')}
-                          </>
-                        ) : (
-                          <>
-                            <UploadCloud className="mr-2 h-4 w-4" />
-                            {tProfile('editor.addPhotos')}
-                          </>
                         )}
-                      </Button>
-                    </>
-                  }
-                >
-                  {gallery.length === 0 ? (
-                    <p className="text-muted-foreground">{tProfile('editor.noPhotos')}</p>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                      {gallery.map((m) => (
-                        <div
-                          key={m.id}
-                          className="group relative overflow-hidden rounded-xl border"
-                        >
-                          <Image
-                            unoptimized
-                            src={`${m.file_url}?v=${m.updated_at ?? ''}`}
-                            alt={m.file_name}
-                            width={300}
-                            height={300}
-                            className="h-44 w-full object-cover"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => requestDeleteMedia(m.id)}
-                            disabled={deletingId === m.id}
-                            className="absolute right-2 top-2 hidden rounded-full bg-background/80 p-2 text-destructive shadow transition group-hover:flex"
+                        {experience.portfolio_url ? (
+                          <a
+                            href={experience.portfolio_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-sm text-primary underline"
                           >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </SectionCard>
-
-                <SectionCard
-                  title={tProfile('artist.videoPortfolio')}
-                  description={tProfile('artist.videoPortfolioDesc')}
-                  action={
-                    <Button onClick={() => setOpenAddVideo(true)}>
-                      {tProfile('artist.addVideo')}
-                    </Button>
-                  }
-                >
-                  {videos.length === 0 ? (
-                    <p className="text-muted-foreground">{tProfile('artist.noVideos')}</p>
-                  ) : (
-                    <div className="grid gap-4 md:grid-cols-2">
-                      {videos.map((video) => (
-                        <Card key={video.id} className="overflow-hidden">
-                          <div className="aspect-video bg-muted">
-                            <video
-                              src={video.video_url}
-                              controls
-                              className="h-full w-full object-cover"
-                              poster={video.thumbnail_url || undefined}
-                            />
-                          </div>
-                          <CardContent className="flex items-center justify-between p-4">
-                            <div>
-                              <p className="font-medium">
-                                {video.title || tProfile('editor.noTitle')}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {new Date(video.created_at).toLocaleDateString(tCommon('locale'))}
-                              </p>
-                            </div>
-                            <div className="flex gap-2">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                onClick={() => {
-                                  setEditVideoData({ id: video.id, title: video.title })
-                                  setOpenEditVideo(true)
-                                }}
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="destructive"
-                                onClick={() => handleVideoDeleted(video.id)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                </SectionCard>
-              </TabsContent>
-
-              <TabsContent value="experience" className="space-y-8">
-                <SectionCard
-                  title={tProfile('editor.experienceServices')}
-                  description={tProfile('editor.experienceServicesDesc')}
-                  action={
-                    <div className="flex gap-2">
-                      {expForm.id && (
+                            {experience.portfolio_url}
+                          </a>
+                        ) : null}
+                      </div>
+                      <div className="flex gap-2">
                         <Button
+                          size="icon"
                           variant="outline"
-                          onClick={handleCancelEditExperience}
-                          disabled={savingExp}
+                          onClick={() => handleEditExperience(experience)}
                         >
-                          <X className="mr-2 h-4 w-4" />
-                          {tProfile('editor.cancel')}
+                          <Pencil className="h-4 w-4" />
                         </Button>
-                      )}
-                      <Button
-                        onClick={handleSaveExperience}
-                        disabled={savingExp || !expForm.title.trim()}
-                      >
-                        {savingExp ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            {expForm.id ? tProfile('editor.updating') : tProfile('editor.saving')}
-                          </>
-                        ) : (
-                          <>
-                            <Save className="mr-2 h-4 w-4" />
-                            {expForm.id
-                              ? tProfile('editor.update')
-                              : tProfile('editor.saveNewItem')}
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  }
-                >
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="exp_title">{tProfile('artist.expTitle')} *</Label>
-                      <Input
-                        id="exp_title"
-                        name="title"
-                        value={expForm.title}
-                        onChange={(e) => setExpForm((prev) => ({ ...prev, title: e.target.value }))}
-                        placeholder={tProfile('artist.expTitlePlaceholder')}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="exp_description">{tProfile('artist.expDescription')}</Label>
-                      <textarea
-                        id="exp_description"
-                        name="description"
-                        rows={5}
-                        value={expForm.description}
-                        onChange={(e) =>
-                          setExpForm((prev) => ({ ...prev, description: e.target.value }))
-                        }
-                        placeholder={tProfile('artist.expDescriptionPlaceholder')}
-                        className="w-full rounded-md border bg-background p-3"
-                      />
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div>
-                        <Label htmlFor="exp_start_date">{tProfile('artist.startDate')}</Label>
-                        <Input
-                          id="exp_start_date"
-                          name="start_date"
-                          type="date"
-                          value={expForm.start_date}
-                          onChange={(e) =>
-                            setExpForm((prev) => ({ ...prev, start_date: e.target.value }))
-                          }
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="exp_end_date">{tProfile('artist.endDate')}</Label>
-                        <Input
-                          id="exp_end_date"
-                          name="end_date"
-                          type="date"
-                          value={expForm.end_date}
-                          onChange={(e) =>
-                            setExpForm((prev) => ({ ...prev, end_date: e.target.value }))
-                          }
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <Label htmlFor="genres">{tProfile('editor.genres')}</Label>
-                      <MultiSelect
-                        options={availableGenres}
-                        selected={expForm.genres}
-                        onChange={(selected) =>
-                          setExpForm((prev) => ({ ...prev, genres: selected }))
-                        }
-                        placeholder={tProfile('editor.genresPlaceholder')}
-                        className="w-full"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="exp_portfolio_url">{tProfile('artist.portfolioLink')}</Label>
-                      <Input
-                        id="exp_portfolio_url"
-                        name="portfolio_url"
-                        type="url"
-                        value={expForm.portfolio_url}
-                        onChange={(e) =>
-                          setExpForm((prev) => ({ ...prev, portfolio_url: e.target.value }))
-                        }
-                        placeholder={tProfile('artist.portfolioLinkPlaceholder')}
-                      />
-                    </div>
-                  </div>
-                </SectionCard>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>{tProfile('artist.experienceList')}</CardTitle>
-                    <CardDescription>{tProfile('artist.experienceListDesc')}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {experiences.length === 0 ? (
-                      <p className="text-muted-foreground">{tProfile('artist.noItems')}</p>
-                    ) : (
-                      experiences.map((experience, index) => (
-                        <div
-                          key={experience.id || `experience-${index}`}
-                          className="flex flex-col gap-2 rounded-lg border p-4 md:flex-row md:items-start md:justify-between"
+                        <Button
+                          size="icon"
+                          variant="destructive"
+                          onClick={() => handleDeleteExperience(experience.id)}
+                          disabled={deletingExpId === experience.id}
                         >
-                          <div className="pr-3 space-y-1">
-                            <p className="font-medium">
-                              {experience.title || tProfile('editor.noTitle')}
-                            </p>
-                            {(experience.start_date || experience.end_date) && (
-                              <p className="text-xs text-muted-foreground">
-                                {experience.start_date
-                                  ? new Date(experience.start_date).toLocaleDateString(
-                                      tCommon('locale'),
-                                      {
-                                        year: 'numeric',
-                                        month: 'short',
-                                      },
-                                    )
-                                  : tProfile('artist.startDateNotSet')}{' '}
-                                -{' '}
-                                {experience.end_date
-                                  ? new Date(experience.end_date).toLocaleDateString(
-                                      tCommon('locale'),
-                                      {
-                                        year: 'numeric',
-                                        month: 'short',
-                                      },
-                                    )
-                                  : tProfile('artist.present')}
-                              </p>
-                            )}
-                            {experience.description ? (
-                              <p className="text-sm text-muted-foreground">
-                                {experience.description}
-                              </p>
-                            ) : null}
-                            {experience.genres && experience.genres.length > 0 && (
-                              <div className="flex flex-wrap gap-1 mt-1">
-                                {experience.genres.map((g) => (
-                                  <Badge
-                                    key={g.id || g.name}
-                                    variant="secondary"
-                                    className="text-[10px] px-1 py-0 h-5"
-                                  >
-                                    {g.name}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                            {experience.portfolio_url ? (
-                              <a
-                                href={experience.portfolio_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-sm text-primary underline"
-                              >
-                                {experience.portfolio_url}
-                              </a>
-                            ) : null}
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              onClick={() => handleEditExperience(experience)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="destructive"
-                              onClick={() => handleDeleteExperience(experience.id)}
-                              disabled={deletingExpId === experience.id}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="contact" className="space-y-8">
-                <SectionCard
-                  title={tProfile('editor.contact')}
-                  description={tProfile('editor.contactDesc')}
-                  action={
-                    <Button
-                      onClick={handleSaveContact}
-                      disabled={savingContact || !hasContactChanges}
-                    >
-                      {savingContact ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="mr-2 h-4 w-4" />
-                          {tProfile('editor.saveContact')}
-                        </>
-                      )}
-                    </Button>
-                  }
-                >
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="email">{tCommon('email')} *</Label>
-                      <Input
-                        id="email"
-                        name="email"
-                        type="email"
-                        value={formContact.email}
-                        onChange={onContactChange}
-                        required
-                      />
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                    <div>
-                      <Label htmlFor="phone_number">{tCommon('phoneNumber')} *</Label>
-                      <Input
-                        id="phone_number"
-                        name="phone_number"
-                        value={formContact.phone_number}
-                        onChange={onContactChange}
-                        required
-                      />
-                    </div>
-                  </div>
-                </SectionCard>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-                <SectionCard
-                  title={tProfile('editor.socialMedia')}
-                  description={tProfile('editor.socialMediaDesc')}
-                  action={
-                    <Button onClick={handleSaveSocial} disabled={savingSocial || !hasSocialChanges}>
-                      {savingSocial ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          {tProfile('editor.saving')}
-                        </>
-                      ) : (
-                        <>
-                          <Save className="mr-2 h-4 w-4" />
-                          {tProfile('editor.saveLinks')}
-                        </>
-                      )}
-                    </Button>
-                  }
-                >
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="youtube_url">YouTube</Label>
-                      <Input
-                        id="youtube_url"
-                        name="youtube_url"
-                        placeholder="https://youtube.com/..."
-                        value={formSocial.youtube_url}
-                        onChange={onSocialChange}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="instagram_url">Instagram</Label>
-                      <Input
-                        id="instagram_url"
-                        name="instagram_url"
-                        placeholder="https://instagram.com/..."
-                        value={formSocial.instagram_url}
-                        onChange={onSocialChange}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="facebook_url">Facebook</Label>
-                      <Input
-                        id="facebook_url"
-                        name="facebook_url"
-                        placeholder="https://facebook.com/..."
-                        value={formSocial.facebook_url}
-                        onChange={onSocialChange}
-                      />
-                    </div>
-                  </div>
-                </SectionCard>
-              </TabsContent>
-            </Tabs>
+          <TabsContent value="contact" className="space-y-8">
+            <SectionCard
+              title={tProfile('editor.contact')}
+              description={tProfile('editor.contactDesc')}
+              action={
+                <Button onClick={handleSaveContact} disabled={savingContact || !hasContactChanges}>
+                  {savingContact ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      {tProfile('editor.saveContact')}
+                    </>
+                  )}
+                </Button>
+              }
+            >
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="email">{tCommon('email')} *</Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={formContact.email}
+                    onChange={onContactChange}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="phone_number">{tCommon('phoneNumber')} *</Label>
+                  <Input
+                    id="phone_number"
+                    name="phone_number"
+                    value={formContact.phone_number}
+                    onChange={onContactChange}
+                    required
+                  />
+                </div>
+              </div>
+            </SectionCard>
 
-            <VideoModal open={openAddVideo} setOpen={setOpenAddVideo} onUploaded={refreshVideos} />
-            <VideoModal
-              open={openEditVideo}
-              setOpen={setOpenEditVideo}
-              onUploaded={refreshVideos}
-              init={editVideoData || undefined}
-            />
+            <SectionCard
+              title={tProfile('editor.socialMedia')}
+              description={tProfile('editor.socialMediaDesc')}
+              action={
+                <Button onClick={handleSaveSocial} disabled={savingSocial || !hasSocialChanges}>
+                  {savingSocial ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {tProfile('editor.saving')}
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      {tProfile('editor.saveLinks')}
+                    </>
+                  )}
+                </Button>
+              }
+            >
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="youtube_url">YouTube</Label>
+                  <Input
+                    id="youtube_url"
+                    name="youtube_url"
+                    placeholder="https://youtube.com/..."
+                    value={formSocial.youtube_url}
+                    onChange={onSocialChange}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="instagram_url">Instagram</Label>
+                  <Input
+                    id="instagram_url"
+                    name="instagram_url"
+                    placeholder="https://instagram.com/..."
+                    value={formSocial.instagram_url}
+                    onChange={onSocialChange}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="facebook_url">Facebook</Label>
+                  <Input
+                    id="facebook_url"
+                    name="facebook_url"
+                    placeholder="https://facebook.com/..."
+                    value={formSocial.facebook_url}
+                    onChange={onSocialChange}
+                  />
+                </div>
+              </div>
+            </SectionCard>
+          </TabsContent>
+        </Tabs>
 
-            <AlertDialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogOpenChange}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{tProfile('editor.deleteImageTitle')}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {tProfile('editor.deleteImageDesc')}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
-                  <AlertDialogAction onClick={confirmDeleteMedia}>
-                    {tCommon('delete')}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+        <VideoModal open={openAddVideo} setOpen={setOpenAddVideo} onUploaded={refreshVideos} />
+        <VideoModal
+          open={openEditVideo}
+          setOpen={setOpenEditVideo}
+          onUploaded={refreshVideos}
+          init={editVideoData || undefined}
+        />
 
-            <AlertDialog open={deleteExpDialogOpen} onOpenChange={setDeleteExpDialogOpen}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{tProfile('editor.deleteExpTitle')}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {tProfile('editor.deleteExpDesc')}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
-                  <AlertDialogAction onClick={confirmDeleteExperience}>
-                    {tCommon('delete')}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+        <AlertDialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogOpenChange}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{tProfile('editor.deleteImageTitle')}</AlertDialogTitle>
+              <AlertDialogDescription>{tProfile('editor.deleteImageDesc')}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDeleteMedia}>
+                {tCommon('delete')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
-            <ImageCropper
-              open={cropperOpen}
-              onOpenChange={handleCropperOpenChange}
-              image={croppingImage}
-              onCropComplete={handleCropComplete}
-              aspectRatio={cropType === 'avatar' ? 1 : 16 / 5} // 16:5 ratio for cover
-              title={cropType === 'avatar' ? 'Crop Avatar' : 'Crop Cover Photo'}
-            />
-          </div>
-        </div>
+        <AlertDialog open={deleteExpDialogOpen} onOpenChange={setDeleteExpDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{tProfile('editor.deleteExpTitle')}</AlertDialogTitle>
+              <AlertDialogDescription>{tProfile('editor.deleteExpDesc')}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDeleteExperience}>
+                {tCommon('delete')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <ImageCropper
+          open={cropperOpen}
+          onOpenChange={handleCropperOpenChange}
+          image={croppingImage}
+          onCropComplete={handleCropComplete}
+          aspectRatio={cropType === 'avatar' ? 1 : 16 / 5} // 16:5 ratio for cover
+          title={cropType === 'avatar' ? 'Crop Avatar' : 'Crop Cover Photo'}
+        />
       </div>
-    </main>
+    </ProfileEditorShell>
   )
 }

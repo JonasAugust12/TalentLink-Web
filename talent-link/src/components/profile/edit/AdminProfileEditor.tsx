@@ -10,10 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { MultiSelect, type Option } from '@/components/ui/multi-select'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +37,8 @@ import { getArtistProfileTabs } from './profileEditorConfig'
 import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
+import { ProfileEditorLoadingState } from './ProfileEditorLoadingState'
+import { ProfileEditorTabsList } from './ProfileEditorTabsList'
 
 export default function AdminProfileEditor({
   targetUser,
@@ -598,71 +599,8 @@ export default function AdminProfileEditor({
 
   if (loading) {
     return (
-      <div className="w-full relative">
-        {/* Tabs - Static Content Always Visible */}
-        <Tabs defaultValue="overview" className="space-y-8">
-          <TabsList className="flex flex-wrap gap-2">
-            {getArtistProfileTabs(t).map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          {/* Dynamic Content Skeletons */}
-          <div className="space-y-8">
-            {/* Profile Card Skeleton */}
-            <Card>
-              <Skeleton className="h-52 w-full rounded-t-xl" />
-              <CardContent className="p-6">
-                <div className="flex flex-col md:flex-row gap-6 items-center md:items-start">
-                  <Skeleton className="h-32 w-32 rounded-2xl shrink-0" />
-                  <div className="flex-1 space-y-3 w-full">
-                    <Skeleton className="h-8 w-48" />
-                    <Skeleton className="h-4 w-64" />
-                    <div className="flex gap-2">
-                      <Skeleton className="h-6 w-16" />
-                      <Skeleton className="h-6 w-20" />
-                      <Skeleton className="h-6 w-14" />
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Form Section Skeleton */}
-            <Card>
-              <CardHeader>
-                <Skeleton className="h-6 w-48 mb-2" />
-                <Skeleton className="h-4 w-96" />
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-10 w-full" />
-                </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-16" />
-                    <Skeleton className="h-10 w-full" />
-                  </div>
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-20" />
-                    <Skeleton className="h-10 w-full" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-24 w-full" />
-                </div>
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-40" />
-                  <Skeleton className="h-32 w-full" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </Tabs>
+      <div className="w-full">
+        <ProfileEditorLoadingState tabs={getArtistProfileTabs(t)} />
       </div>
     )
   }
@@ -671,13 +609,7 @@ export default function AdminProfileEditor({
     <div className="w-full relative">
       <div className="space-y-8">
         <Tabs defaultValue="overview" className="space-y-8">
-          <TabsList className="flex flex-wrap gap-2">
-            {getArtistProfileTabs(t).map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <ProfileEditorTabsList tabs={getArtistProfileTabs(t)} />
 
           <TabsContent value="overview" className="space-y-8">
             <Card>
