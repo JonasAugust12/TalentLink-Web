@@ -25,7 +25,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-import type { Media } from '@/types/media'
 import type { User } from '@/types/user'
 import type { AdminUser } from '@/types/admin'
 import type { Experience } from '@/types/experience'
@@ -38,6 +37,7 @@ import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionC
 import { getArtistProfileTabs } from './profileEditorConfig'
 import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
+import { useProfileGallery } from './useProfileGallery'
 
 export default function AdminProfileEditor({
   targetUser,
@@ -56,7 +56,6 @@ export default function AdminProfileEditor({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
   const [cacheBust, setCacheBust] = useState<number>(Date.now())
-  const [gallery, setGallery] = useState<Media[]>([])
   const [videos, setVideos] = useState<VideoItem[]>([])
   const [experiences, setExperiences] = useState<Experience[]>([])
 
@@ -75,12 +74,37 @@ export default function AdminProfileEditor({
     resetPendingImages,
   } = useProfileImageEditor({ onValidationError: toast.error })
 
-  const [uploadingGallery, setUploadingGallery] = useState(false)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [mediaToDelete, setMediaToDelete] = useState<string | null>(null)
   const [deleteExpDialogOpen, setDeleteExpDialogOpen] = useState(false)
   const [expToDelete, setExpToDelete] = useState<string | null>(null)
+
+  const {
+    confirmDeleteMedia,
+    deleteDialogOpen,
+    deletingId,
+    gallery,
+    handleAddGallery,
+    handleDeleteDialogOpenChange,
+    requestDeleteMedia,
+    setGallery,
+    uploadingGallery,
+  } = useProfileGallery({
+    deleteMedia: (mediaId) => adminService.deleteUserMedia(targetUser.id, mediaId),
+    uploadMedia: (file) => adminService.uploadUserMedia(targetUser.id, file),
+    onUploadSuccess: (count) => {
+      toast.success(`Uploaded ${count} images`)
+      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:add' } }))
+    },
+    onUploadError: (error) => {
+      toast.error(getErrorMessage(error, 'Failed to upload images'))
+    },
+    onDeleteSuccess: () => {
+      toast.success('Image deleted')
+      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:delete' } }))
+    },
+    onDeleteError: (error) => {
+      toast.error(getErrorMessage(error, 'Failed to delete image'))
+    },
+  })
 
   const [openAddVideo, setOpenAddVideo] = useState(false)
   const [editVideoData, setEditVideoData] = useState<{ id: string; title: string } | null>(null)
@@ -190,6 +214,11 @@ export default function AdminProfileEditor({
           setAvatarUrl(targetUser.avatar_url || null)
           setCoverUrl(targetUser.cover_url || null)
 
+          const mediaRes = await adminService
+            .getUserMediaByUsername(targetUser.username)
+            .catch(() => ({ media: [], total: 0 }))
+          setGallery((mediaRes.media ?? []).filter((media) => media.media_type === 'portfolio'))
+
           // Let's assume experiences and videos aren't supported via admin yet or are loaded differently
         }
       } catch (error) {
@@ -200,7 +229,7 @@ export default function AdminProfileEditor({
       }
     }
     loadInitial()
-  }, [t, targetUser])
+  }, [setGallery, t, targetUser])
 
   const onBasicChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFormBasic((prev) => ({ ...prev, [e.target.name]: e.target.value }))
@@ -335,53 +364,6 @@ export default function AdminProfileEditor({
       toast.error(message)
     } finally {
       setSavingImages(false)
-    }
-  }
-
-  const handleAddGallery = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || [])
-    if (!files.length) return
-    try {
-      setUploadingGallery(true)
-      for (const file of files) {
-        const media = await adminService.uploadUserMedia(targetUser.id, file)
-        setGallery((prev) => [media, ...prev])
-      }
-      toast.success(`Uploaded ${files.length} images`)
-      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:add' } }))
-    } catch (error: unknown) {
-      const message = getErrorMessage(error, 'Failed to upload images')
-      toast.error(message)
-    } finally {
-      setUploadingGallery(false)
-      e.target.value = ''
-    }
-  }
-
-  const handleDeleteMedia = async (id: string) => {
-    setMediaToDelete(id)
-    setDeleteDialogOpen(true)
-  }
-
-  const confirmDeleteMedia = async () => {
-    if (!mediaToDelete) return
-    const id = mediaToDelete
-    const prev = gallery
-    setDeletingId(id)
-    setGallery((g) => g.filter((m) => m.id !== id))
-    setDeleteDialogOpen(false)
-    setMediaToDelete(null)
-    try {
-      await adminService.deleteUserMedia(targetUser.id, id)
-      toast.success('Image deleted')
-      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:delete' } }))
-    } catch (error: unknown) {
-      console.error(error)
-      setGallery(prev)
-      const message = getErrorMessage(error, 'Failed to delete image')
-      toast.error(message)
-    } finally {
-      setDeletingId(null)
     }
   }
 
@@ -1017,7 +999,7 @@ export default function AdminProfileEditor({
                       />
                       <button
                         type="button"
-                        onClick={() => handleDeleteMedia(m.id)}
+                        onClick={() => requestDeleteMedia(m.id)}
                         disabled={deletingId === m.id}
                         className="absolute right-2 top-2 hidden rounded-full bg-background/80 p-2 text-destructive shadow transition group-hover:flex"
                       >
@@ -1396,7 +1378,7 @@ export default function AdminProfileEditor({
           init={editVideoData || undefined}
         />
 
-        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogOpenChange}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>{tProfile('editor.deleteImageTitle')}</AlertDialogTitle>

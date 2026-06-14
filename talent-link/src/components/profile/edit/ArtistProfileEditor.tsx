@@ -25,7 +25,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-import type { Media } from '@/types/media'
 import type { User } from '@/types/user'
 import type { Experience } from '@/types/experience'
 import { userService } from '@/services/userService'
@@ -38,6 +37,7 @@ import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionC
 import { getArtistProfileTabs } from './profileEditorConfig'
 import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
+import { useProfileGallery } from './useProfileGallery'
 
 export default function ArtistProfileEditor() {
   const t = useTranslations('Settings')
@@ -50,7 +50,6 @@ export default function ArtistProfileEditor() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
   const [cacheBust, setCacheBust] = useState<number>(Date.now())
-  const [gallery, setGallery] = useState<Media[]>([])
   const [videos, setVideos] = useState<VideoItem[]>([])
   const [experiences, setExperiences] = useState<Experience[]>([])
 
@@ -69,12 +68,37 @@ export default function ArtistProfileEditor() {
     resetPendingImages,
   } = useProfileImageEditor({ onValidationError: toast.error })
 
-  const [uploadingGallery, setUploadingGallery] = useState(false)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [mediaToDelete, setMediaToDelete] = useState<string | null>(null)
   const [deleteExpDialogOpen, setDeleteExpDialogOpen] = useState(false)
   const [expToDelete, setExpToDelete] = useState<string | null>(null)
+
+  const {
+    confirmDeleteMedia,
+    deleteDialogOpen,
+    deletingId,
+    gallery,
+    handleAddGallery,
+    handleDeleteDialogOpenChange,
+    requestDeleteMedia,
+    setGallery,
+    uploadingGallery,
+  } = useProfileGallery({
+    deleteMedia: userService.deleteMedia,
+    uploadMedia: userService.uploadMedia,
+    onUploadSuccess: (count) => {
+      toast.success(`Uploaded ${count} images`)
+      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:add' } }))
+    },
+    onUploadError: (error) => {
+      toast.error(getErrorMessage(error, 'Failed to upload images'))
+    },
+    onDeleteSuccess: () => {
+      toast.success('Image deleted')
+      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:delete' } }))
+    },
+    onDeleteError: (error) => {
+      toast.error(getErrorMessage(error, 'Failed to delete image'))
+    },
+  })
 
   const [openAddVideo, setOpenAddVideo] = useState(false)
   const [editVideoData, setEditVideoData] = useState<{ id: string; title: string } | null>(null)
@@ -213,7 +237,7 @@ export default function ArtistProfileEditor() {
       }
     }
     loadInitial()
-  }, [t])
+  }, [setGallery, t])
 
   const onBasicChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFormBasic((prev) => ({ ...prev, [e.target.name]: e.target.value }))
@@ -347,53 +371,6 @@ export default function ArtistProfileEditor() {
       toast.error(message)
     } finally {
       setSavingImages(false)
-    }
-  }
-
-  const handleAddGallery = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || [])
-    if (!files.length) return
-    try {
-      setUploadingGallery(true)
-      for (const file of files) {
-        const media = await userService.uploadMedia(file)
-        setGallery((prev) => [media, ...prev])
-      }
-      toast.success(`Uploaded ${files.length} images`)
-      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:add' } }))
-    } catch (error: unknown) {
-      const message = getErrorMessage(error, 'Failed to upload images')
-      toast.error(message)
-    } finally {
-      setUploadingGallery(false)
-      e.target.value = ''
-    }
-  }
-
-  const handleDeleteMedia = async (id: string) => {
-    setMediaToDelete(id)
-    setDeleteDialogOpen(true)
-  }
-
-  const confirmDeleteMedia = async () => {
-    if (!mediaToDelete) return
-    const id = mediaToDelete
-    const prev = gallery
-    setDeletingId(id)
-    setGallery((g) => g.filter((m) => m.id !== id))
-    setDeleteDialogOpen(false)
-    setMediaToDelete(null)
-    try {
-      await userService.deleteMedia(id)
-      toast.success('Image deleted')
-      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:delete' } }))
-    } catch (error: unknown) {
-      console.error(error)
-      setGallery(prev)
-      const message = getErrorMessage(error, 'Failed to delete image')
-      toast.error(message)
-    } finally {
-      setDeletingId(null)
     }
   }
 
@@ -1169,7 +1146,7 @@ export default function ArtistProfileEditor() {
                           />
                           <button
                             type="button"
-                            onClick={() => handleDeleteMedia(m.id)}
+                            onClick={() => requestDeleteMedia(m.id)}
                             disabled={deletingId === m.id}
                             className="absolute right-2 top-2 hidden rounded-full bg-background/80 p-2 text-destructive shadow transition group-hover:flex"
                           >
@@ -1561,7 +1538,7 @@ export default function ArtistProfileEditor() {
               init={editVideoData || undefined}
             />
 
-            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogOpenChange}>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{tProfile('editor.deleteImageTitle')}</AlertDialogTitle>

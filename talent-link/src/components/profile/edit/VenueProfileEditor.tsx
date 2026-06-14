@@ -34,6 +34,7 @@ import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionC
 import { getVenueProfileTabs } from './profileEditorConfig'
 import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
+import { useProfileGallery } from './useProfileGallery'
 
 export type BusinessType = string
 
@@ -69,13 +70,34 @@ export default function VenueProfileEditor() {
     handleCropperOpenChange,
     resetPendingImages,
   } = useProfileImageEditor({ onValidationError: toast.error })
-  const [gallery, setGallery] = useState<
-    Array<{ id: string; file_url: string; file_name?: string; updated_at?: string }>
-  >([])
-  const [uploadingGallery, setUploadingGallery] = useState(false)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [mediaToDelete, setMediaToDelete] = useState<string | null>(null)
+  const {
+    confirmDeleteMedia,
+    deleteDialogOpen,
+    deletingId,
+    gallery,
+    handleAddGallery,
+    handleDeleteDialogOpenChange,
+    requestDeleteMedia,
+    setGallery,
+    uploadingGallery,
+  } = useProfileGallery({
+    deleteMedia: userService.deleteMedia,
+    uploadMedia: userService.uploadMedia,
+    onUploadSuccess: (count) => {
+      toast.success(`Uploaded ${count} image${count > 1 ? 's' : ''}`)
+      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:add' } }))
+    },
+    onUploadError: (error) => {
+      toast.error(getErrorMessage(error, 'Failed to upload images'))
+    },
+    onDeleteSuccess: () => {
+      toast.success('Image deleted')
+      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:delete' } }))
+    },
+    onDeleteError: (error) => {
+      toast.error(getErrorMessage(error, 'Failed to delete image'))
+    },
+  })
 
   const [savingBasic, setSavingBasic] = useState(false)
   const [savingContact, setSavingContact] = useState(false)
@@ -182,16 +204,7 @@ export default function VenueProfileEditor() {
 
         // Filter to only show portfolio media (exclude avatar and cover)
         const allMedia = mediaRes.media || []
-        setGallery(
-          allMedia
-            .filter((m) => m.media_type === 'portfolio')
-            .map((m) => ({
-              id: m.id,
-              file_url: m.file_url,
-              file_name: m.file_name,
-              updated_at: m.updated_at,
-            })),
-        )
+        setGallery(allMedia.filter((m) => m.media_type === 'portfolio'))
         setAvatarUrl(avatarRes?.file_url || user?.avatar_url || null)
         setCoverUrl(coverRes?.file_url || user?.cover_url || null)
         setCacheBust(Date.now())
@@ -203,7 +216,7 @@ export default function VenueProfileEditor() {
       }
     }
     loadData()
-  }, [])
+  }, [setGallery])
 
   const onBasicChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFormBasic((prev) => ({ ...prev, [e.target.name]: e.target.value }))
@@ -343,62 +356,6 @@ export default function VenueProfileEditor() {
       toast.error(message)
     } finally {
       setSavingImages(false)
-    }
-  }
-
-  const handleAddGallery = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || [])
-    if (!files.length) return
-    try {
-      setUploadingGallery(true)
-      for (const file of files) {
-        const media = await userService.uploadMedia(file)
-        // Map Media to gallery format (same as ArtistProfileEditor)
-        setGallery((prev) => [
-          {
-            id: media.id,
-            file_url: media.file_url,
-            file_name: media.file_name,
-            updated_at: media.updated_at,
-          },
-          ...prev,
-        ])
-      }
-      toast.success(`Uploaded ${files.length} image${files.length > 1 ? 's' : ''}`)
-      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:add' } }))
-    } catch (error: unknown) {
-      const message = getErrorMessage(error, 'Failed to upload images')
-      toast.error(message)
-    } finally {
-      setUploadingGallery(false)
-      e.target.value = ''
-    }
-  }
-
-  const handleDeleteMedia = async (id: string) => {
-    setMediaToDelete(id)
-    setDeleteDialogOpen(true)
-  }
-
-  const confirmDeleteMedia = async () => {
-    if (!mediaToDelete) return
-    const id = mediaToDelete
-    const prev = gallery
-    setDeletingId(id)
-    setGallery((g) => g.filter((m) => m.id !== id))
-    setDeleteDialogOpen(false)
-    setMediaToDelete(null)
-    try {
-      await userService.deleteMedia(id)
-      toast.success('Image deleted')
-      window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'media:delete' } }))
-    } catch (error: unknown) {
-      console.error(error)
-      setGallery(prev)
-      const message = getErrorMessage(error, 'Failed to delete image')
-      toast.error(message)
-    } finally {
-      setDeletingId(null)
     }
   }
 
@@ -889,7 +846,7 @@ export default function VenueProfileEditor() {
                             />
                             <button
                               type="button"
-                              onClick={() => handleDeleteMedia(m.id)}
+                              onClick={() => requestDeleteMedia(m.id)}
                               disabled={deletingId === m.id}
                               className="absolute right-2 top-2 hidden rounded-full bg-background/80 p-2 text-destructive shadow transition group-hover:flex"
                             >
@@ -1061,7 +1018,7 @@ export default function VenueProfileEditor() {
               </TabsContent>
             </Tabs>
 
-            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogOpenChange}>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{tProfile('editor.deleteImageTitle')}</AlertDialogTitle>
