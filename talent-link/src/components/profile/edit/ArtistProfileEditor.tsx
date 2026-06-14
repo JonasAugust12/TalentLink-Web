@@ -34,47 +34,12 @@ import type { VideoItem } from '@/types/video'
 import VideoModal from '@/components/portfolio/VideoModal'
 import ImageCropper from '@/components/common/ImageCropper'
 import { useAuth } from '@/hooks/useAuth'
-
-const artistTabs = (t: (key: string) => string) => [
-  { id: 'overview', label: t('profile.tabs.overview') },
-  { id: 'media', label: t('profile.tabs.media') },
-  { id: 'experience', label: t('profile.tabs.experience') },
-  { id: 'contact', label: t('profile.tabs.contact') },
-]
-
-interface SectionCardProps {
-  title: string
-  description?: string
-  action?: React.ReactNode
-  children: React.ReactNode
-}
-
-const SectionCard = ({ title, description, action, children }: SectionCardProps) => (
-  <Card>
-    <CardHeader className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-      <div>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </div>
-      {action}
-    </CardHeader>
-    <CardContent className="space-y-4">{children}</CardContent>
-  </Card>
-)
-
-const getErrorMessage = (error: unknown, fallback: string) => {
-  if (error && typeof error === 'object') {
-    const maybe = error as { response?: { data?: { message?: string } } }
-    const apiMessage = maybe.response?.data?.message
-    if (typeof apiMessage === 'string' && apiMessage.trim().length > 0) {
-      return apiMessage
-    }
-  }
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-  return fallback
-}
+import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionCard'
+import { getArtistProfileTabs } from './profileEditorConfig'
+import {
+  getProfileEditorErrorMessage as getErrorMessage,
+  validateProfileImageFile,
+} from './profileEditorHelpers'
 
 export default function ArtistProfileEditor() {
   const t = useTranslations('Settings')
@@ -247,32 +212,11 @@ export default function ArtistProfileEditor() {
     loadInitial()
   }, [t])
 
-  const validateImageFile = (file: File, maxSizeMB: number, type: 'avatar' | 'cover'): boolean => {
-    const maxSizeBytes = maxSizeMB * 1024 * 1024
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
-
-    if (!allowedTypes.includes(file.type)) {
-      toast.error(
-        `${type === 'avatar' ? 'Avatar' : 'Cover'} image must be JPEG, PNG, GIF, or WebP format`,
-      )
-      return false
-    }
-
-    if (file.size > maxSizeBytes) {
-      toast.error(
-        `${type === 'avatar' ? 'Avatar' : 'Cover'} image must be less than ${maxSizeMB}MB`,
-      )
-      return false
-    }
-
-    return true
-  }
-
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (validateImageFile(file, 5, 'avatar')) {
+    if (validateProfileImageFile(file, 5, 'avatar', toast.error)) {
       const url = URL.createObjectURL(file)
       setCroppingImage(url)
       setCropType('avatar')
@@ -285,7 +229,7 @@ export default function ArtistProfileEditor() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (validateImageFile(file, 10, 'cover')) {
+    if (validateProfileImageFile(file, 10, 'cover', toast.error)) {
       const url = URL.createObjectURL(file)
       setCroppingImage(url)
       setCropType('cover')
@@ -340,7 +284,7 @@ export default function ArtistProfileEditor() {
       formBasic.city.trim() !== (initialFormBasic.city ?? '').trim() ||
       formBasic.country.trim() !== (initialFormBasic.country ?? '').trim() ||
       JSON.stringify([...formBasic.genres].sort()) !==
-      JSON.stringify([...initialFormBasic.genres].sort())
+        JSON.stringify([...initialFormBasic.genres].sort())
     )
   }, [formBasic, initialFormBasic])
 
@@ -396,7 +340,7 @@ export default function ArtistProfileEditor() {
 
       toast.success('Basic information saved')
       setMe((prev) => (prev ? { ...prev, ...updated } : prev))
-      
+
       // Sync with global auth store
       await fetchUser()
 
@@ -440,14 +384,14 @@ export default function ArtistProfileEditor() {
         setAvatarPreviewUrl(null)
         setCoverPreviewUrl(null)
         setCacheBust(Date.now())
-        
+
         // Update local state with returned URLs
         setAvatarUrl(newAvatarUrl)
         setCoverUrl(newCoverUrl)
-        
+
         // Sync with global auth store
         await fetchUser()
-        
+
         window.dispatchEvent(
           new CustomEvent('profile:updated', { detail: { what: 'avatar:cover' } }),
         )
@@ -609,33 +553,32 @@ export default function ArtistProfileEditor() {
         end_date: formatDateToISO(expForm.end_date),
         genre_names: expForm.genres,
       }
-      let experienceId = expForm.id
-
       if (expForm.id) {
         // Update basic experience info
         const updated = await userService.updateExperience(expForm.id, payload)
-        
+
         // Update genres
         await userService.updateExperienceGenres(expForm.id, expForm.genres)
-        
+
         // We need to refetch or manually update the local state with new genres
         // Since updateExperience doesn't return genres typically, better to just update local state specifically or refetch
         // Let's manually construct the update for UI responsiveness
         const updatedExperienceWithGenres = {
-           ...updated,
-           genres: expForm.genres.map(gName => ({ id: gName, name: gName })) // Mocking ID as name for display update
+          ...updated,
+          genres: expForm.genres.map((gName) => ({ id: gName, name: gName })), // Mocking ID as name for display update
         }
 
-        setExperiences((prev) => prev.map((e) => (e.id === updated.id ? updatedExperienceWithGenres : e)))
+        setExperiences((prev) =>
+          prev.map((e) => (e.id === updated.id ? updatedExperienceWithGenres : e)),
+        )
         toast.success('Experience updated')
       } else {
         // Create new experience
         const created = await userService.createExperience(payload)
-        experienceId = created.id
-        
+
         // If we created with genres, we need to map them for local display as the backend might return just IDs or assume success
         if (created && expForm.genres.length > 0) {
-             created.genres = expForm.genres.map(g => ({ id: g, name: g }))
+          created.genres = expForm.genres.map((g) => ({ id: g, name: g }))
         }
 
         setExperiences((prev) => [created, ...prev])
@@ -677,7 +620,7 @@ export default function ArtistProfileEditor() {
       portfolio_url: exp.portfolio_url || '',
       start_date: formatDateForInput(exp.start_date),
       end_date: formatDateForInput(exp.end_date),
-      genres: exp.genres?.map(g => g.name) || [],
+      genres: exp.genres?.map((g) => g.name) || [],
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -820,7 +763,7 @@ export default function ArtistProfileEditor() {
             {/* Tabs - Static Content Always Visible */}
             <Tabs defaultValue="overview" className="space-y-8">
               <TabsList className="flex flex-wrap gap-2">
-                {artistTabs(t).map((tab) => (
+                {getArtistProfileTabs(t).map((tab) => (
                   <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
                     {tab.label}
                   </TabsTrigger>
@@ -948,7 +891,7 @@ export default function ArtistProfileEditor() {
           <div className="space-y-8">
             <Tabs defaultValue="overview" className="space-y-8">
               <TabsList className="flex flex-wrap gap-2">
-                {artistTabs(t).map((tab) => (
+                {getArtistProfileTabs(t).map((tab) => (
                   <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
                     {tab.label}
                   </TabsTrigger>
@@ -992,7 +935,9 @@ export default function ArtistProfileEditor() {
                               ) : (
                                 <Save className="mr-2 h-4 w-4" />
                               )}
-                              {savingImages ? tProfile('editor.saving') : tProfile('editor.savePhotos')}
+                              {savingImages
+                                ? tProfile('editor.saving')
+                                : tProfile('editor.savePhotos')}
                             </Button>
                           )}
                         </div>
@@ -1295,7 +1240,11 @@ export default function ArtistProfileEditor() {
                 <SectionCard
                   title={tProfile('artist.videoPortfolio')}
                   description={tProfile('artist.videoPortfolioDesc')}
-                  action={<Button onClick={() => setOpenAddVideo(true)}>{tProfile('artist.addVideo')}</Button>}
+                  action={
+                    <Button onClick={() => setOpenAddVideo(true)}>
+                      {tProfile('artist.addVideo')}
+                    </Button>
+                  }
                 >
                   {videos.length === 0 ? (
                     <p className="text-muted-foreground">{tProfile('artist.noVideos')}</p>
@@ -1313,7 +1262,9 @@ export default function ArtistProfileEditor() {
                           </div>
                           <CardContent className="flex items-center justify-between p-4">
                             <div>
-                              <p className="font-medium">{video.title || tProfile('editor.noTitle')}</p>
+                              <p className="font-medium">
+                                {video.title || tProfile('editor.noTitle')}
+                              </p>
                               <p className="text-xs text-muted-foreground">
                                 {new Date(video.created_at).toLocaleDateString(tCommon('locale'))}
                               </p>
@@ -1373,7 +1324,9 @@ export default function ArtistProfileEditor() {
                         ) : (
                           <>
                             <Save className="mr-2 h-4 w-4" />
-                            {expForm.id ? tProfile('editor.update') : tProfile('editor.saveNewItem')}
+                            {expForm.id
+                              ? tProfile('editor.update')
+                              : tProfile('editor.saveNewItem')}
                           </>
                         )}
                       </Button>
@@ -1462,9 +1415,7 @@ export default function ArtistProfileEditor() {
                 <Card>
                   <CardHeader>
                     <CardTitle>{tProfile('artist.experienceList')}</CardTitle>
-                    <CardDescription>
-                      {tProfile('artist.experienceListDesc')}
-                    </CardDescription>
+                    <CardDescription>{tProfile('artist.experienceListDesc')}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {experiences.length === 0 ? (
@@ -1476,21 +1427,29 @@ export default function ArtistProfileEditor() {
                           className="flex flex-col gap-2 rounded-lg border p-4 md:flex-row md:items-start md:justify-between"
                         >
                           <div className="pr-3 space-y-1">
-                            <p className="font-medium">{experience.title || tProfile('editor.noTitle')}</p>
+                            <p className="font-medium">
+                              {experience.title || tProfile('editor.noTitle')}
+                            </p>
                             {(experience.start_date || experience.end_date) && (
                               <p className="text-xs text-muted-foreground">
                                 {experience.start_date
-                                  ? new Date(experience.start_date).toLocaleDateString(tCommon('locale'), {
-                                    year: 'numeric',
-                                    month: 'short',
-                                  })
+                                  ? new Date(experience.start_date).toLocaleDateString(
+                                      tCommon('locale'),
+                                      {
+                                        year: 'numeric',
+                                        month: 'short',
+                                      },
+                                    )
                                   : tProfile('artist.startDateNotSet')}{' '}
                                 -{' '}
                                 {experience.end_date
-                                  ? new Date(experience.end_date).toLocaleDateString(tCommon('locale'), {
-                                    year: 'numeric',
-                                    month: 'short',
-                                  })
+                                  ? new Date(experience.end_date).toLocaleDateString(
+                                      tCommon('locale'),
+                                      {
+                                        year: 'numeric',
+                                        month: 'short',
+                                      },
+                                    )
                                   : tProfile('artist.present')}
                               </p>
                             )}
@@ -1502,7 +1461,11 @@ export default function ArtistProfileEditor() {
                             {experience.genres && experience.genres.length > 0 && (
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {experience.genres.map((g) => (
-                                  <Badge key={g.id || g.name} variant="secondary" className="text-[10px] px-1 py-0 h-5">
+                                  <Badge
+                                    key={g.id || g.name}
+                                    variant="secondary"
+                                    className="text-[10px] px-1 py-0 h-5"
+                                  >
                                     {g.name}
                                   </Badge>
                                 ))}
@@ -1664,7 +1627,9 @@ export default function ArtistProfileEditor() {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
-                  <AlertDialogAction onClick={confirmDeleteMedia}>{tCommon('delete')}</AlertDialogAction>
+                  <AlertDialogAction onClick={confirmDeleteMedia}>
+                    {tCommon('delete')}
+                  </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -1679,7 +1644,9 @@ export default function ArtistProfileEditor() {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
-                  <AlertDialogAction onClick={confirmDeleteExperience}>{tCommon('delete')}</AlertDialogAction>
+                  <AlertDialogAction onClick={confirmDeleteExperience}>
+                    {tCommon('delete')}
+                  </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -1689,8 +1656,8 @@ export default function ArtistProfileEditor() {
               onOpenChange={(open) => {
                 setCropperOpen(open)
                 if (!open) {
-                   setCroppingImage(null)
-                   setCropType(null)
+                  setCroppingImage(null)
+                  setCropType(null)
                 }
               }}
               image={croppingImage}

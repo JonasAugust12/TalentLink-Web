@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -30,49 +30,14 @@ import { MultiSelect } from '@/components/ui/multi-select'
 import { resolveMediaUrl } from '@/lib/utils'
 import ImageCropper from '@/components/common/ImageCropper'
 import { useAuth } from '@/hooks/useAuth'
+import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionCard'
+import { getVenueProfileTabs } from './profileEditorConfig'
+import {
+  getProfileEditorErrorMessage as getErrorMessage,
+  validateProfileImageFile,
+} from './profileEditorHelpers'
 
 export type BusinessType = string
-
-const venueTabs = (t: (key: string) => string) => [
-  { id: 'overview', label: t('profile.tabs.overview') },
-  { id: 'photos', label: t('profile.tabs.media') },
-  { id: 'contact', label: t('profile.tabs.contact') },
-  { id: 'details', label: t('profile.tabs.details') },
-]
-
-interface SectionCardProps {
-  title: string
-  description?: string
-  action?: React.ReactNode
-  children: React.ReactNode
-}
-
-const SectionCard = ({ title, description, action, children }: SectionCardProps) => (
-  <Card>
-    <CardHeader className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-      <div>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </div>
-      {action}
-    </CardHeader>
-    <CardContent className="space-y-4">{children}</CardContent>
-  </Card>
-)
-
-const getErrorMessage = (error: unknown, fallback: string) => {
-  if (error && typeof error === 'object') {
-    const maybe = error as { response?: { data?: { message?: string } } }
-    const apiMessage = maybe.response?.data?.message
-    if (typeof apiMessage === 'string' && apiMessage.trim().length > 0) {
-      return apiMessage
-    }
-  }
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-  return fallback
-}
 
 export default function VenueProfileEditor() {
   const t = useTranslations('Settings')
@@ -83,9 +48,9 @@ export default function VenueProfileEditor() {
   const { fetchUser } = useAuth()
   const [loading, setLoading] = useState(true)
 
-  const businessTypes = Object.keys(tOptions.raw('businessTypes')).map(key => ({
+  const businessTypes = Object.keys(tOptions.raw('businessTypes')).map((key) => ({
     label: tOptions(`businessTypes.${key}`),
-    value: key
+    value: key,
   }))
 
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
@@ -162,7 +127,7 @@ export default function VenueProfileEditor() {
   const venueName = formBasic.display_name || 'Venue'
 
   useEffect(() => {
-    ; (async () => {
+    ;(async () => {
       const me = await userService.getMe()
       if (me.role !== UserRole.VENUE) {
         router.replace('/not-authorized')
@@ -268,7 +233,7 @@ export default function VenueProfileEditor() {
       formBasic.display_name.trim() !== initialFormBasic.display_name.trim() ||
       formBasic.brief_bio.trim() !== initialFormBasic.brief_bio.trim() ||
       JSON.stringify([...formBasic.business_type].sort()) !==
-      JSON.stringify([...initialFormBasic.business_type].sort()) ||
+        JSON.stringify([...initialFormBasic.business_type].sort()) ||
       formBasic.capacity.trim() !== initialFormBasic.capacity.trim()
     )
   }, [formBasic, initialFormBasic])
@@ -287,7 +252,7 @@ export default function VenueProfileEditor() {
   const hasAdditionalChanges = useMemo(() => {
     return (
       formAdditional.convenient_facilities.trim() !==
-      initialFormAdditional.convenient_facilities.trim() ||
+        initialFormAdditional.convenient_facilities.trim() ||
       formAdditional.open_hour.trim() !== initialFormAdditional.open_hour.trim() ||
       formAdditional.rent_price.trim() !== initialFormAdditional.rent_price.trim()
     )
@@ -306,7 +271,7 @@ export default function VenueProfileEditor() {
       })
       toast.success('Basic information saved')
       setInitialFormBasic(formBasic)
-      
+
       // Sync with global auth store
       await fetchUser()
     } catch (error: unknown) {
@@ -377,11 +342,11 @@ export default function VenueProfileEditor() {
         setAvatarPreviewUrl(null)
         setCoverPreviewUrl(null)
         setCacheBust(Date.now())
-        
+
         // Update local state with returned URLs
         setAvatarUrl(newAvatarUrl)
         setCoverUrl(newCoverUrl)
-        
+
         // Sync with global auth store
         await fetchUser()
 
@@ -399,32 +364,11 @@ export default function VenueProfileEditor() {
     }
   }
 
-  const validateImageFile = (file: File, maxSizeMB: number, type: 'avatar' | 'cover'): boolean => {
-    const maxSizeBytes = maxSizeMB * 1024 * 1024
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
-
-    if (!allowedTypes.includes(file.type)) {
-      toast.error(
-        `${type === 'avatar' ? 'Avatar' : 'Cover'} image must be JPEG, PNG, GIF, or WebP format`,
-      )
-      return false
-    }
-
-    if (file.size > maxSizeBytes) {
-      toast.error(
-        `${type === 'avatar' ? 'Avatar' : 'Cover'} image must be less than ${maxSizeMB}MB`,
-      )
-      return false
-    }
-
-    return true
-  }
-
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (validateImageFile(file, 5, 'avatar')) {
+    if (validateProfileImageFile(file, 5, 'avatar', toast.error)) {
       const url = URL.createObjectURL(file)
       setCroppingImage(url)
       setCropType('avatar')
@@ -437,7 +381,7 @@ export default function VenueProfileEditor() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (validateImageFile(file, 10, 'cover')) {
+    if (validateProfileImageFile(file, 10, 'cover', toast.error)) {
       const url = URL.createObjectURL(file)
       setCroppingImage(url)
       setCropType('cover')
@@ -570,7 +514,7 @@ export default function VenueProfileEditor() {
             {/* Tabs - Static Content Always Visible */}
             <Tabs defaultValue="overview" className="space-y-8">
               <TabsList className="flex flex-wrap gap-2">
-                {venueTabs(t).map((tab) => (
+                {getVenueProfileTabs(t).map((tab) => (
                   <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
                     {tab.label}
                   </TabsTrigger>
@@ -689,7 +633,7 @@ export default function VenueProfileEditor() {
           <div className="space-y-8">
             <Tabs defaultValue="overview" className="space-y-8">
               <TabsList className="flex flex-wrap gap-2">
-                {venueTabs(t).map((tab) => (
+                {getVenueProfileTabs(t).map((tab) => (
                   <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
                     {tab.label}
                   </TabsTrigger>
@@ -847,7 +791,9 @@ export default function VenueProfileEditor() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="capacity">{tProfile('venue.capacityLabel') || 'Capacity'}</Label>
+                      <Label htmlFor="capacity">
+                        {tProfile('venue.capacityLabel') || 'Capacity'}
+                      </Label>
                       <Input
                         id="capacity"
                         name="capacity"
@@ -1181,7 +1127,9 @@ export default function VenueProfileEditor() {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
-                  <AlertDialogAction onClick={confirmDeleteMedia}>{tCommon('delete')}</AlertDialogAction>
+                  <AlertDialogAction onClick={confirmDeleteMedia}>
+                    {tCommon('delete')}
+                  </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -1191,8 +1139,8 @@ export default function VenueProfileEditor() {
               onOpenChange={(open) => {
                 setCropperOpen(open)
                 if (!open) {
-                   setCroppingImage(null)
-                   setCropType(null)
+                  setCroppingImage(null)
+                  setCropType(null)
                 }
               }}
               image={croppingImage}

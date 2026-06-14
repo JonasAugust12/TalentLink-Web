@@ -34,47 +34,12 @@ import { videoService } from '@/services/videoService'
 import type { VideoItem } from '@/types/video'
 import VideoModal from '@/components/portfolio/VideoModal'
 import ImageCropper from '@/components/common/ImageCropper'
-
-const artistTabs = (t: (key: string) => string) => [
-  { id: 'overview', label: t('profile.tabs.overview') },
-  { id: 'media', label: t('profile.tabs.media') },
-  { id: 'experience', label: t('profile.tabs.experience') },
-  { id: 'contact', label: t('profile.tabs.contact') },
-]
-
-interface SectionCardProps {
-  title: string
-  description?: string
-  action?: React.ReactNode
-  children: React.ReactNode
-}
-
-const SectionCard = ({ title, description, action, children }: SectionCardProps) => (
-  <Card>
-    <CardHeader className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-      <div>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </div>
-      {action}
-    </CardHeader>
-    <CardContent className="space-y-4">{children}</CardContent>
-  </Card>
-)
-
-const getErrorMessage = (error: unknown, fallback: string) => {
-  if (error && typeof error === 'object') {
-    const maybe = error as { response?: { data?: { message?: string } } }
-    const apiMessage = maybe.response?.data?.message
-    if (typeof apiMessage === 'string' && apiMessage.trim().length > 0) {
-      return apiMessage
-    }
-  }
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-  return fallback
-}
+import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionCard'
+import { getArtistProfileTabs } from './profileEditorConfig'
+import {
+  getProfileEditorErrorMessage as getErrorMessage,
+  validateProfileImageFile,
+} from './profileEditorHelpers'
 
 export default function AdminProfileEditor({
   targetUser,
@@ -124,7 +89,7 @@ export default function AdminProfileEditor({
   const [savingSocial, setSavingSocial] = useState(false)
   const [savingExp, setSavingExp] = useState(false)
   const [deletingExpId, setDeletingExpId] = useState<string | null>(null)
-  const [availableGenres, setAvailableGenres] = useState<Option[]>([])
+  const [availableGenres] = useState<Option[]>([])
 
   // Initial values for change detection
   const [initialFormBasic, setInitialFormBasic] = useState({
@@ -234,32 +199,11 @@ export default function AdminProfileEditor({
     loadInitial()
   }, [t, targetUser])
 
-  const validateImageFile = (file: File, maxSizeMB: number, type: 'avatar' | 'cover'): boolean => {
-    const maxSizeBytes = maxSizeMB * 1024 * 1024
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
-
-    if (!allowedTypes.includes(file.type)) {
-      toast.error(
-        `${type === 'avatar' ? 'Avatar' : 'Cover'} image must be JPEG, PNG, GIF, or WebP format`,
-      )
-      return false
-    }
-
-    if (file.size > maxSizeBytes) {
-      toast.error(
-        `${type === 'avatar' ? 'Avatar' : 'Cover'} image must be less than ${maxSizeMB}MB`,
-      )
-      return false
-    }
-
-    return true
-  }
-
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (validateImageFile(file, 5, 'avatar')) {
+    if (validateProfileImageFile(file, 5, 'avatar', toast.error)) {
       const url = URL.createObjectURL(file)
       setCroppingImage(url)
       setCropType('avatar')
@@ -272,7 +216,7 @@ export default function AdminProfileEditor({
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (validateImageFile(file, 10, 'cover')) {
+    if (validateProfileImageFile(file, 10, 'cover', toast.error)) {
       const url = URL.createObjectURL(file)
       setCroppingImage(url)
       setCropType('cover')
@@ -597,15 +541,12 @@ export default function AdminProfileEditor({
         end_date: formatDateToISO(expForm.end_date),
         genre_names: expForm.genres,
       }
-      let experienceId = expForm.id
-
       if (expForm.id) {
         // Update basic experience info
         throw new Error('Updating experiences is not supported for admins yet.')
       } else {
         // Create new experience
         const created = await adminService.createUserExperience(targetUser.id, payload)
-        experienceId = created.id
 
         // If we created with genres, we need to map them for local display as the backend might return just IDs or assume success
         if (created && expForm.genres.length > 0) {
@@ -700,6 +641,7 @@ export default function AdminProfileEditor({
   }
 
   const handleVideoDeleted = async (videoId: string) => {
+    void videoId
     try {
       throw new Error('Deleting videos is not supported for admins.')
     } catch (error: unknown) {
@@ -734,7 +676,7 @@ export default function AdminProfileEditor({
         {/* Tabs - Static Content Always Visible */}
         <Tabs defaultValue="overview" className="space-y-8">
           <TabsList className="flex flex-wrap gap-2">
-            {artistTabs(t).map((tab) => (
+            {getArtistProfileTabs(t).map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
                 {tab.label}
               </TabsTrigger>
@@ -804,7 +746,7 @@ export default function AdminProfileEditor({
       <div className="space-y-8">
         <Tabs defaultValue="overview" className="space-y-8">
           <TabsList className="flex flex-wrap gap-2">
-            {artistTabs(t).map((tab) => (
+            {getArtistProfileTabs(t).map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id} className="px-4 py-2 capitalize">
                 {tab.label}
               </TabsTrigger>
