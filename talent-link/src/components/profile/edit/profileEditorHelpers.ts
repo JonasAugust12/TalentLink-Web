@@ -1,3 +1,5 @@
+import { resolveMediaUrl } from '@/lib/utils'
+
 type ProfileImageType = 'avatar' | 'cover'
 
 const ALLOWED_PROFILE_IMAGE_TYPES = [
@@ -22,6 +24,21 @@ export function getProfileEditorErrorMessage(error: unknown, fallback: string) {
   }
 
   return fallback
+}
+
+export function getVersionedProfileMediaUrl(
+  url: string | null | undefined,
+  version: string | number,
+) {
+  const resolvedUrl = resolveMediaUrl(url)
+  if (!resolvedUrl) return ''
+
+  const separator = resolvedUrl.includes('?') ? '&' : '?'
+  return `${resolvedUrl}${separator}v=${encodeURIComponent(version)}`
+}
+
+export function formatProfileLocation(city?: string | null, country?: string | null) {
+  return [city?.trim(), country?.trim()].filter(Boolean).join(', ')
 }
 
 export function getProfileImageValidationError(

@@ -1,9 +1,7 @@
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
-import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -18,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Camera, Save, UploadCloud, Loader2 } from 'lucide-react'
+import { Save, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 
@@ -30,11 +28,15 @@ import ImageCropper from '@/components/common/ImageCropper'
 import { useAuth } from '@/hooks/useAuth'
 import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionCard'
 import { getVenueProfileTabs } from './profileEditorConfig'
-import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
+import {
+  formatProfileLocation,
+  getProfileEditorErrorMessage as getErrorMessage,
+} from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
 import { ProfileEditorLoadingState } from './ProfileEditorLoadingState'
 import { ProfileEditorPhotosTab } from './ProfileEditorPhotosTab'
+import { ProfileEditorIdentityCard } from './ProfileEditorIdentityCard'
 import { ProfileEditorShell } from './ProfileEditorShell'
 import { ProfileEditorTabsList } from './ProfileEditorTabsList'
 
@@ -384,98 +386,22 @@ export default function VenueProfileEditor() {
           <ProfileEditorTabsList tabs={getVenueProfileTabs(t)} />
 
           <TabsContent value="overview" className="space-y-8">
-            <Card>
-              <div className="overflow-hidden rounded-xl">
-                <div className="relative h-52 w-full">
-                  <Image
-                    unoptimized
-                    src={
-                      coverPreviewUrl
-                        ? coverPreviewUrl
-                        : coverUrl
-                          ? `${coverUrl}?v=${cacheBust}`
-                          : '/images/profile/background-default.jpg'
-                    }
-                    alt="Cover"
-                    fill
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-linear-to-t from-background/80 via-background/30 to-transparent" />
-                  <div className="absolute inset-x-4 top-4 flex justify-end">
-                    <div className="flex flex-wrap gap-3">
-                      <label className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-medium shadow">
-                        <UploadCloud className="h-4 w-4" />
-                        <span>{tProfile('editor.changeCover')}</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                          className="hidden"
-                          onChange={handleCoverFileChange}
-                        />
-                      </label>
-                      {(avatarFile || coverFile) && (
-                        <Button size="sm" onClick={handleSaveImages} disabled={savingImages}>
-                          {savingImages ? (
-                            <>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              {tProfile('editor.saving')}
-                            </>
-                          ) : (
-                            <>
-                              <Save className="mr-2 h-4 w-4" />
-                              {tProfile('editor.savePhotos')}
-                            </>
-                          )}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <CardContent className="flex flex-col gap-6 px-6 py-6 md:flex-row md:items-center md:justify-between">
-                  <div className="flex items-center gap-6">
-                    <div className="relative">
-                      <Image
-                        unoptimized
-                        src={
-                          avatarPreviewUrl
-                            ? avatarPreviewUrl
-                            : avatarUrl
-                              ? `${avatarUrl}?v=${cacheBust}`
-                              : '/images/profile/avatar-default.svg'
-                        }
-                        alt={venueName}
-                        width={128}
-                        height={128}
-                        className="h-32 w-32 rounded-2xl border-4 border-background object-cover shadow-lg"
-                      />
-                      <label className="absolute bottom-2 right-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
-                        <Camera className="h-4 w-4" />
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                          className="hidden"
-                          onChange={handleAvatarFileChange}
-                        />
-                      </label>
-                    </div>
-                    <div className="space-y-2">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {t('profile.venueProfile')}
-                        </p>
-                        <h2 className="text-2xl font-semibold">{venueName}</h2>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {formContact.city || formContact.country
-                          ? `${formContact.city}, ${formContact.country}`
-                          : t('profile.locationNotUpdated')}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </div>
-            </Card>
+            <ProfileEditorIdentityCard
+              avatarPreviewUrl={avatarPreviewUrl}
+              avatarUrl={avatarUrl}
+              cacheBust={cacheBust}
+              coverPreviewUrl={coverPreviewUrl}
+              coverUrl={coverUrl}
+              hasPendingImages={Boolean(avatarFile || coverFile)}
+              location={formatProfileLocation(formContact.city, formContact.country)}
+              locationFallback={t('profile.locationNotUpdated')}
+              name={venueName}
+              onAvatarFileChange={handleAvatarFileChange}
+              onCoverFileChange={handleCoverFileChange}
+              onSaveImages={handleSaveImages}
+              profileLabel={t('profile.venueProfile')}
+              savingImages={savingImages}
+            />
 
             <SectionCard
               title={tProfile('venue.basicInformation')}

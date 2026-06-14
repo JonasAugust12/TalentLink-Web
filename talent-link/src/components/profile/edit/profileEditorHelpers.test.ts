@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatProfileLocation,
   getProfileEditorErrorMessage,
   getProfileImageValidationError,
+  getVersionedProfileMediaUrl,
 } from './profileEditorHelpers'
 
 describe('profile editor helpers', () => {
@@ -34,5 +36,20 @@ describe('profile editor helpers', () => {
     expect(getProfileImageValidationError(oversized, 5, 'cover')).toBe(
       'Cover image must be less than 5MB',
     )
+  })
+
+  it('formats profile locations without empty separators', () => {
+    expect(formatProfileLocation('Ho Chi Minh City', 'Vietnam')).toBe('Ho Chi Minh City, Vietnam')
+    expect(formatProfileLocation('Ho Chi Minh City', '')).toBe('Ho Chi Minh City')
+    expect(formatProfileLocation('', 'Vietnam')).toBe('Vietnam')
+    expect(formatProfileLocation()).toBe('')
+  })
+
+  it('adds media cache versions without breaking existing query strings', () => {
+    expect(getVersionedProfileMediaUrl('/avatar.jpg', 123)).toBe('/avatar.jpg?v=123')
+    expect(
+      getVersionedProfileMediaUrl('https://media.example.com/cover.jpg?size=large', 'updated'),
+    ).toBe('https://media.example.com/cover.jpg?size=large&v=updated')
+    expect(getVersionedProfileMediaUrl(null, 123)).toBe('')
   })
 })

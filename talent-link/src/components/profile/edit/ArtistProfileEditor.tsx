@@ -1,8 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import Image from 'next/image'
-import { Camera, Save, UploadCloud, X, Pencil, Trash2, Loader2 } from 'lucide-react'
+import { Save, X, Pencil, Trash2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 
@@ -38,6 +37,7 @@ import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditor
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
 import { ArtistProfileContactTab } from './ArtistProfileContactTab'
+import { ArtistProfileOverviewTab } from './ArtistProfileOverviewTab'
 import { ProfileEditorLoadingState } from './ProfileEditorLoadingState'
 import { ProfileEditorPhotosTab } from './ProfileEditorPhotosTab'
 import { ProfileEditorShell } from './ProfileEditorShell'
@@ -648,191 +648,27 @@ export default function ArtistProfileEditor() {
         <Tabs defaultValue="overview" className="space-y-8">
           <ProfileEditorTabsList tabs={getArtistProfileTabs(t)} />
 
-          <TabsContent value="overview" className="space-y-8">
-            <Card>
-              <div className="overflow-hidden rounded-xl">
-                <div className="relative h-52 w-full">
-                  <Image
-                    unoptimized
-                    src={
-                      coverPreviewUrl
-                        ? coverPreviewUrl
-                        : coverUrl
-                          ? `${coverUrl}?v=${cacheBust}`
-                          : '/images/profile/background-default.jpg'
-                    }
-                    alt="Cover"
-                    fill
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-linear-to-t from-background/80 via-background/30 to-transparent" />
-                  <div className="absolute inset-x-4 top-4 flex justify-end">
-                    <div className="flex flex-wrap gap-3">
-                      <label className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-medium shadow">
-                        <UploadCloud className="h-4 w-4" />
-                        <span>{tProfile('editor.changeCover')}</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                          className="hidden"
-                          onChange={handleCoverFileChange}
-                        />
-                      </label>
-                      {(avatarFile || coverFile) && (
-                        <Button size="sm" onClick={handleSaveImages} disabled={savingImages}>
-                          {savingImages ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          ) : (
-                            <Save className="mr-2 h-4 w-4" />
-                          )}
-                          {savingImages ? tProfile('editor.saving') : tProfile('editor.savePhotos')}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <CardContent className="flex flex-col gap-6 px-6 py-6 md:flex-row md:items-center md:justify-between">
-                  <div className="flex items-center gap-6">
-                    <div className="relative">
-                      <Image
-                        unoptimized
-                        src={
-                          avatarPreviewUrl
-                            ? avatarPreviewUrl
-                            : avatarUrl
-                              ? `${avatarUrl}?v=${cacheBust}`
-                              : '/images/profile/avatar-default.svg'
-                        }
-                        alt={heroName}
-                        width={128}
-                        height={128}
-                        className="h-32 w-32 rounded-2xl border-4 border-background object-cover shadow-lg"
-                      />
-                      <label className="absolute bottom-2 right-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
-                        <Camera className="h-4 w-4" />
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                          className="hidden"
-                          onChange={handleAvatarFileChange}
-                        />
-                      </label>
-                    </div>
-                    <div className="space-y-2">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {t('profile.artistProfile')}
-                        </p>
-                        <h2 className="text-2xl font-semibold">{heroName}</h2>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {formBasic.city || formBasic.country
-                          ? `${formBasic.city}, ${formBasic.country}`
-                          : t('profile.locationNotUpdated')}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {genresToRender.map((genre) => (
-                          <Badge key={genre} variant="secondary">
-                            {genre}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </div>
-            </Card>
-
-            <SectionCard
-              title={tProfile('artist.mainInformation')}
-              description={tProfile('artist.mainInformationDesc')}
-              action={
-                <Button onClick={handleSaveBasic} disabled={savingBasic || !hasBasicChanges}>
-                  {savingBasic ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {tProfile('editor.saving')}
-                    </>
-                  ) : (
-                    <>
-                      <Save className="mr-2 h-4 w-4" />
-                      {tProfile('editor.saveChanges')}
-                    </>
-                  )}
-                </Button>
-              }
-            >
-              <form className="space-y-4" onSubmit={handleSaveBasic}>
-                <div>
-                  <Label htmlFor="display_name">{tProfile('editor.stageName')} *</Label>
-                  <Input
-                    id="display_name"
-                    name="display_name"
-                    value={formBasic.display_name}
-                    onChange={onBasicChange}
-                    required
-                  />
-                </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <Label htmlFor="city">{t('city')} *</Label>
-                    <Input
-                      id="city"
-                      name="city"
-                      value={formBasic.city}
-                      onChange={onBasicChange}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="country">{t('country')} *</Label>
-                    <Input
-                      id="country"
-                      name="country"
-                      value={formBasic.country}
-                      onChange={onBasicChange}
-                      required
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="brief_bio">{tProfile('editor.briefIntroduction')} *</Label>
-                  <textarea
-                    id="brief_bio"
-                    name="brief_bio"
-                    rows={3}
-                    value={formBasic.brief_bio}
-                    onChange={onBasicChange}
-                    placeholder={tProfile('artist.briefIntroductionPlaceholder')}
-                    className="w-full rounded-md border bg-background p-3"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="detail_bio">{tProfile('editor.detailedIntroduction')}</Label>
-                  <textarea
-                    id="detail_bio"
-                    name="detail_bio"
-                    rows={5}
-                    value={formBasic.detail_bio}
-                    onChange={onBasicChange}
-                    placeholder={tProfile('artist.detailedIntroductionPlaceholder')}
-                    className="w-full rounded-md border bg-background p-3"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="genres">{tProfile('editor.genres')}</Label>
-                  <MultiSelect
-                    options={availableGenres}
-                    selected={formBasic.genres}
-                    onChange={(selected) => setFormBasic((prev) => ({ ...prev, genres: selected }))}
-                    placeholder={tProfile('editor.genresPlaceholder')}
-                    className="w-full"
-                  />
-                </div>
-              </form>
-            </SectionCard>
-          </TabsContent>
+          <ArtistProfileOverviewTab
+            avatarPreviewUrl={avatarPreviewUrl}
+            avatarUrl={avatarUrl}
+            availableGenres={availableGenres}
+            cacheBust={cacheBust}
+            coverPreviewUrl={coverPreviewUrl}
+            coverUrl={coverUrl}
+            form={formBasic}
+            genres={genresToRender}
+            hasBasicChanges={hasBasicChanges}
+            hasPendingImages={Boolean(avatarFile || coverFile)}
+            name={heroName}
+            onAvatarFileChange={handleAvatarFileChange}
+            onBasicChange={onBasicChange}
+            onCoverFileChange={handleCoverFileChange}
+            onGenresChange={(genres) => setFormBasic((current) => ({ ...current, genres }))}
+            onSaveBasic={handleSaveBasic}
+            onSaveImages={handleSaveImages}
+            savingBasic={savingBasic}
+            savingImages={savingImages}
+          />
 
           <TabsContent value="media" className="space-y-8">
             <ProfileEditorPhotosTab

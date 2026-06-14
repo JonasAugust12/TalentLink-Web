@@ -7,9 +7,9 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { resolveMediaUrl } from '@/lib/utils'
 import type { Media } from '@/types/media'
 
+import { getVersionedProfileMediaUrl } from './profileEditorHelpers'
 import { ProfileEditorSectionCard } from './ProfileEditorSectionCard'
 
 interface ProfileEditorPhotosTabProps {
@@ -30,14 +30,6 @@ interface ProfileEditorPhotosTabProps {
   onSaveImages: () => void | Promise<void>
   savingImages: boolean
   uploadingGallery: boolean
-}
-
-function getVersionedMediaUrl(url: string | null, version: string | number) {
-  const resolvedUrl = resolveMediaUrl(url)
-  if (!resolvedUrl) return ''
-
-  const separator = resolvedUrl.includes('?') ? '&' : '?'
-  return `${resolvedUrl}${separator}v=${encodeURIComponent(version)}`
 }
 
 export function ProfileEditorPhotosTab({
@@ -86,7 +78,7 @@ export function ProfileEditorPhotosTab({
                 {avatarPreviewUrl || avatarUrl ? (
                   <Image
                     unoptimized
-                    src={avatarPreviewUrl || getVersionedMediaUrl(avatarUrl, cacheBust)}
+                    src={avatarPreviewUrl || getVersionedProfileMediaUrl(avatarUrl, cacheBust)}
                     alt="Avatar preview"
                     width={80}
                     height={80}
@@ -115,7 +107,7 @@ export function ProfileEditorPhotosTab({
                 {coverPreviewUrl || coverUrl ? (
                   <Image
                     unoptimized
-                    src={coverPreviewUrl || getVersionedMediaUrl(coverUrl, cacheBust)}
+                    src={coverPreviewUrl || getVersionedProfileMediaUrl(coverUrl, cacheBust)}
                     alt="Cover preview"
                     width={160}
                     height={100}
@@ -179,7 +171,7 @@ export function ProfileEditorPhotosTab({
                 <div key={media.id} className="group relative overflow-hidden rounded-lg border">
                   <Image
                     unoptimized
-                    src={getVersionedMediaUrl(media.file_url, media.updated_at ?? '')}
+                    src={getVersionedProfileMediaUrl(media.file_url, media.updated_at ?? '')}
                     alt={media.file_name || 'Gallery image'}
                     width={300}
                     height={300}
