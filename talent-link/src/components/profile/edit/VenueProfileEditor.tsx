@@ -32,10 +32,8 @@ import ImageCropper from '@/components/common/ImageCropper'
 import { useAuth } from '@/hooks/useAuth'
 import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionCard'
 import { getVenueProfileTabs } from './profileEditorConfig'
-import {
-  getProfileEditorErrorMessage as getErrorMessage,
-  validateProfileImageFile,
-} from './profileEditorHelpers'
+import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
+import { useProfileImageEditor } from './useProfileImageEditor'
 
 export type BusinessType = string
 
@@ -57,10 +55,20 @@ export default function VenueProfileEditor() {
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
   const [cacheBust, setCacheBust] = useState<number>(Date.now())
 
-  const [avatarFile, setAvatarFile] = useState<File | null>(null)
-  const [coverFile, setCoverFile] = useState<File | null>(null)
-  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
-  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
+  const {
+    avatarFile,
+    avatarPreviewUrl,
+    coverFile,
+    coverPreviewUrl,
+    cropType,
+    cropperOpen,
+    croppingImage,
+    handleAvatarFileChange,
+    handleCoverFileChange,
+    handleCropComplete,
+    handleCropperOpenChange,
+    resetPendingImages,
+  } = useProfileImageEditor({ onValidationError: toast.error })
   const [gallery, setGallery] = useState<
     Array<{ id: string; file_url: string; file_name?: string; updated_at?: string }>
   >([])
@@ -68,11 +76,6 @@ export default function VenueProfileEditor() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [mediaToDelete, setMediaToDelete] = useState<string | null>(null)
-
-  // Cropping State
-  const [cropperOpen, setCropperOpen] = useState(false)
-  const [croppingImage, setCroppingImage] = useState<string | null>(null)
-  const [cropType, setCropType] = useState<'avatar' | 'cover' | null>(null)
 
   const [savingBasic, setSavingBasic] = useState(false)
   const [savingContact, setSavingContact] = useState(false)
@@ -202,24 +205,6 @@ export default function VenueProfileEditor() {
     loadData()
   }, [])
 
-  useEffect(() => {
-    if (avatarFile) {
-      const url = URL.createObjectURL(avatarFile)
-      setAvatarPreviewUrl(url)
-      return () => URL.revokeObjectURL(url)
-    }
-    setAvatarPreviewUrl(null)
-  }, [avatarFile])
-
-  useEffect(() => {
-    if (coverFile) {
-      const url = URL.createObjectURL(coverFile)
-      setCoverPreviewUrl(url)
-      return () => URL.revokeObjectURL(url)
-    }
-    setCoverPreviewUrl(null)
-  }, [coverFile])
-
   const onBasicChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFormBasic((prev) => ({ ...prev, [e.target.name]: e.target.value }))
   const onContactChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -337,10 +322,7 @@ export default function VenueProfileEditor() {
       }
       if (changed) {
         toast.success('Profile images updated')
-        setAvatarFile(null)
-        setCoverFile(null)
-        setAvatarPreviewUrl(null)
-        setCoverPreviewUrl(null)
+        resetPendingImages()
         setCacheBust(Date.now())
 
         // Update local state with returned URLs
@@ -362,44 +344,6 @@ export default function VenueProfileEditor() {
     } finally {
       setSavingImages(false)
     }
-  }
-
-  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    if (validateProfileImageFile(file, 5, 'avatar', toast.error)) {
-      const url = URL.createObjectURL(file)
-      setCroppingImage(url)
-      setCropType('avatar')
-      setCropperOpen(true)
-    }
-    e.target.value = ''
-  }
-
-  const handleCoverFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    if (validateProfileImageFile(file, 10, 'cover', toast.error)) {
-      const url = URL.createObjectURL(file)
-      setCroppingImage(url)
-      setCropType('cover')
-      setCropperOpen(true)
-    }
-    e.target.value = ''
-  }
-
-  const handleCropComplete = (croppedBlob: Blob) => {
-    const file = new File([croppedBlob], 'cropped-image.jpg', { type: 'image/jpeg' })
-    if (cropType === 'avatar') {
-      setAvatarFile(file)
-    } else if (cropType === 'cover') {
-      setCoverFile(file)
-    }
-    setCropperOpen(false)
-    setCroppingImage(null)
-    setCropType(null)
   }
 
   const handleAddGallery = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1136,13 +1080,7 @@ export default function VenueProfileEditor() {
 
             <ImageCropper
               open={cropperOpen}
-              onOpenChange={(open) => {
-                setCropperOpen(open)
-                if (!open) {
-                  setCroppingImage(null)
-                  setCropType(null)
-                }
-              }}
+              onOpenChange={handleCropperOpenChange}
               image={croppingImage}
               onCropComplete={handleCropComplete}
               aspectRatio={cropType === 'avatar' ? 1 : 16 / 5} // 16:5 ratio for cover
