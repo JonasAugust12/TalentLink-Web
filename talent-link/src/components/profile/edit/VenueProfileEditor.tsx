@@ -18,7 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Camera, Save, UploadCloud, X, Loader2 } from 'lucide-react'
+import { Camera, Save, UploadCloud, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 
@@ -26,7 +26,6 @@ import { venueService } from '@/services/venueService'
 import { userService } from '@/services/userService'
 import { UserRole } from '@/types/user'
 import { MultiSelect } from '@/components/ui/multi-select'
-import { resolveMediaUrl } from '@/lib/utils'
 import ImageCropper from '@/components/common/ImageCropper'
 import { useAuth } from '@/hooks/useAuth'
 import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionCard'
@@ -35,6 +34,7 @@ import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditor
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
 import { ProfileEditorLoadingState } from './ProfileEditorLoadingState'
+import { ProfileEditorPhotosTab } from './ProfileEditorPhotosTab'
 import { ProfileEditorShell } from './ProfileEditorShell'
 import { ProfileEditorTabsList } from './ProfileEditorTabsList'
 
@@ -548,152 +548,25 @@ export default function VenueProfileEditor() {
           </TabsContent>
 
           <TabsContent value="photos" className="space-y-8">
-            <SectionCard
-              title={tProfile('editor.profilePhotos')}
-              description={tProfile('editor.profilePhotosDesc')}
-              action={
-                <Button
-                  onClick={handleSaveImages}
-                  disabled={savingImages || (!avatarFile && !coverFile)}
-                >
-                  {savingImages ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="mr-2 h-4 w-4" />
-                      Save Photos
-                    </>
-                  )}
-                </Button>
-              }
-            >
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-3">
-                  <Label>{tProfile('editor.profilePicture')}</Label>
-                  <div className="flex items-center gap-4 rounded-lg border p-4">
-                    <div className="h-20 w-20 overflow-hidden rounded-full border bg-muted">
-                      {avatarPreviewUrl || avatarUrl ? (
-                        <Image
-                          unoptimized
-                          src={avatarPreviewUrl || `${avatarUrl}?v=${cacheBust}`}
-                          alt="Avatar preview"
-                          width={80}
-                          height={80}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <Camera className="mx-auto my-5 h-8 w-8 text-muted-foreground" />
-                      )}
-                    </div>
-                    <label className="flex flex-1 cursor-pointer flex-col gap-1 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                      {tProfile('editor.avatarFileDesc')}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                        className="hidden"
-                        onChange={handleAvatarFileChange}
-                      />
-                    </label>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <Label>{tProfile('editor.coverPhoto')}</Label>
-                  <div className="flex items-center gap-4 rounded-lg border p-4">
-                    <div className="h-20 w-32 overflow-hidden rounded-lg border bg-muted">
-                      {coverPreviewUrl || coverUrl ? (
-                        <Image
-                          unoptimized
-                          src={coverPreviewUrl || `${coverUrl}?v=${cacheBust}`}
-                          alt="Cover preview"
-                          width={160}
-                          height={100}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <Camera className="mx-auto my-5 h-8 w-8 text-muted-foreground" />
-                      )}
-                    </div>
-                    <label className="flex flex-1 cursor-pointer flex-col gap-1 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                      {tProfile('editor.coverFileDesc')}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                        className="hidden"
-                        onChange={handleCoverFileChange}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </SectionCard>
-
-            <SectionCard
-              title={tProfile('editor.photoGallery')}
-              description={tProfile('editor.photoGalleryDesc')}
-              action={
-                <>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/gif,image/webp"
-                    multiple
-                    className="hidden"
-                    onChange={handleAddGallery}
-                    disabled={uploadingGallery}
-                    id="gallery-upload"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={uploadingGallery}
-                    onClick={() => document.getElementById('gallery-upload')?.click()}
-                  >
-                    {uploadingGallery ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {tProfile('editor.uploading')}
-                      </>
-                    ) : (
-                      <>
-                        <UploadCloud className="mr-2 h-4 w-4" />
-                        {tProfile('editor.addPhotos')}
-                      </>
-                    )}
-                  </Button>
-                </>
-              }
-            >
-              {gallery.length === 0 ? (
-                <p className="text-muted-foreground">No portfolio photos yet.</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                  {gallery
-                    .filter((m) => m?.file_url)
-                    .map((m) => (
-                      <div key={m.id} className="group relative overflow-hidden rounded-xl border">
-                        <Image
-                          unoptimized
-                          src={`${resolveMediaUrl(m.file_url)}?v=${m.updated_at ?? ''}`}
-                          alt={m.file_name || 'Gallery'}
-                          width={300}
-                          height={300}
-                          className="h-44 w-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => requestDeleteMedia(m.id)}
-                          disabled={deletingId === m.id}
-                          className="absolute right-2 top-2 hidden rounded-full bg-background/80 p-2 text-destructive shadow transition group-hover:flex"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
-                </div>
-              )}
-            </SectionCard>
+            <ProfileEditorPhotosTab
+              avatarPreviewUrl={avatarPreviewUrl}
+              avatarUrl={avatarUrl}
+              cacheBust={cacheBust}
+              coverPreviewUrl={coverPreviewUrl}
+              coverUrl={coverUrl}
+              deletingId={deletingId}
+              emptyGalleryText={tProfile('venue.noPhotos')}
+              gallery={gallery}
+              galleryDescription={tProfile('editor.photoGalleryDesc')}
+              hasPendingImages={Boolean(avatarFile || coverFile)}
+              onAddGallery={handleAddGallery}
+              onAvatarFileChange={handleAvatarFileChange}
+              onCoverFileChange={handleCoverFileChange}
+              onDeleteMedia={requestDeleteMedia}
+              onSaveImages={handleSaveImages}
+              savingImages={savingImages}
+              uploadingGallery={uploadingGallery}
+            />
           </TabsContent>
 
           <TabsContent value="contact" className="space-y-8">

@@ -37,7 +37,9 @@ import { getArtistProfileTabs } from './profileEditorConfig'
 import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
+import { ArtistProfileContactTab } from './ArtistProfileContactTab'
 import { ProfileEditorLoadingState } from './ProfileEditorLoadingState'
+import { ProfileEditorPhotosTab } from './ProfileEditorPhotosTab'
 import { ProfileEditorTabsList } from './ProfileEditorTabsList'
 
 export default function AdminProfileEditor({
@@ -798,150 +800,25 @@ export default function AdminProfileEditor({
           </TabsContent>
 
           <TabsContent value="media" className="space-y-8">
-            <SectionCard
-              title={tProfile('editor.profilePhotos')}
-              description={tProfile('editor.profilePhotosDesc')}
-              action={
-                <Button
-                  onClick={handleSaveImages}
-                  disabled={savingImages || (!avatarFile && !coverFile)}
-                >
-                  {savingImages ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {tProfile('editor.saving')}
-                    </>
-                  ) : (
-                    <>
-                      <Save className="mr-2 h-4 w-4" />
-                      {tProfile('editor.savePhotos')}
-                    </>
-                  )}
-                </Button>
-              }
-            >
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-3">
-                  <Label>{tProfile('editor.profilePicture')}</Label>
-                  <div className="flex items-center gap-4 rounded-lg border p-4">
-                    <div className="h-20 w-20 overflow-hidden rounded-full border bg-muted">
-                      {avatarPreviewUrl || avatarUrl ? (
-                        <Image
-                          unoptimized
-                          src={avatarPreviewUrl || `${avatarUrl}?v=${cacheBust}`}
-                          alt="Avatar preview"
-                          width={80}
-                          height={80}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <Camera className="mx-auto my-5 h-8 w-8 text-muted-foreground" />
-                      )}
-                    </div>
-                    <label className="flex flex-1 cursor-pointer flex-col gap-1 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                      {tProfile('editor.avatarFileDesc')}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                        className="hidden"
-                        onChange={handleAvatarFileChange}
-                      />
-                    </label>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <Label>{tProfile('editor.coverPhoto')}</Label>
-                  <div className="flex items-center gap-4 rounded-lg border p-4">
-                    <div className="h-20 w-32 overflow-hidden rounded-lg border bg-muted">
-                      {coverPreviewUrl || coverUrl ? (
-                        <Image
-                          unoptimized
-                          src={coverPreviewUrl || `${coverUrl}?v=${cacheBust}`}
-                          alt="Cover preview"
-                          width={160}
-                          height={100}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <Camera className="mx-auto my-5 h-8 w-8 text-muted-foreground" />
-                      )}
-                    </div>
-                    <label className="flex flex-1 cursor-pointer flex-col gap-1 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                      {tProfile('editor.coverFileDesc')}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                        className="hidden"
-                        onChange={handleCoverFileChange}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </SectionCard>
-
-            <SectionCard
-              title={tProfile('editor.photoGallery')}
-              description={tProfile('editor.photoGalleryArtistDesc')}
-              action={
-                <>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/gif,image/webp"
-                    multiple
-                    className="hidden"
-                    onChange={handleAddGallery}
-                    disabled={uploadingGallery}
-                    id="gallery-upload"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={uploadingGallery}
-                    onClick={() => document.getElementById('gallery-upload')?.click()}
-                  >
-                    {uploadingGallery ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {tProfile('editor.uploading')}
-                      </>
-                    ) : (
-                      <>
-                        <UploadCloud className="mr-2 h-4 w-4" />
-                        {tProfile('editor.addPhotos')}
-                      </>
-                    )}
-                  </Button>
-                </>
-              }
-            >
-              {gallery.length === 0 ? (
-                <p className="text-muted-foreground">{tProfile('editor.noPhotos')}</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                  {gallery.map((m) => (
-                    <div key={m.id} className="group relative overflow-hidden rounded-xl border">
-                      <Image
-                        unoptimized
-                        src={`${m.file_url}?v=${m.updated_at ?? ''}`}
-                        alt={m.file_name}
-                        width={300}
-                        height={300}
-                        className="h-44 w-full object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => requestDeleteMedia(m.id)}
-                        disabled={deletingId === m.id}
-                        className="absolute right-2 top-2 hidden rounded-full bg-background/80 p-2 text-destructive shadow transition group-hover:flex"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </SectionCard>
+            <ProfileEditorPhotosTab
+              avatarPreviewUrl={avatarPreviewUrl}
+              avatarUrl={avatarUrl}
+              cacheBust={cacheBust}
+              coverPreviewUrl={coverPreviewUrl}
+              coverUrl={coverUrl}
+              deletingId={deletingId}
+              emptyGalleryText={tProfile('editor.noPhotos')}
+              gallery={gallery}
+              galleryDescription={tProfile('editor.photoGalleryArtistDesc')}
+              hasPendingImages={Boolean(avatarFile || coverFile)}
+              onAddGallery={handleAddGallery}
+              onAvatarFileChange={handleAvatarFileChange}
+              onCoverFileChange={handleCoverFileChange}
+              onDeleteMedia={requestDeleteMedia}
+              onSaveImages={handleSaveImages}
+              savingImages={savingImages}
+              uploadingGallery={uploadingGallery}
+            />
 
             <SectionCard
               title={tProfile('artist.videoPortfolio')}
@@ -1202,104 +1079,18 @@ export default function AdminProfileEditor({
             </Card>
           </TabsContent>
 
-          <TabsContent value="contact" className="space-y-8">
-            <SectionCard
-              title={tProfile('editor.contact')}
-              description={tProfile('editor.contactDesc')}
-              action={
-                <Button onClick={handleSaveContact} disabled={savingContact || !hasContactChanges}>
-                  {savingContact ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="mr-2 h-4 w-4" />
-                      {tProfile('editor.saveContact')}
-                    </>
-                  )}
-                </Button>
-              }
-            >
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="email">{tCommon('email')} *</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    value={formContact.email}
-                    onChange={onContactChange}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="phone_number">{tCommon('phoneNumber')} *</Label>
-                  <Input
-                    id="phone_number"
-                    name="phone_number"
-                    value={formContact.phone_number}
-                    onChange={onContactChange}
-                    required
-                  />
-                </div>
-              </div>
-            </SectionCard>
-
-            <SectionCard
-              title={tProfile('editor.socialMedia')}
-              description={tProfile('editor.socialMediaDesc')}
-              action={
-                <Button onClick={handleSaveSocial} disabled={savingSocial || !hasSocialChanges}>
-                  {savingSocial ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {tProfile('editor.saving')}
-                    </>
-                  ) : (
-                    <>
-                      <Save className="mr-2 h-4 w-4" />
-                      {tProfile('editor.saveLinks')}
-                    </>
-                  )}
-                </Button>
-              }
-            >
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="youtube_url">YouTube</Label>
-                  <Input
-                    id="youtube_url"
-                    name="youtube_url"
-                    placeholder="https://youtube.com/..."
-                    value={formSocial.youtube_url}
-                    onChange={onSocialChange}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="instagram_url">Instagram</Label>
-                  <Input
-                    id="instagram_url"
-                    name="instagram_url"
-                    placeholder="https://instagram.com/..."
-                    value={formSocial.instagram_url}
-                    onChange={onSocialChange}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="facebook_url">Facebook</Label>
-                  <Input
-                    id="facebook_url"
-                    name="facebook_url"
-                    placeholder="https://facebook.com/..."
-                    value={formSocial.facebook_url}
-                    onChange={onSocialChange}
-                  />
-                </div>
-              </div>
-            </SectionCard>
-          </TabsContent>
+          <ArtistProfileContactTab
+            contact={formContact}
+            hasContactChanges={hasContactChanges}
+            hasSocialChanges={hasSocialChanges}
+            onContactChange={onContactChange}
+            onSaveContact={handleSaveContact}
+            onSaveSocial={handleSaveSocial}
+            onSocialChange={onSocialChange}
+            savingContact={savingContact}
+            savingSocial={savingSocial}
+            social={formSocial}
+          />
         </Tabs>
 
         <VideoModal open={openAddVideo} setOpen={setOpenAddVideo} onUploaded={refreshVideos} />
