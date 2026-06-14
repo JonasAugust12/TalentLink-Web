@@ -1,17 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Save, X, Pencil, Trash2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
-import { Badge } from '@/components/ui/badge'
-import { MultiSelect, type Option } from '@/components/ui/multi-select'
+import type { Option } from '@/components/ui/multi-select'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,13 +25,18 @@ import type { VideoItem } from '@/types/video'
 import VideoModal from '@/components/portfolio/VideoModal'
 import ImageCropper from '@/components/common/ImageCropper'
 import { useAuth } from '@/hooks/useAuth'
-import { ProfileEditorSectionCard as SectionCard } from './ProfileEditorSectionCard'
 import { getArtistProfileTabs } from './profileEditorConfig'
-import { getProfileEditorErrorMessage as getErrorMessage } from './profileEditorHelpers'
+import {
+  formatProfileDateForApi,
+  formatProfileDateForInput,
+  getProfileEditorErrorMessage as getErrorMessage,
+} from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
 import { ArtistProfileContactTab } from './ArtistProfileContactTab'
+import { ArtistExperienceTab, type ArtistExperienceForm } from './ArtistExperienceTab'
 import { ArtistProfileOverviewTab } from './ArtistProfileOverviewTab'
+import { ArtistVideoPortfolioSection } from './ArtistVideoPortfolioSection'
 import { ProfileEditorLoadingState } from './ProfileEditorLoadingState'
 import { ProfileEditorPhotosTab } from './ProfileEditorPhotosTab'
 import { ProfileEditorShell } from './ProfileEditorShell'
@@ -157,15 +156,7 @@ export default function ArtistProfileEditor() {
     facebook_url: '',
   })
 
-  const [expForm, setExpForm] = useState<{
-    id?: string
-    title: string
-    description: string
-    portfolio_url: string
-    start_date: string
-    end_date: string
-    genres: string[]
-  }>({
+  const [expForm, setExpForm] = useState<ArtistExperienceForm>({
     title: '',
     description: '',
     portfolio_url: '',
@@ -442,40 +433,12 @@ export default function ArtistProfileEditor() {
     try {
       setSavingExp(true)
 
-      // Convert YYYY-MM-DD to ISO 8601 with timezone offset (e.g., "2025-12-12T00:00:00+07:00")
-      const formatDateToISO = (dateStr: string): string | undefined => {
-        if (!dateStr) return undefined
-        try {
-          // Parse the date string (YYYY-MM-DD)
-          const [year, month, day] = dateStr.split('-').map(Number)
-          // Create date at midnight in local timezone
-          const date = new Date(year, month - 1, day, 0, 0, 0)
-
-          // Get timezone offset in minutes (negative means ahead of UTC)
-          const offsetMinutes = date.getTimezoneOffset()
-          const offsetHours = Math.abs(Math.floor(offsetMinutes / 60))
-          const offsetMins = Math.abs(offsetMinutes % 60)
-          // getTimezoneOffset returns positive for behind UTC, so we invert the sign
-          const offsetSign = offsetMinutes > 0 ? '-' : '+'
-          const offset = `${offsetSign}${offsetHours.toString().padStart(2, '0')}:${offsetMins.toString().padStart(2, '0')}`
-
-          // Format as YYYY-MM-DDTHH:mm:ss+offset
-          const formattedYear = date.getFullYear()
-          const formattedMonth = (date.getMonth() + 1).toString().padStart(2, '0')
-          const formattedDay = date.getDate().toString().padStart(2, '0')
-
-          return `${formattedYear}-${formattedMonth}-${formattedDay}T00:00:00${offset}`
-        } catch {
-          return undefined
-        }
-      }
-
       const payload = {
         title: expForm.title.trim() || undefined,
         description: expForm.description.trim() || undefined,
         portfolio_url: expForm.portfolio_url.trim() || undefined,
-        start_date: formatDateToISO(expForm.start_date),
-        end_date: formatDateToISO(expForm.end_date),
+        start_date: formatProfileDateForApi(expForm.start_date),
+        end_date: formatProfileDateForApi(expForm.end_date),
         genre_names: expForm.genres,
       }
       if (expForm.id) {
@@ -528,23 +491,13 @@ export default function ArtistProfileEditor() {
   }
 
   const handleEditExperience = (exp: Experience) => {
-    // Convert ISO date strings to YYYY-MM-DD format for date inputs
-    const formatDateForInput = (dateStr: string | null | undefined): string => {
-      if (!dateStr) return ''
-      try {
-        const date = new Date(dateStr)
-        return date.toISOString().split('T')[0]
-      } catch {
-        return ''
-      }
-    }
     setExpForm({
       id: exp.id,
       title: exp.title || '',
       description: exp.description || '',
       portfolio_url: exp.portfolio_url || '',
-      start_date: formatDateForInput(exp.start_date),
-      end_date: formatDateForInput(exp.end_date),
+      start_date: formatProfileDateForInput(exp.start_date),
+      end_date: formatProfileDateForInput(exp.end_date),
       genres: exp.genres?.map((g) => g.name) || [],
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -691,264 +644,31 @@ export default function ArtistProfileEditor() {
               uploadingGallery={uploadingGallery}
             />
 
-            <SectionCard
-              title={tProfile('artist.videoPortfolio')}
-              description={tProfile('artist.videoPortfolioDesc')}
-              action={
-                <Button onClick={() => setOpenAddVideo(true)}>{tProfile('artist.addVideo')}</Button>
-              }
-            >
-              {videos.length === 0 ? (
-                <p className="text-muted-foreground">{tProfile('artist.noVideos')}</p>
-              ) : (
-                <div className="grid gap-4 md:grid-cols-2">
-                  {videos.map((video) => (
-                    <Card key={video.id} className="overflow-hidden">
-                      <div className="aspect-video bg-muted">
-                        <video
-                          src={video.video_url}
-                          controls
-                          className="h-full w-full object-cover"
-                          poster={video.thumbnail_url || undefined}
-                        />
-                      </div>
-                      <CardContent className="flex items-center justify-between p-4">
-                        <div>
-                          <p className="font-medium">{video.title || tProfile('editor.noTitle')}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(video.created_at).toLocaleDateString(tCommon('locale'))}
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            onClick={() => {
-                              setEditVideoData({ id: video.id, title: video.title })
-                              setOpenEditVideo(true)
-                            }}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="destructive"
-                            onClick={() => handleVideoDeleted(video.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </SectionCard>
+            <ArtistVideoPortfolioSection
+              locale={tCommon('locale')}
+              onAdd={() => setOpenAddVideo(true)}
+              onDelete={handleVideoDeleted}
+              onEdit={(video) => {
+                setEditVideoData({ id: video.id, title: video.title })
+                setOpenEditVideo(true)
+              }}
+              videos={videos}
+            />
           </TabsContent>
 
-          <TabsContent value="experience" className="space-y-8">
-            <SectionCard
-              title={tProfile('editor.experienceServices')}
-              description={tProfile('editor.experienceServicesDesc')}
-              action={
-                <div className="flex gap-2">
-                  {expForm.id && (
-                    <Button
-                      variant="outline"
-                      onClick={handleCancelEditExperience}
-                      disabled={savingExp}
-                    >
-                      <X className="mr-2 h-4 w-4" />
-                      {tProfile('editor.cancel')}
-                    </Button>
-                  )}
-                  <Button
-                    onClick={handleSaveExperience}
-                    disabled={savingExp || !expForm.title.trim()}
-                  >
-                    {savingExp ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {expForm.id ? tProfile('editor.updating') : tProfile('editor.saving')}
-                      </>
-                    ) : (
-                      <>
-                        <Save className="mr-2 h-4 w-4" />
-                        {expForm.id ? tProfile('editor.update') : tProfile('editor.saveNewItem')}
-                      </>
-                    )}
-                  </Button>
-                </div>
-              }
-            >
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="exp_title">{tProfile('artist.expTitle')} *</Label>
-                  <Input
-                    id="exp_title"
-                    name="title"
-                    value={expForm.title}
-                    onChange={(e) => setExpForm((prev) => ({ ...prev, title: e.target.value }))}
-                    placeholder={tProfile('artist.expTitlePlaceholder')}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="exp_description">{tProfile('artist.expDescription')}</Label>
-                  <textarea
-                    id="exp_description"
-                    name="description"
-                    rows={5}
-                    value={expForm.description}
-                    onChange={(e) =>
-                      setExpForm((prev) => ({ ...prev, description: e.target.value }))
-                    }
-                    placeholder={tProfile('artist.expDescriptionPlaceholder')}
-                    className="w-full rounded-md border bg-background p-3"
-                  />
-                </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <Label htmlFor="exp_start_date">{tProfile('artist.startDate')}</Label>
-                    <Input
-                      id="exp_start_date"
-                      name="start_date"
-                      type="date"
-                      value={expForm.start_date}
-                      onChange={(e) =>
-                        setExpForm((prev) => ({ ...prev, start_date: e.target.value }))
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="exp_end_date">{tProfile('artist.endDate')}</Label>
-                    <Input
-                      id="exp_end_date"
-                      name="end_date"
-                      type="date"
-                      value={expForm.end_date}
-                      onChange={(e) =>
-                        setExpForm((prev) => ({ ...prev, end_date: e.target.value }))
-                      }
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="genres">{tProfile('editor.genres')}</Label>
-                  <MultiSelect
-                    options={availableGenres}
-                    selected={expForm.genres}
-                    onChange={(selected) => setExpForm((prev) => ({ ...prev, genres: selected }))}
-                    placeholder={tProfile('editor.genresPlaceholder')}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="exp_portfolio_url">{tProfile('artist.portfolioLink')}</Label>
-                  <Input
-                    id="exp_portfolio_url"
-                    name="portfolio_url"
-                    type="url"
-                    value={expForm.portfolio_url}
-                    onChange={(e) =>
-                      setExpForm((prev) => ({ ...prev, portfolio_url: e.target.value }))
-                    }
-                    placeholder={tProfile('artist.portfolioLinkPlaceholder')}
-                  />
-                </div>
-              </div>
-            </SectionCard>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>{tProfile('artist.experienceList')}</CardTitle>
-                <CardDescription>{tProfile('artist.experienceListDesc')}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {experiences.length === 0 ? (
-                  <p className="text-muted-foreground">{tProfile('artist.noItems')}</p>
-                ) : (
-                  experiences.map((experience, index) => (
-                    <div
-                      key={experience.id || `experience-${index}`}
-                      className="flex flex-col gap-2 rounded-lg border p-4 md:flex-row md:items-start md:justify-between"
-                    >
-                      <div className="pr-3 space-y-1">
-                        <p className="font-medium">
-                          {experience.title || tProfile('editor.noTitle')}
-                        </p>
-                        {(experience.start_date || experience.end_date) && (
-                          <p className="text-xs text-muted-foreground">
-                            {experience.start_date
-                              ? new Date(experience.start_date).toLocaleDateString(
-                                  tCommon('locale'),
-                                  {
-                                    year: 'numeric',
-                                    month: 'short',
-                                  },
-                                )
-                              : tProfile('artist.startDateNotSet')}{' '}
-                            -{' '}
-                            {experience.end_date
-                              ? new Date(experience.end_date).toLocaleDateString(
-                                  tCommon('locale'),
-                                  {
-                                    year: 'numeric',
-                                    month: 'short',
-                                  },
-                                )
-                              : tProfile('artist.present')}
-                          </p>
-                        )}
-                        {experience.description ? (
-                          <p className="text-sm text-muted-foreground">{experience.description}</p>
-                        ) : null}
-                        {experience.genres && experience.genres.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {experience.genres.map((g) => (
-                              <Badge
-                                key={g.id || g.name}
-                                variant="secondary"
-                                className="text-[10px] px-1 py-0 h-5"
-                              >
-                                {g.name}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                        {experience.portfolio_url ? (
-                          <a
-                            href={experience.portfolio_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-sm text-primary underline"
-                          >
-                            {experience.portfolio_url}
-                          </a>
-                        ) : null}
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          size="icon"
-                          variant="outline"
-                          onClick={() => handleEditExperience(experience)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="destructive"
-                          onClick={() => handleDeleteExperience(experience.id)}
-                          disabled={deletingExpId === experience.id}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+          <ArtistExperienceTab
+            availableGenres={availableGenres}
+            deletingId={deletingExpId}
+            experiences={experiences}
+            form={expForm}
+            locale={tCommon('locale')}
+            onCancelEdit={handleCancelEditExperience}
+            onDelete={handleDeleteExperience}
+            onEdit={handleEditExperience}
+            onFormChange={(changes) => setExpForm((current) => ({ ...current, ...changes }))}
+            onSave={handleSaveExperience}
+            saving={savingExp}
+          />
 
           <ArtistProfileContactTab
             contact={formContact}

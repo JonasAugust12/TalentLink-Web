@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  formatProfileDateForApi,
+  formatProfileDateForInput,
   formatProfileLocation,
   getProfileEditorErrorMessage,
   getProfileImageValidationError,
@@ -51,5 +53,14 @@ describe('profile editor helpers', () => {
       getVersionedProfileMediaUrl('https://media.example.com/cover.jpg?size=large', 'updated'),
     ).toBe('https://media.example.com/cover.jpg?size=large&v=updated')
     expect(getVersionedProfileMediaUrl(null, 123)).toBe('')
+  })
+
+  it('converts profile dates between form and API formats', () => {
+    expect(formatProfileDateForApi('2026-06-14')).toMatch(/^2026-06-14T00:00:00[+-]\d{2}:\d{2}$/)
+    expect(formatProfileDateForApi('')).toBeUndefined()
+    expect(formatProfileDateForApi('invalid')).toBeUndefined()
+    expect(formatProfileDateForApi('2026-99-99')).toBeUndefined()
+    expect(formatProfileDateForInput('2026-06-14T12:30:00.000Z')).toBe('2026-06-14')
+    expect(formatProfileDateForInput('invalid')).toBe('')
   })
 })

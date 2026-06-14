@@ -41,6 +41,43 @@ export function formatProfileLocation(city?: string | null, country?: string | n
   return [city?.trim(), country?.trim()].filter(Boolean).join(', ')
 }
 
+export function formatProfileDateForApi(dateString: string) {
+  if (!dateString) return undefined
+
+  const [year, month, day] = dateString.split('-').map(Number)
+  if (!year || !month || !day) return undefined
+
+  const date = new Date(year, month - 1, day, 0, 0, 0)
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return undefined
+  }
+
+  const offsetMinutes = date.getTimezoneOffset()
+  const offsetHours = Math.abs(Math.floor(offsetMinutes / 60))
+  const remainingMinutes = Math.abs(offsetMinutes % 60)
+  const offsetSign = offsetMinutes > 0 ? '-' : '+'
+  const offset = `${offsetSign}${offsetHours.toString().padStart(2, '0')}:${remainingMinutes
+    .toString()
+    .padStart(2, '0')}`
+
+  const formattedMonth = (date.getMonth() + 1).toString().padStart(2, '0')
+  const formattedDay = date.getDate().toString().padStart(2, '0')
+  return `${date.getFullYear()}-${formattedMonth}-${formattedDay}T00:00:00${offset}`
+}
+
+export function formatProfileDateForInput(dateString?: string | null) {
+  if (!dateString) return ''
+
+  const date = new Date(dateString)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toISOString().split('T')[0]
+}
+
 export function getProfileImageValidationError(
   file: File,
   maxSizeMB: number,
