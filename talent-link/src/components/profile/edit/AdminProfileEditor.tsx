@@ -32,6 +32,7 @@ import {
 } from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
+import { useArtistProfileForms } from './useArtistProfileForms'
 import { ArtistProfileContactTab } from './ArtistProfileContactTab'
 import { ArtistExperienceTab, type ArtistExperienceForm } from './ArtistExperienceTab'
 import { ArtistProfileOverviewTab } from './ArtistProfileOverviewTab'
@@ -110,47 +111,23 @@ export default function AdminProfileEditor({
   const [savingSocial, setSavingSocial] = useState(false)
   const [savingExp, setSavingExp] = useState(false)
   const [availableGenres, setAvailableGenres] = useState<Option[]>([])
-
-  // Initial values for change detection
-  const [initialFormBasic, setInitialFormBasic] = useState({
-    display_name: '',
-    brief_bio: '',
-    detail_bio: '',
-    city: '',
-    country: '',
-    genres: [] as string[],
-  })
-
-  const [initialFormContact, setInitialFormContact] = useState({
-    email: '',
-    phone_number: '',
-  })
-
-  const [initialFormSocial, setInitialFormSocial] = useState({
-    youtube_url: '',
-    instagram_url: '',
-    facebook_url: '',
-  })
-
-  const [formBasic, setFormBasic] = useState({
-    display_name: '',
-    brief_bio: '',
-    detail_bio: '',
-    city: '',
-    country: '',
-    genres: [] as string[],
-  })
-
-  const [formContact, setFormContact] = useState({
-    email: '',
-    phone_number: '',
-  })
-
-  const [formSocial, setFormSocial] = useState({
-    youtube_url: '',
-    instagram_url: '',
-    facebook_url: '',
-  })
+  const {
+    commitBasic,
+    commitContact,
+    commitSocial,
+    formBasic,
+    formContact,
+    formSocial,
+    hasBasicChanges,
+    hasContactChanges,
+    hasGenreChanges,
+    hasSocialChanges,
+    hydrateForms,
+    onBasicChange,
+    onContactChange,
+    onSocialChange,
+    setGenres,
+  } = useArtistProfileForms()
 
   const [expForm, setExpForm] = useState<ArtistExperienceForm>({
     title: '',
@@ -189,12 +166,7 @@ export default function AdminProfileEditor({
             instagram_url: targetUser.instagram_url ?? '',
             facebook_url: targetUser.facebook_url ?? '',
           }
-          setInitialFormBasic(basicData)
-          setInitialFormContact(contactData)
-          setInitialFormSocial(socialData)
-          setFormBasic(basicData)
-          setFormContact(contactData)
-          setFormSocial(socialData)
+          hydrateForms({ basic: basicData, contact: contactData, social: socialData })
 
           setAvatarUrl(targetUser.avatar_url || null)
           setCoverUrl(targetUser.cover_url || null)
@@ -225,42 +197,7 @@ export default function AdminProfileEditor({
       }
     }
     loadInitial()
-  }, [setGallery, t, targetUser])
-
-  const onBasicChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setFormBasic((prev) => ({ ...prev, [e.target.name]: e.target.value }))
-  const onContactChange = (e: React.ChangeEvent<HTMLInputElement>) =>
-    setFormContact((prev) => ({ ...prev, [e.target.name]: e.target.value }))
-  const onSocialChange = (e: React.ChangeEvent<HTMLInputElement>) =>
-    setFormSocial((prev) => ({ ...prev, [e.target.name]: e.target.value }))
-
-  // Helper functions to check for changes
-  const hasBasicChanges = useMemo(() => {
-    return (
-      formBasic.display_name.trim() !== (initialFormBasic.display_name ?? '').trim() ||
-      formBasic.brief_bio.trim() !== (initialFormBasic.brief_bio ?? '').trim() ||
-      formBasic.detail_bio.trim() !== (initialFormBasic.detail_bio ?? '').trim() ||
-      formBasic.city.trim() !== (initialFormBasic.city ?? '').trim() ||
-      formBasic.country.trim() !== (initialFormBasic.country ?? '').trim() ||
-      JSON.stringify([...formBasic.genres].sort()) !==
-        JSON.stringify([...initialFormBasic.genres].sort())
-    )
-  }, [formBasic, initialFormBasic])
-
-  const hasContactChanges = useMemo(() => {
-    return (
-      formContact.email.trim() !== (initialFormContact.email ?? '').trim() ||
-      formContact.phone_number.trim() !== (initialFormContact.phone_number ?? '').trim()
-    )
-  }, [formContact, initialFormContact])
-
-  const hasSocialChanges = useMemo(() => {
-    return (
-      formSocial.youtube_url.trim() !== (initialFormSocial.youtube_url ?? '').trim() ||
-      formSocial.instagram_url.trim() !== (initialFormSocial.instagram_url ?? '').trim() ||
-      formSocial.facebook_url.trim() !== (initialFormSocial.facebook_url ?? '').trim()
-    )
-  }, [formSocial, initialFormSocial])
+  }, [hydrateForms, setGallery, t, targetUser])
 
   const handleSaveBasic = async (event?: React.FormEvent) => {
     event?.preventDefault()
@@ -278,23 +215,13 @@ export default function AdminProfileEditor({
         country: formBasic.country.trim() || undefined,
       }
       const updated = await adminService.updateUserProfile(targetUser.id, payload)
+      let savedGenres = formBasic.genres
 
-      // Save genres if changed
-      if (
-        JSON.stringify([...formBasic.genres].sort()) !==
-        JSON.stringify([...initialFormBasic.genres].sort())
-      ) {
+      if (hasGenreChanges) {
         if (me?.id) {
           await adminService.updateUserGenres(targetUser.id, formBasic.genres)
-          // Refresh user data to get updated genres
+          savedGenres = formBasic.genres
           onUpdate()
-          const refreshed = targetUser
-          setMe(refreshed)
-          const normalizedGenres = (refreshed.genres ?? [])
-            .map((genre) => genre.name)
-            .filter(Boolean)
-          setFormBasic((prev) => ({ ...prev, genres: normalizedGenres }))
-          setInitialFormBasic((prev) => ({ ...prev, genres: normalizedGenres }))
         }
       }
 
@@ -304,14 +231,13 @@ export default function AdminProfileEditor({
       // Sync with global auth store
       onUpdate()
 
-      // Update initial values after save
-      setInitialFormBasic({
+      commitBasic({
         display_name: updated.display_name ?? '',
         brief_bio: updated.brief_bio ?? '',
         detail_bio: updated.detail_bio ?? '',
         city: updated.city ?? '',
         country: updated.country ?? '',
-        genres: formBasic.genres, // Use current genres after update
+        genres: savedGenres,
       })
     } catch (error: unknown) {
       const message = getErrorMessage(error, 'Update failed')
@@ -377,8 +303,7 @@ export default function AdminProfileEditor({
         email: updated.email ?? formContact.email,
         phone_number: updated.phone_number ?? formContact.phone_number,
       }
-      setFormContact(newContact)
-      setInitialFormContact(newContact)
+      commitContact(newContact)
       window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'contact' } }))
     } catch (error: unknown) {
       const message = getErrorMessage(error, 'Failed to update contact')
@@ -404,8 +329,7 @@ export default function AdminProfileEditor({
         instagram_url: updated.instagram_url ?? formSocial.instagram_url,
         facebook_url: updated.facebook_url ?? formSocial.facebook_url,
       }
-      setFormSocial(newSocial)
-      setInitialFormSocial(newSocial)
+      commitSocial(newSocial)
       window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'social' } }))
     } catch (error: unknown) {
       const message = getErrorMessage(error, 'Failed to update social media')
@@ -498,7 +422,7 @@ export default function AdminProfileEditor({
             onAvatarFileChange={handleAvatarFileChange}
             onBasicChange={onBasicChange}
             onCoverFileChange={handleCoverFileChange}
-            onGenresChange={(genres) => setFormBasic((current) => ({ ...current, genres }))}
+            onGenresChange={setGenres}
             onSaveBasic={handleSaveBasic}
             onSaveImages={handleSaveImages}
             savingBasic={savingBasic}
