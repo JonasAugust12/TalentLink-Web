@@ -1166,6 +1166,9 @@
       "genres": "Genres",
       "autoNotify": "Auto-notify matches",
       "autoNotifyDescription": "Automatically notify suitable candidates.",
+      "closedStatus": "Closed",
+      "removeRequirement": "Remove requirement",
+      "removeBenefit": "Remove benefit",
       "submitButton": "Post Job",
       "submitting": "Posting...",
       "placeholders": {
@@ -1184,7 +1187,33 @@
       "fillRequired": "Please fill in all required fields.",
       "success": "Job posted successfully!",
       "createError": "Unable to create job posting. Please try again later.",
-      "selectGenre": "Select at least one genre."
+      "selectGenre": "Select at least one genre.",
+      "validation": {
+        "required": "Complete all required fields before continuing.",
+        "description": "Description must be at least 20 characters.",
+        "genres": "Select at least one genre.",
+        "salaryRange": "Maximum budget must be greater than or equal to the minimum budget."
+      }
+    },
+    "edit": {
+      "title": "Edit Job Post",
+      "subtitle": "Update the opportunity details applicants use to evaluate the role.",
+      "viewJob": "View Job",
+      "formDescription": "Update the fields below. Changes to a live post are visible immediately.",
+      "submitButton": "Save Changes",
+      "submitting": "Saving...",
+      "success": "Job updated successfully!",
+      "updateError": "Unable to update the job posting. Please try again later.",
+      "loadError": "Unable to load job details.",
+      "invalidId": "Invalid job ID.",
+      "notFoundTitle": "Job Not Found",
+      "notFoundDescription": "The job you are looking for does not exist.",
+      "browseJobs": "Browse Jobs",
+      "closedTitle": "Job is Closed",
+      "closedDescription": "This job can still be viewed, but its details can no longer be edited.",
+      "closedError": "A closed job cannot be edited.",
+      "applicationsTitle": "Active Applications",
+      "applicationsDescription": "This job has {count} application(s). Review changes carefully because they may affect existing applicants."
     }
   },
   "JobDetail": {

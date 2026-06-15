@@ -1166,6 +1166,9 @@
       "genres": "Thể loại",
       "autoNotify": "Tự động thông báo",
       "autoNotifyDescription": "Tự động thông báo cho ứng viên phù hợp.",
+      "closedStatus": "Đã đóng",
+      "removeRequirement": "Xóa yêu cầu",
+      "removeBenefit": "Xóa quyền lợi",
       "submitButton": "Đăng tin",
       "submitting": "Đang đăng...",
       "placeholders": {
@@ -1184,7 +1187,33 @@
       "fillRequired": "Vui lòng điền đầy đủ các trường bắt buộc.",
       "success": "Đăng tin thành công!",
       "createError": "Không thể tạo bài đăng. Vui lòng thử lại sau.",
-      "selectGenre": "Chọn ít nhất một thể loại."
+      "selectGenre": "Chọn ít nhất một thể loại.",
+      "validation": {
+        "required": "Vui lòng hoàn thành tất cả các trường bắt buộc.",
+        "description": "Mô tả phải có ít nhất 20 ký tự.",
+        "genres": "Chọn ít nhất một thể loại.",
+        "salaryRange": "Ngân sách tối đa phải lớn hơn hoặc bằng ngân sách tối thiểu."
+      }
+    },
+    "edit": {
+      "title": "Chỉnh sửa tin tuyển dụng",
+      "subtitle": "Cập nhật thông tin cơ hội để ứng viên đánh giá vai trò.",
+      "viewJob": "Xem công việc",
+      "formDescription": "Cập nhật các trường bên dưới. Thay đổi của tin đang hiển thị sẽ có hiệu lực ngay.",
+      "submitButton": "Lưu thay đổi",
+      "submitting": "Đang lưu...",
+      "success": "Cập nhật công việc thành công!",
+      "updateError": "Không thể cập nhật tin tuyển dụng. Vui lòng thử lại sau.",
+      "loadError": "Không thể tải thông tin công việc.",
+      "invalidId": "ID công việc không hợp lệ.",
+      "notFoundTitle": "Không tìm thấy công việc",
+      "notFoundDescription": "Công việc bạn đang tìm không tồn tại.",
+      "browseJobs": "Xem công việc",
+      "closedTitle": "Công việc đã đóng",
+      "closedDescription": "Công việc vẫn có thể được xem nhưng không thể chỉnh sửa thông tin.",
+      "closedError": "Không thể chỉnh sửa công việc đã đóng.",
+      "applicationsTitle": "Đơn ứng tuyển đang hoạt động",
+      "applicationsDescription": "Công việc này có {count} đơn ứng tuyển. Hãy kiểm tra kỹ vì thay đổi có thể ảnh hưởng đến ứng viên hiện tại."
     }
   },
   "JobDetail": {
