@@ -818,22 +818,90 @@
   },
   "MyPosts": {
     "title": "Việc làm đã đăng",
+    "subtitle": "Đăng cơ hội, theo dõi hoạt động ứng tuyển và đóng tin khi tuyển dụng hoàn tất.",
+    "refresh": "Làm mới",
+    "refreshing": "Đang làm mới...",
+    "listingCount": "{count} tin tuyển dụng",
+    "applicationCount": "{count} lượt ứng tuyển",
     "tabs": {
       "all": "Tất cả",
       "published": "Đã đăng",
-      "drafts": "Bản nháp",
+      "draft": "Bản nháp",
       "closed": "Đã đóng"
     },
+    "status": {
+      "draft": "Bản nháp",
+      "published": "Đã đăng",
+      "closed": "Đã đóng",
+      "completed": "Đã hoàn thành",
+      "cancelled": "Đã hủy"
+    },
     "createJob": "Tạo việc làm",
-    "noPosts": {
-      "title": "Không có việc làm {status}",
-      "description": "Bạn không có việc làm nào trong danh mục này.",
-      "createFirst": "Tạo bài đăng đầu tiên"
+    "empty": {
+      "all": {
+        "title": "Chưa có tin tuyển dụng",
+        "description": "Tạo cơ hội đầu tiên để tiếp cận nghệ sĩ và ứng viên."
+      },
+      "published": {
+        "title": "Chưa có việc làm đã đăng",
+        "description": "Đăng bản nháp khi tin đã sẵn sàng nhận ứng tuyển."
+      },
+      "draft": {
+        "title": "Chưa có bản nháp",
+        "description": "Các bản nháp mới sẽ xuất hiện tại đây."
+      },
+      "closed": {
+        "title": "Chưa có việc làm đã đóng",
+        "description": "Các tin đã đóng sau khi tuyển dụng sẽ được lưu tại đây."
+      }
+    },
+    "facts": {
+      "posted": "Ngày đăng",
+      "compensation": "Mức chi trả",
+      "applications": "Ứng tuyển",
+      "deadline": "Hạn ứng tuyển",
+      "negotiable": "Thương lượng"
     },
     "actions": {
       "viewDetails": "Xem chi tiết",
       "editJob": "Chỉnh sửa",
-      "closeJob": "Đóng bài đăng"
+      "viewApplicants": "Xem ứng viên",
+      "share": "Chia sẻ liên kết",
+      "publish": "Đăng tin",
+      "close": "Đóng tin",
+      "delete": "Xóa"
+    },
+    "share": {
+      "success": "Đã sao chép liên kết công việc.",
+      "error": "Không thể sao chép liên kết công việc."
+    },
+    "errors": {
+      "load": "Hiện không thể tải các tin tuyển dụng của bạn.",
+      "loadToast": "Không thể tải các tin tuyển dụng của bạn."
+    },
+    "lifecycle": {
+      "processing": "Đang xử lý...",
+      "publish": {
+        "title": "Đăng công việc này?",
+        "description": "“{title}” sẽ hiển thị cho ứng viên và bắt đầu nhận ứng tuyển.",
+        "confirm": "Đăng tin",
+        "success": "Đã đăng công việc thành công.",
+        "error": "Không thể đăng công việc này."
+      },
+      "close": {
+        "title": "Đóng công việc này?",
+        "description": "“{title}” sẽ ngừng nhận ứng tuyển mới. Các ứng tuyển hiện tại vẫn có thể được xem xét.",
+        "confirm": "Đóng tin",
+        "success": "Đã đóng công việc thành công.",
+        "error": "Không thể đóng công việc này."
+      },
+      "delete": {
+        "title": "Xóa công việc này?",
+        "description": "“{title}” sẽ bị xóa khỏi danh sách công việc của bạn. Không thể hoàn tác hành động này từ giao diện.",
+        "confirm": "Xóa",
+        "success": "Đã xóa công việc thành công.",
+        "error": "Không thể xóa công việc này."
+      }
     }
   },
   "Admin": {

@@ -818,22 +818,90 @@
   },
   "MyPosts": {
     "title": "My Job Posts",
+    "subtitle": "Publish opportunities, review applicant activity, and close listings when hiring is complete.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "listingCount": "{count, plural, one {# listing} other {# listings}}",
+    "applicationCount": "{count, plural, one {# application} other {# applications}}",
     "tabs": {
       "all": "All",
       "published": "Published",
-      "drafts": "Drafts",
+      "draft": "Drafts",
       "closed": "Closed"
     },
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "closed": "Closed",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
     "createJob": "Create job",
-    "noPosts": {
-      "title": "No {status} jobs",
-      "description": "You don't have any jobs in this category.",
-      "createFirst": "Create your first job post"
+    "empty": {
+      "all": {
+        "title": "No job posts yet",
+        "description": "Create your first opportunity to start reaching artists and applicants."
+      },
+      "published": {
+        "title": "No published jobs",
+        "description": "Publish a draft when it is ready to receive applications."
+      },
+      "draft": {
+        "title": "No drafts",
+        "description": "New drafts you save will appear here."
+      },
+      "closed": {
+        "title": "No closed jobs",
+        "description": "Listings you close after hiring will remain here for your records."
+      }
+    },
+    "facts": {
+      "posted": "Posted",
+      "compensation": "Compensation",
+      "applications": "Applications",
+      "deadline": "Deadline",
+      "negotiable": "Negotiable"
     },
     "actions": {
       "viewDetails": "View Details",
       "editJob": "Edit Job",
-      "closeJob": "Close Job"
+      "viewApplicants": "View Applicants",
+      "share": "Share Link",
+      "publish": "Publish",
+      "close": "Close Job",
+      "delete": "Delete"
+    },
+    "share": {
+      "success": "Job link copied.",
+      "error": "Unable to copy the job link."
+    },
+    "errors": {
+      "load": "Unable to load your job posts right now.",
+      "loadToast": "Unable to load your job posts."
+    },
+    "lifecycle": {
+      "processing": "Processing...",
+      "publish": {
+        "title": "Publish this job?",
+        "description": "“{title}” will become visible to candidates and can start receiving applications.",
+        "confirm": "Publish",
+        "success": "Job published successfully.",
+        "error": "Unable to publish this job."
+      },
+      "close": {
+        "title": "Close this job?",
+        "description": "“{title}” will stop accepting new applications. Existing applications remain available for review.",
+        "confirm": "Close Job",
+        "success": "Job closed successfully.",
+        "error": "Unable to close this job."
+      },
+      "delete": {
+        "title": "Delete this job?",
+        "description": "“{title}” will be removed from your job listings. This action cannot be undone from the frontend.",
+        "confirm": "Delete",
+        "success": "Job deleted successfully.",
+        "error": "Unable to delete this job."
+      }
     }
   },
   "Admin": {
