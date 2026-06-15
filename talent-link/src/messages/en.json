@@ -678,6 +678,10 @@
   "MyApplications": {
     "title": "My Applications",
     "subtitle": "Track the status of your applications and see which jobs you've applied to.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "appliedOn": "Applied {date}",
+    "reviewedOn": "Reviewed {date}",
     "tabs": {
       "all": "All",
       "pending_review": "Pending",
@@ -704,7 +708,8 @@
     },
     "error": {
       "loadFailed": "Unable to load your applications right now.",
-      "toast": "Unable to load your applications."
+      "toast": "Unable to load your applications.",
+      "detailFailed": "Unable to load application details."
     },
     "noApplications": {
       "title": "No applications yet",
@@ -728,6 +733,87 @@
     "actions": {
       "viewJob": "View Job",
       "viewApplication": "View Application"
+    }
+  },
+  "ApplicationStatus": {
+    "pending_review": "Pending Review",
+    "under_review": "Under Review",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "skipped": "Skipped",
+    "withdrawn": "Withdrawn"
+  },
+  "ApplicationDetail": {
+    "title": "Application details",
+    "yourTitle": "Your application",
+    "description": "Submission information and review status.",
+    "loading": "Loading application details...",
+    "you": "You",
+    "appliedOn": "Applied {date}",
+    "reviewNotes": "Review notes",
+    "coverLetter": "Cover letter",
+    "portfolio": "Portfolio",
+    "demoFile": "Demo file",
+    "viewDemo": "View demo",
+    "noDetails": "No application details are available."
+  },
+  "JobApplications": {
+    "title": "Applications",
+    "subtitle": "Review applicants and manage decisions for this job posting.",
+    "viewJob": "View Job",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "count": "{count} applications",
+    "appliedOn": "Applied {date}",
+    "tabs": {
+      "all": "All",
+      "pending_review": "Pending",
+      "accepted": "Accepted",
+      "rejected": "Rejected"
+    },
+    "actions": {
+      "accept": "Accept",
+      "reject": "Reject",
+      "view": "View"
+    },
+    "empty": {
+      "title": "No applications yet",
+      "description": "This job has not received any applications yet.",
+      "filtered": "No {status} applications were found."
+    },
+    "errors": {
+      "job": "Unable to load the job details.",
+      "list": "Unable to load applications right now.",
+      "listToast": "Unable to load applications.",
+      "detail": "Unable to load application details.",
+      "review": "Unable to update the application status."
+    },
+    "review": {
+      "notes": "Notes (optional)",
+      "processing": "Processing...",
+      "accept": {
+        "title": "Accept application?",
+        "description": "The applicant will be moved to the accepted list.",
+        "placeholder": "Add any notes about this application...",
+        "confirm": "Accept"
+      },
+      "reject": {
+        "title": "Reject application?",
+        "description": "The applicant will be notified that they were not selected.",
+        "placeholder": "Provide a helpful reason for the decision...",
+        "confirm": "Reject"
+      },
+      "skip": {
+        "title": "Skip application?",
+        "description": "The application can be reviewed again later.",
+        "placeholder": "Add a note...",
+        "confirm": "Skip"
+      },
+      "success": {
+        "accept": "Application accepted.",
+        "reject": "Application rejected.",
+        "skip": "Application skipped."
+      }
     }
   },
   "MyPosts": {

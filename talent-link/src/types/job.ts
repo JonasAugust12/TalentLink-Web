@@ -193,6 +193,19 @@ export interface SubmissionResponse {
   can_be_reviewed: boolean
   created_at: string
   updated_at: string
+  applicant_account?: SubmissionApplicantAccount
+  creator_profile?: UserProfileDTO
+  creator_username?: string
+  creator_avatar?: string
+  username?: string
+  avatar_url?: string
+}
+
+export interface SubmissionApplicantAccount {
+  username?: string
+  display_name?: string
+  full_name?: string
+  avatar_url?: string
 }
 
 export interface MediaResponse {

@@ -678,6 +678,10 @@
   "MyApplications": {
     "title": "Ứng tuyển của tôi",
     "subtitle": "Theo dõi trạng thái các lượt ứng tuyển và xem bạn đã ứng tuyển vào những công việc nào.",
+    "refresh": "Làm mới",
+    "refreshing": "Đang làm mới...",
+    "appliedOn": "Ứng tuyển {date}",
+    "reviewedOn": "Đánh giá {date}",
     "tabs": {
       "all": "Tất cả",
       "pending_review": "Chờ duyệt",
@@ -704,7 +708,8 @@
     },
     "error": {
       "loadFailed": "Hiện không thể tải danh sách ứng tuyển của bạn.",
-      "toast": "Không thể tải danh sách ứng tuyển."
+      "toast": "Không thể tải danh sách ứng tuyển.",
+      "detailFailed": "Không thể tải chi tiết ứng tuyển."
     },
     "noApplications": {
       "title": "Chưa có ứng tuyển nào",
@@ -728,6 +733,87 @@
     "actions": {
       "viewJob": "Xem công việc",
       "viewApplication": "Xem ứng tuyển"
+    }
+  },
+  "ApplicationStatus": {
+    "pending_review": "Chờ duyệt",
+    "under_review": "Đang xem xét",
+    "accepted": "Đã chấp nhận",
+    "rejected": "Đã từ chối",
+    "skipped": "Đã bỏ qua",
+    "withdrawn": "Đã rút"
+  },
+  "ApplicationDetail": {
+    "title": "Chi tiết ứng tuyển",
+    "yourTitle": "Ứng tuyển của bạn",
+    "description": "Thông tin ứng tuyển và trạng thái đánh giá.",
+    "loading": "Đang tải chi tiết ứng tuyển...",
+    "you": "Bạn",
+    "appliedOn": "Ứng tuyển {date}",
+    "reviewNotes": "Ghi chú đánh giá",
+    "coverLetter": "Thư ứng tuyển",
+    "portfolio": "Portfolio",
+    "demoFile": "Tệp demo",
+    "viewDemo": "Xem demo",
+    "noDetails": "Không có chi tiết ứng tuyển."
+  },
+  "JobApplications": {
+    "title": "Danh sách ứng tuyển",
+    "subtitle": "Xem xét ứng viên và quản lý quyết định cho tin tuyển dụng này.",
+    "viewJob": "Xem công việc",
+    "refresh": "Làm mới",
+    "refreshing": "Đang làm mới...",
+    "count": "{count} lượt ứng tuyển",
+    "appliedOn": "Ứng tuyển {date}",
+    "tabs": {
+      "all": "Tất cả",
+      "pending_review": "Chờ duyệt",
+      "accepted": "Đã chấp nhận",
+      "rejected": "Đã từ chối"
+    },
+    "actions": {
+      "accept": "Chấp nhận",
+      "reject": "Từ chối",
+      "view": "Xem"
+    },
+    "empty": {
+      "title": "Chưa có ứng tuyển",
+      "description": "Công việc này chưa nhận được ứng tuyển nào.",
+      "filtered": "Không tìm thấy ứng tuyển với trạng thái {status}."
+    },
+    "errors": {
+      "job": "Không thể tải thông tin công việc.",
+      "list": "Hiện không thể tải danh sách ứng tuyển.",
+      "listToast": "Không thể tải danh sách ứng tuyển.",
+      "detail": "Không thể tải chi tiết ứng tuyển.",
+      "review": "Không thể cập nhật trạng thái ứng tuyển."
+    },
+    "review": {
+      "notes": "Ghi chú (không bắt buộc)",
+      "processing": "Đang xử lý...",
+      "accept": {
+        "title": "Chấp nhận ứng tuyển?",
+        "description": "Ứng viên sẽ được chuyển vào danh sách đã chấp nhận.",
+        "placeholder": "Thêm ghi chú về ứng tuyển này...",
+        "confirm": "Chấp nhận"
+      },
+      "reject": {
+        "title": "Từ chối ứng tuyển?",
+        "description": "Ứng viên sẽ được thông báo rằng họ không được lựa chọn.",
+        "placeholder": "Cung cấp lý do hữu ích cho quyết định...",
+        "confirm": "Từ chối"
+      },
+      "skip": {
+        "title": "Bỏ qua ứng tuyển?",
+        "description": "Ứng tuyển có thể được xem xét lại sau.",
+        "placeholder": "Thêm ghi chú...",
+        "confirm": "Bỏ qua"
+      },
+      "success": {
+        "accept": "Đã chấp nhận ứng tuyển.",
+        "reject": "Đã từ chối ứng tuyển.",
+        "skip": "Đã bỏ qua ứng tuyển."
+      }
     }
   },
   "MyPosts": {
