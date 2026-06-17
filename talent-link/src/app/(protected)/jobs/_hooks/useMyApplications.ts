@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import {
   filterApplications,
+  getAcceptedPosterMessageHref,
   getMyApplicationStats,
   type ApplicationStatusFilter,
 } from '@/lib/jobApplications'
@@ -40,6 +41,7 @@ export function useMyApplications() {
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detail, setDetail] = useState<SubmissionDetailResponse | null>(null)
+  const [detailSource, setDetailSource] = useState<MySubmissionItem | null>(null)
   const [withdrawTarget, setWithdrawTarget] = useState<MySubmissionItem | null>(null)
   const [withdrawing, setWithdrawing] = useState(false)
 
@@ -66,6 +68,7 @@ export function useMyApplications() {
 
   const openDetail = useCallback(
     async (submissionId: string) => {
+      setDetailSource(submissions.find((submission) => submission.id === submissionId) ?? null)
       setDetailOpen(true)
       setDetailLoading(true)
       setDetail(null)
@@ -78,13 +81,14 @@ export function useMyApplications() {
         setDetailLoading(false)
       }
     },
-    [t],
+    [submissions, t],
   )
 
   const setDetailDialogOpen = useCallback((open: boolean) => {
     setDetailOpen(open)
     if (!open) {
       setDetail(null)
+      setDetailSource(null)
       setDetailLoading(false)
     }
   }, [])
@@ -155,6 +159,7 @@ export function useMyApplications() {
 
   return {
     detail,
+    detailMessageHref: detailSource ? getAcceptedPosterMessageHref(detailSource) : null,
     detailLoading,
     detailOpen,
     error,

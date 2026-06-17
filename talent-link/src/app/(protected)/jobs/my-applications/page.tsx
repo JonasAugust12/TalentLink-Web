@@ -46,6 +46,7 @@ export default function MyApplicationsPage() {
       <ApplicationDetailDialog
         applicantView
         loading={applications.detailLoading}
+        messageHref={applications.detailMessageHref}
         open={applications.detailOpen}
         submission={applications.detail}
         onOpenChange={applications.setDetailDialogOpen}

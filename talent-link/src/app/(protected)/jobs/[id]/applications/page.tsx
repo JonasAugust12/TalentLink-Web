@@ -32,6 +32,8 @@ export default function JobApplicationsPage() {
         error={applications.error}
         filter={applications.statusFilter}
         loading={applications.loading}
+        jobTitle={applications.job?.title}
+        processing={applications.processing}
         submissions={applications.submissions}
         onFilterChange={applications.setStatusFilter}
         onOpenDetail={applications.openDetail}
@@ -42,6 +44,7 @@ export default function JobApplicationsPage() {
       <ApplicationDetailDialog
         loading={applications.detailLoading}
         open={applications.detailOpen}
+        messageHref={applications.detailMessageHref}
         submission={applications.detail}
         onOpenChange={applications.setDetailDialogOpen}
       />

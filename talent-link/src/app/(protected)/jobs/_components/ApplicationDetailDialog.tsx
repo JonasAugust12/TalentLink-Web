@@ -1,14 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, MessageCircle } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { ApplicationStatusBadge } from './ApplicationStatusBadge'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -18,6 +20,7 @@ import type { SubmissionDetailResponse } from '@/types/job'
 interface ApplicationDetailDialogProps {
   applicantView?: boolean
   loading: boolean
+  messageHref?: string | null
   onOpenChange: (open: boolean) => void
   open: boolean
   submission: SubmissionDetailResponse | null
@@ -26,6 +29,7 @@ interface ApplicationDetailDialogProps {
 export function ApplicationDetailDialog({
   applicantView = false,
   loading,
+  messageHref,
   onOpenChange,
   open,
   submission,
@@ -96,6 +100,16 @@ export function ApplicationDetailDialog({
               <DetailSection label={t('demoFile')}>
                 <ExternalResource href={submission.demo_file} label={t('viewDemo')} />
               </DetailSection>
+            )}
+            {messageHref && (
+              <DialogFooter>
+                <Button asChild>
+                  <Link href={messageHref}>
+                    <MessageCircle className="mr-2 h-4 w-4" />
+                    {applicantView ? t('messagePoster') : t('messageApplicant')}
+                  </Link>
+                </Button>
+              </DialogFooter>
             )}
           </div>
         ) : (

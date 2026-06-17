@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Check, Eye, Users, X } from 'lucide-react'
+import { Check, Eye, MessageCircle, Users, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { ApplicationStatusBadge } from '../../../_components/ApplicationStatusBadge'
@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   formatApplicationDate,
+  getAcceptedApplicantMessageHref,
   getApplicantIdentity,
   getApplicationInitials,
   type ApplicationStatusFilter,
@@ -29,6 +30,8 @@ interface JobApplicationsListProps {
   onOpenDetail: (id: string) => void
   onRetry: () => void
   onReview: (submission: SubmissionResponse, action: 'accept' | 'reject') => void
+  processing?: boolean
+  jobTitle?: string
   submissions: SubmissionResponse[]
 }
 
@@ -40,6 +43,8 @@ export function JobApplicationsList({
   onOpenDetail,
   onRetry,
   onReview,
+  processing = false,
+  jobTitle,
   submissions,
 }: JobApplicationsListProps) {
   const locale = useLocale()
@@ -92,6 +97,7 @@ export function JobApplicationsList({
               <div className="divide-y">
                 {submissions.map((submission) => {
                   const identity = getApplicantIdentity(submission)
+                  const messageHref = getAcceptedApplicantMessageHref(submission, jobTitle)
                   return (
                     <article key={submission.id} className="space-y-4 p-4 md:p-6">
                       <div className="flex flex-col gap-4 md:flex-row md:justify-between">
@@ -142,19 +148,32 @@ export function JobApplicationsList({
                         <div className="flex shrink-0 flex-wrap gap-2">
                           {submission.can_be_reviewed && (
                             <>
-                              <Button size="sm" onClick={() => onReview(submission, 'accept')}>
+                              <Button
+                                size="sm"
+                                disabled={processing}
+                                onClick={() => onReview(submission, 'accept')}
+                              >
                                 <Check className="mr-1 h-4 w-4" />
                                 {t('actions.accept')}
                               </Button>
                               <Button
                                 size="sm"
                                 variant="destructive"
+                                disabled={processing}
                                 onClick={() => onReview(submission, 'reject')}
                               >
                                 <X className="mr-1 h-4 w-4" />
                                 {t('actions.reject')}
                               </Button>
                             </>
+                          )}
+                          {messageHref && (
+                            <Button size="sm" asChild>
+                              <Link href={messageHref}>
+                                <MessageCircle className="mr-1 h-4 w-4" />
+                                {t('actions.messageApplicant')}
+                              </Link>
+                            </Button>
                           )}
                           <Button
                             size="sm"

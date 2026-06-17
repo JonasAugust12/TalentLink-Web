@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
-import type { ApplicationStatusFilter } from '@/lib/jobApplications'
+import {
+  getAcceptedApplicantMessageHref,
+  getApplicantIdentity,
+  type ApplicationStatusFilter,
+} from '@/lib/jobApplications'
 import { jobService } from '@/services/jobService'
 import { userService } from '@/services/userService'
 import type { SubmissionDetailResponse, SubmissionResponse } from '@/types/job'
@@ -27,6 +31,26 @@ export function useJobApplications(jobId: string) {
   const [reviewNotes, setReviewNotes] = useState('')
   const [selectedSubmission, setSelectedSubmission] = useState<SubmissionResponse | null>(null)
   const [processing, setProcessing] = useState(false)
+
+  const enrichSubmissionIdentity = useCallback(async (submission: SubmissionResponse) => {
+    const identity = getApplicantIdentity(submission)
+    if (identity.avatarUrl && identity.profileUsername) return submission
+
+    try {
+      const detail = await jobService.getSubmissionById(submission.id)
+      return {
+        ...submission,
+        applicant_account: detail.applicant_account ?? submission.applicant_account,
+        creator_profile: detail.creator_profile ?? submission.creator_profile,
+        creator_avatar: detail.creator_avatar ?? submission.creator_avatar,
+        creator_username: detail.creator_username ?? submission.creator_username,
+        avatar_url: detail.avatar_url ?? submission.avatar_url,
+        username: detail.username ?? submission.username,
+      }
+    } catch {
+      return submission
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -56,6 +80,11 @@ export function useJobApplications(jobId: string) {
           status: statusFilter === 'all' ? undefined : statusFilter,
         })
         setSubmissions(response.submissions)
+        void Promise.all(response.submissions.map(enrichSubmissionIdentity)).then((enriched) => {
+          setSubmissions((current) =>
+            current.map((item) => enriched.find((submission) => submission.id === item.id) ?? item),
+          )
+        })
       } catch {
         setError(t('errors.list'))
         toast.error(t('errors.listToast'))
@@ -64,7 +93,7 @@ export function useJobApplications(jobId: string) {
         setRefreshing(false)
       }
     },
-    [jobId, statusFilter, t],
+    [enrichSubmissionIdentity, jobId, statusFilter, t],
   )
 
   useEffect(() => {
@@ -146,6 +175,7 @@ export function useJobApplications(jobId: string) {
   return {
     confirmReview,
     detail,
+    detailMessageHref: detail ? getAcceptedApplicantMessageHref(detail, job?.title) : null,
     detailLoading,
     detailOpen,
     error,

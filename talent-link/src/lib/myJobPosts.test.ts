@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  canDeleteJobPost,
   filterMyJobPosts,
   formatMyJobCompensation,
   formatMyJobDate,
@@ -37,6 +38,8 @@ describe('my job post helpers', () => {
     expect(getJobLifecycleActions(job())).toEqual(['publish', 'delete'])
     expect(getJobLifecycleActions(job({ status: 'published' }))).toEqual(['close'])
     expect(getJobLifecycleActions(job({ status: 'closed' }))).toEqual(['delete'])
+    expect(getJobLifecycleActions(job({ status: 'closed', total_submissions: 2 }))).toEqual([])
+    expect(canDeleteJobPost(job({ applications_count: 1 }))).toBe(false)
   })
 
   it('formats partial compensation and invalid dates safely', () => {

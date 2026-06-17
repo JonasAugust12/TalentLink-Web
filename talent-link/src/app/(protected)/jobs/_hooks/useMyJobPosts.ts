@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import {
+  canDeleteJobPost,
   filterMyJobPosts,
   replaceJobById,
   type JobLifecycleAction,
@@ -71,6 +72,11 @@ export function useMyJobPosts() {
     setProcessing(true)
     try {
       if (selectedAction === 'delete') {
+        if (!canDeleteJobPost(selectedJob)) {
+          toast.error(t('lifecycle.delete.blocked'))
+          setActionDialogOpen(false)
+          return
+        }
         await jobService.deleteJob(selectedJob.id)
         setJobs((current) => current.filter((job) => job.id !== selectedJob.id))
       } else {

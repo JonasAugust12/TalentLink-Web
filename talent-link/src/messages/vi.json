@@ -734,6 +734,7 @@
     "actions": {
       "viewJob": "Xem công việc",
       "viewApplication": "Xem ứng tuyển",
+      "messagePoster": "Nhắn người đăng",
       "withdraw": "Rút ứng tuyển"
     },
     "withdraw": {
@@ -767,6 +768,8 @@
     "portfolio": "Portfolio",
     "demoFile": "Tệp demo",
     "viewDemo": "Xem demo",
+    "messageApplicant": "Nhắn ứng viên",
+    "messagePoster": "Nhắn người đăng",
     "noDetails": "Không có chi tiết ứng tuyển."
   },
   "JobApplications": {
@@ -786,6 +789,7 @@
     "actions": {
       "accept": "Chấp nhận",
       "reject": "Từ chối",
+      "messageApplicant": "Nhắn ứng viên",
       "view": "Xem"
     },
     "empty": {
@@ -914,7 +918,8 @@
         "description": "“{title}” sẽ bị xóa khỏi danh sách công việc của bạn. Không thể hoàn tác hành động này từ giao diện.",
         "confirm": "Xóa",
         "success": "Đã xóa công việc thành công.",
-        "error": "Không thể xóa công việc này."
+        "error": "Không thể xóa công việc này.",
+        "blocked": "Công việc này đã có ứng tuyển nên không thể xóa. Hãy đóng tin để giữ lại hồ sơ ứng tuyển."
       }
     }
   },

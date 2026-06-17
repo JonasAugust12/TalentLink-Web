@@ -11,6 +11,10 @@ export function getJobApplicationCount(job: JobPost) {
   return job.total_submissions ?? job.applications_count ?? 0
 }
 
+export function canDeleteJobPost(job: JobPost) {
+  return getJobApplicationCount(job) === 0
+}
+
 export function formatMyJobDate(value?: string, locale?: string) {
   if (!value) return '—'
   const date = new Date(value)
@@ -36,9 +40,10 @@ export function formatMyJobCompensation(job: JobPost, locale?: string) {
 }
 
 export function getJobLifecycleActions(job: JobPost): JobLifecycleAction[] {
-  if (job.status === 'draft') return ['publish', 'delete']
+  const deleteAction: JobLifecycleAction[] = canDeleteJobPost(job) ? ['delete'] : []
+  if (job.status === 'draft') return ['publish', ...deleteAction]
   if (job.status === 'published') return ['close']
-  if (job.status === 'closed') return ['delete']
+  if (job.status === 'closed') return deleteAction
   return []
 }
 

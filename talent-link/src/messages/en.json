@@ -734,6 +734,7 @@
     "actions": {
       "viewJob": "View Job",
       "viewApplication": "View Application",
+      "messagePoster": "Message poster",
       "withdraw": "Withdraw"
     },
     "withdraw": {
@@ -767,6 +768,8 @@
     "portfolio": "Portfolio",
     "demoFile": "Demo file",
     "viewDemo": "View demo",
+    "messageApplicant": "Message applicant",
+    "messagePoster": "Message poster",
     "noDetails": "No application details are available."
   },
   "JobApplications": {
@@ -786,6 +789,7 @@
     "actions": {
       "accept": "Accept",
       "reject": "Reject",
+      "messageApplicant": "Message applicant",
       "view": "View"
     },
     "empty": {
@@ -914,7 +918,8 @@
         "description": "“{title}” will be removed from your job listings. This action cannot be undone from the frontend.",
         "confirm": "Delete",
         "success": "Job deleted successfully.",
-        "error": "Unable to delete this job."
+        "error": "Unable to delete this job.",
+        "blocked": "This job has applications, so it cannot be deleted. Close it instead to preserve applicant records."
       }
     }
   },

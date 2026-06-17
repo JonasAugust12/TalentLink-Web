@@ -13,6 +13,7 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number]
 export type ApplicationStatusFilter = 'all' | ApplicationStatus
 
 interface ApplicantIdentity {
+  userId?: string
   avatarUrl?: string
   displayName: string
   profileUsername?: string
@@ -36,6 +37,7 @@ export function getApplicantIdentity(
   const profile = submission.creator_profile
 
   return {
+    userId: account?.id ?? profile?.id ?? submission.creator_id,
     avatarUrl:
       account?.avatar_url ??
       profile?.avatar_url ??
@@ -50,6 +52,43 @@ export function getApplicantIdentity(
     profileUsername:
       account?.username ?? profile?.username ?? submission.creator_username ?? submission.username,
   }
+}
+
+export function buildApplicationMessageHref({
+  jobId,
+  jobTitle,
+  recipientId,
+}: {
+  jobId?: string
+  jobTitle?: string
+  recipientId?: string
+}) {
+  if (!recipientId) return null
+  const params = new URLSearchParams({ userId: recipientId })
+  if (jobId) params.set('jobId', jobId)
+  if (jobTitle) params.set('jobTitle', jobTitle)
+  return `/messages?${params.toString()}`
+}
+
+export function getAcceptedApplicantMessageHref(
+  submission: SubmissionResponse | SubmissionDetailResponse,
+  jobTitle?: string,
+) {
+  if (submission.status !== 'accepted') return null
+  return buildApplicationMessageHref({
+    recipientId: getApplicantIdentity(submission).userId,
+    jobId: submission.pool_id,
+    jobTitle,
+  })
+}
+
+export function getAcceptedPosterMessageHref(submission: MySubmissionItem) {
+  if (submission.status !== 'accepted' || !submission.job?.creator_id) return null
+  return buildApplicationMessageHref({
+    recipientId: submission.job.creator_id,
+    jobId: submission.job.id,
+    jobTitle: submission.job.title,
+  })
 }
 
 export function getApplicationInitials(name: string) {

@@ -209,6 +209,7 @@ export interface SubmissionResponse {
 }
 
 export interface SubmissionApplicantAccount {
+  id?: string
   username?: string
   display_name?: string
   full_name?: string
