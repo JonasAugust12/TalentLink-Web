@@ -1046,7 +1046,23 @@
       "successUnfeatured": "Đã bỏ nổi bật người dùng thành công",
       "successFeatured": "Đã thêm người dùng nổi bật thành công",
       "errorLoad": "Không thể tải danh sách người dùng nổi bật",
-      "errorUpdate": "Không thể cập nhật trạng thái nổi bật"
+      "errorUpdate": "Không thể cập nhật trạng thái nổi bật",
+      "searchDialog": {
+        "title": "Tìm người dùng để thêm nổi bật",
+        "placeholder": "Tìm theo tên đăng nhập hoặc tên hiển thị...",
+        "searching": "Đang tìm người dùng...",
+        "startTitle": "Bắt đầu tìm kiếm",
+        "startDescription": "Nhập tên đăng nhập hoặc tên hiển thị để tìm người dùng cần thêm nổi bật.",
+        "emptyTitle": "Không tìm thấy người dùng",
+        "emptyDescription": "Không tìm thấy người dùng nào khớp với \"{query}\".",
+        "selectedCount": "{count} người dùng đã chọn",
+        "featureSelected": "Thêm nổi bật mục đã chọn",
+        "processing": "Đang xử lý...",
+        "searchError": "Không thể tìm kiếm người dùng",
+        "success": "Đã thêm nổi bật {count} người dùng",
+        "failed": "Không thể thêm nổi bật {count} người dùng",
+        "featureError": "Có lỗi xảy ra khi thêm nổi bật người dùng"
+      }
     },
     "featuredJobsPage": {
       "title": "Việc làm nổi bật",
@@ -1065,7 +1081,23 @@
       "successUnfeatured": "Đã bỏ nổi bật việc làm thành công",
       "successFeatured": "Đã thêm việc làm nổi bật thành công",
       "errorLoad": "Không thể tải danh sách việc làm nổi bật",
-      "errorUpdate": "Không thể cập nhật trạng thái nổi bật"
+      "errorUpdate": "Không thể cập nhật trạng thái nổi bật",
+      "searchDialog": {
+        "title": "Tìm việc làm để thêm nổi bật",
+        "placeholder": "Tìm theo tiêu đề, mô tả hoặc người đăng...",
+        "searching": "Đang tìm việc làm...",
+        "startTitle": "Bắt đầu tìm kiếm",
+        "startDescription": "Nhập từ khóa như tiêu đề, loại việc hoặc người đăng để tìm việc làm cần thêm nổi bật.",
+        "emptyTitle": "Không tìm thấy việc làm",
+        "emptyDescription": "Không tìm thấy việc làm nào khớp với \"{query}\".",
+        "selectedCount": "{count} việc làm đã chọn",
+        "featureSelected": "Thêm nổi bật mục đã chọn",
+        "processing": "Đang xử lý...",
+        "searchError": "Không thể tìm kiếm việc làm",
+        "success": "Đã thêm nổi bật {count} việc làm",
+        "failed": "Không thể thêm nổi bật {count} việc làm",
+        "featureError": "Có lỗi xảy ra khi thêm nổi bật việc làm"
+      }
     },
     "mediaUpload": {
       "title": "Quản lý media cho {name}",

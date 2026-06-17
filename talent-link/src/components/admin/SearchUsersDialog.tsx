@@ -7,10 +7,11 @@ import { adminService } from '@/services/adminService'
 import { searchService } from '@/services/searchService'
 import { AdminUserCard } from './AdminUserCard'
 import type { FeaturedUser } from '@/types/admin'
-import type { UserSearchDto } from '@/types/search'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { useDebounce } from '@/hooks/useDebounce'
+import { mapSearchResultToFeaturedUser, runBulkFeature } from '@/lib/adminFeatured'
+import { useTranslations } from 'next-intl'
 
 interface SearchUsersDialogProps {
   open: boolean
@@ -18,25 +19,9 @@ interface SearchUsersDialogProps {
   onUserFeatured: () => void
 }
 
-const mapSearchResultToFeaturedUser = (user: UserSearchDto): FeaturedUser => {
-  return {
-    id: user.id,
-    display_name: user.displayName,
-    username: user.username,
-    role: user.role,
-    avatar_url: user.avatarUrl,
-    is_verified: user.isValidated,
-    is_featured: false,
-    created_at: '', // Not in search result usually, optional?
-    brief_bio: user.briefBio,
-    city: user.location, // Assuming location string mapping
-    country: '', // Might need parsing or extra field
-    genres: user.genres,
-    // Add other fields as needed
-  } as FeaturedUser
-}
-
 export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: SearchUsersDialogProps) {
+  const t = useTranslations('Admin.featuredUsersPage.searchDialog')
+  const tCommon = useTranslations('Common')
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebounce(query, 300)
   const [results, setResults] = useState<FeaturedUser[]>([])
@@ -62,22 +47,20 @@ export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: Search
           page: 1,
           pageSize: 50,
         })
-        
-        // Map search results and filter to only include producer and singer roles
         const mappedUsers = response.userProfiles
-          .filter(user => user.role === 'producer' || user.role === 'singer')
+          .filter((user) => user.role === 'producer' || user.role === 'singer')
           .map(mapSearchResultToFeaturedUser)
         setResults(mappedUsers)
       } catch (error) {
         console.error('Search failed:', error)
-        toast.error('Failed to search users')
+        toast.error(t('searchError'))
       } finally {
         setSearching(false)
       }
     }
 
     search()
-  }, [debouncedQuery])
+  }, [debouncedQuery, t])
 
   useEffect(() => {
     if (!open) {
@@ -113,44 +96,23 @@ export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: Search
     if (selectedIds.size === 0) return
 
     setFeaturing(true)
-    let successCount = 0
-    let failCount = 0
 
     try {
-      const promises = Array.from(selectedIds).map(id => 
-        adminService.featureUser(id)
-          .then(() => { successCount++ })
-          .catch(() => { failCount++ })
-      )
+      const result = await runBulkFeature(Array.from(selectedIds), adminService.featureUser)
 
-      await Promise.all(promises)
-
-      if (successCount > 0) {
-        toast.success(`Successfully featured ${successCount} users`)
+      if (result.succeeded > 0) {
+        toast.success(t('success', { count: result.succeeded }))
         onUserFeatured()
         onOpenChange(false)
       }
-      
-      if (failCount > 0) {
-        toast.error(`Failed to feature ${failCount} users`)
-      }
 
+      if (result.failed > 0) toast.error(t('failed', { count: result.failed }))
     } catch (error) {
       console.error('Failed to feature users:', error)
-      toast.error('An error occurred while featuring users')
+      toast.error(t('featureError'))
     } finally {
       setFeaturing(false)
     }
-  }
-
-  const staggerContainer = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.05,
-      },
-    },
   }
 
   const fadeInUp = {
@@ -162,7 +124,7 @@ export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: Search
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="!max-w-[40vw] w-full h-[90vh] overflow-hidden flex flex-col border-border/50 bg-card/95 backdrop-blur-md p-0 gap-0">
         <DialogHeader className="p-6 pb-2 border-b border-border/50">
-          <DialogTitle className="text-2xl">Search Users to Feature</DialogTitle>
+          <DialogTitle className="text-2xl">{t('title')}</DialogTitle>
         </DialogHeader>
 
         {/* Search Input Area */}
@@ -170,7 +132,7 @@ export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: Search
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search by username or display name..."
+              placeholder={t('placeholder')}
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
               className="pl-10 h-12 text-lg bg-background border-border/50 focus-visible:ring-primary/20"
@@ -187,9 +149,9 @@ export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: Search
         {/* Results */}
         <div className="flex-1 overflow-y-auto p-6 bg-muted/5">
           {searching && results.length === 0 ? (
-             <div className="flex flex-col items-center justify-center py-20">
+            <div className="flex flex-col items-center justify-center py-20">
               <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
-              <p className="text-muted-foreground">Searching for users...</p>
+              <p className="text-muted-foreground">{t('searching')}</p>
             </div>
           ) : results.length === 0 ? (
             <div className="text-center py-20 flex flex-col items-center">
@@ -197,12 +159,10 @@ export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: Search
                 <Search className="w-8 h-8 text-muted-foreground/50" />
               </div>
               <h3 className="text-lg font-medium mb-1">
-                {query.trim() ? 'No users found' : 'Start searching'}
+                {query.trim() ? t('emptyTitle') : t('startTitle')}
               </h3>
               <p className="text-muted-foreground max-w-sm">
-                {query.trim() 
-                  ? `We couldn't find any users matching "${query}"` 
-                  : 'Enter a username or display name to find users to feature.'}
+                {query.trim() ? t('emptyDescription', { query }) : t('startDescription')}
               </p>
             </div>
           ) : (
@@ -210,9 +170,9 @@ export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: Search
               className={`grid grid-cols-1 lg:grid-cols-2 gap-4 pb-6 auto-rows-fr transition-opacity duration-200 ${searching ? 'opacity-50' : 'opacity-100'}`}
             >
               {results.map((user) => (
-                <motion.div 
-                  key={user.id} 
-                  variants={fadeInUp} 
+                <motion.div
+                  key={user.id}
+                  variants={fadeInUp}
                   initial="hidden"
                   animate="show"
                   className="h-full"
@@ -233,26 +193,26 @@ export function SearchUsersDialog({ open, onOpenChange, onUserFeatured }: Search
         {/* Footer with Actions */}
         <div className="p-4 border-t border-border/50 bg-background flex items-center justify-between">
           <div className="text-sm text-muted-foreground">
-            {selectedIds.size} user{selectedIds.size !== 1 && 's'} selected
+            {t('selectedCount', { count: selectedIds.size })}
           </div>
           <div className="flex gap-3">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {tCommon('cancel')}
             </Button>
-            <Button 
-              onClick={handleFeatureSelected} 
+            <Button
+              onClick={handleFeatureSelected}
               disabled={selectedIds.size === 0 || featuring}
               className="gap-2 min-w-[140px]"
             >
               {featuring ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Processing...
+                  {t('processing')}
                 </>
               ) : (
                 <>
                   <Check className="w-4 h-4" />
-                  Feature Selected
+                  {t('featureSelected')}
                 </>
               )}
             </Button>

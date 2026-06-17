@@ -12,6 +12,7 @@ import type { FeaturedUser } from '@/types/admin'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
+import { getFeaturedUsers } from '@/lib/adminFeatured'
 
 export default function FeaturedUsersPage() {
   const t = useTranslations('Admin.featuredUsersPage')
@@ -46,11 +47,11 @@ export default function FeaturedUsersPage() {
         limit: pagination.limit,
         offset: pagination.offset,
       })
-      const usersData = response.data.users
-      setUsers(Array.isArray(usersData) ? usersData : (usersData?.users || []))
+      const featured = getFeaturedUsers(response)
+      setUsers(featured.users)
       setPagination((prev) => ({
         ...prev,
-        total: response.data.total,
+        total: featured.total,
       }))
     } catch (error) {
       console.error('Failed to fetch featured users:', error)
@@ -144,9 +145,7 @@ export default function FeaturedUsersPage() {
             {t('addFeaturedUser')}
           </Button>
         </div>
-        <p className="text-muted-foreground text-lg">
-          {t('manageDescription')}
-        </p>
+        <p className="text-muted-foreground text-lg">{t('manageDescription')}</p>
       </motion.div>
 
       {/* Stats */}

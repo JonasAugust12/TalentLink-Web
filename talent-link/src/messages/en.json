@@ -1046,7 +1046,23 @@
       "successUnfeatured": "User unfeatured successfully",
       "successFeatured": "User featured successfully",
       "errorLoad": "Failed to load featured users",
-      "errorUpdate": "Failed to update feature status"
+      "errorUpdate": "Failed to update feature status",
+      "searchDialog": {
+        "title": "Search Users to Feature",
+        "placeholder": "Search by username or display name...",
+        "searching": "Searching for users...",
+        "startTitle": "Start searching",
+        "startDescription": "Enter a username or display name to find users to feature.",
+        "emptyTitle": "No users found",
+        "emptyDescription": "We couldn't find any users matching \"{query}\".",
+        "selectedCount": "{count, plural, one {# user selected} other {# users selected}}",
+        "featureSelected": "Feature Selected",
+        "processing": "Processing...",
+        "searchError": "Failed to search users",
+        "success": "Successfully featured {count, plural, one {# user} other {# users}}",
+        "failed": "Failed to feature {count, plural, one {# user} other {# users}}",
+        "featureError": "An error occurred while featuring users"
+      }
     },
     "featuredJobsPage": {
       "title": "Featured Jobs",
@@ -1065,7 +1081,23 @@
       "successUnfeatured": "Job unfeatured successfully",
       "successFeatured": "Job featured successfully",
       "errorLoad": "Failed to load featured jobs",
-      "errorUpdate": "Failed to update feature status"
+      "errorUpdate": "Failed to update feature status",
+      "searchDialog": {
+        "title": "Search Jobs to Feature",
+        "placeholder": "Search by job title, description, or creator...",
+        "searching": "Searching for jobs...",
+        "startTitle": "Start searching",
+        "startDescription": "Enter keywords like job title, type, or creator name to find jobs to feature.",
+        "emptyTitle": "No jobs found",
+        "emptyDescription": "We couldn't find any jobs matching \"{query}\".",
+        "selectedCount": "{count, plural, one {# job selected} other {# jobs selected}}",
+        "featureSelected": "Feature Selected",
+        "processing": "Processing...",
+        "searchError": "Failed to search jobs",
+        "success": "Successfully featured {count, plural, one {# job} other {# jobs}}",
+        "failed": "Failed to feature {count, plural, one {# job} other {# jobs}}",
+        "featureError": "An error occurred while featuring jobs"
+      }
     },
     "mediaUpload": {
       "title": "Manage Media for {name}",

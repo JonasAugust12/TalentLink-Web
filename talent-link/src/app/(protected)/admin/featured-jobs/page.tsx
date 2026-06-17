@@ -11,6 +11,7 @@ import type { FeaturedJob } from '@/types/admin'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
+import { getFeaturedJobs } from '@/lib/adminFeatured'
 
 export default function FeaturedJobsPage() {
   const t = useTranslations('Admin.featuredJobsPage')
@@ -43,10 +44,11 @@ export default function FeaturedJobsPage() {
         limit: pagination.limit,
         offset: pagination.offset,
       })
-      setJobs(response.data.posts)
+      const featured = getFeaturedJobs(response)
+      setJobs(featured.jobs)
       setPagination((prev) => ({
         ...prev,
-        total: response.data.total,
+        total: featured.total,
       }))
     } catch (error) {
       console.error('Failed to fetch featured jobs:', error)
@@ -135,9 +137,7 @@ export default function FeaturedJobsPage() {
             {t('addFeaturedJob')}
           </Button>
         </div>
-        <p className="text-muted-foreground text-lg">
-          {t('manageDescription')}
-        </p>
+        <p className="text-muted-foreground text-lg">{t('manageDescription')}</p>
       </motion.div>
 
       {/* Stats */}
@@ -173,7 +173,7 @@ export default function FeaturedJobsPage() {
             />
           ))}
         </div>
-      ) : !jobs ? (
+      ) : jobs.length === 0 ? (
         <motion.div
           className="text-center py-16 rounded-xl border border-border/50 bg-card/30 backdrop-blur-sm"
           initial={{ opacity: 0, scale: 0.95 }}
