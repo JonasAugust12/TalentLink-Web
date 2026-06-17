@@ -26,21 +26,22 @@ import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { useDebounce } from '@/hooks/useDebounce'
+import {
+  getAdminUserDisplayName,
+  getAdminUserProfileHref,
+  getNormalizedAdminUserStatus,
+} from '@/lib/adminUsers'
 import { cn } from '@/lib/utils'
+import { useAdminUserActions } from './_hooks/useAdminUserActions'
 
 const ROLES = ['singer', 'producer', 'venue', 'admin'] as const
 const STATUSES = ['active', 'banned', 'inactive'] as const
-
-function isMissingEndpointError(error: unknown) {
-  return (error as { response?: { status?: number } }).response?.status === 404
-}
 
 export default function AdminUsersPage() {
   const t = useTranslations('Admin.usersPage')
   const tCommon = useTranslations('Common')
   const [users, setUsers] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(true)
-  const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -49,17 +50,6 @@ export default function AdminUsersPage() {
     total: 0,
     limit: 20,
     offset: 0,
-  })
-  const [confirmDialog, setConfirmDialog] = useState<{
-    open: boolean
-    userId: string
-    userName: string
-    action: 'ban' | 'unban' | 'verify' | 'unverify'
-  }>({
-    open: false,
-    userId: '',
-    userName: '',
-    action: 'ban',
   })
 
   const fetchUsers = useCallback(async () => {
@@ -94,76 +84,7 @@ export default function AdminUsersPage() {
     setPagination((prev) => ({ ...prev, offset: 0 }))
   }, [debouncedSearch, roleFilter, statusFilter])
 
-  const handleAction = (
-    userId: string,
-    userName: string,
-    action: 'ban' | 'unban' | 'verify' | 'unverify',
-  ) => {
-    setConfirmDialog({ open: true, userId, userName, action })
-  }
-
-  const handleConfirmAction = async () => {
-    const { userId, action } = confirmDialog
-    setActionLoading(userId)
-    setConfirmDialog({ ...confirmDialog, open: false })
-
-    try {
-      switch (action) {
-        case 'ban':
-          await adminService.banUser(userId)
-          toast.success(t('successBanned'))
-          break
-        case 'unban':
-          await adminService.unbanUser(userId)
-          toast.success(t('successUnbanned'))
-          break
-        case 'verify':
-          await adminService.verifyUser(userId)
-          toast.success(t('successVerified'))
-          break
-        case 'unverify':
-          await adminService.unverifyUser(userId)
-          toast.success(t('successUnverified'))
-          break
-      }
-      await fetchUsers()
-    } catch (error) {
-      console.error('Failed to perform action:', error)
-      toast.error(isMissingEndpointError(error) ? t('errorUnsupportedAction') : t('errorAction'))
-    } finally {
-      setActionLoading(null)
-    }
-  }
-
-  const getConfirmDialogProps = () => {
-    const { action, userName } = confirmDialog
-    switch (action) {
-      case 'ban':
-        return {
-          title: t('banUser'),
-          description: t('banConfirm', { name: userName }),
-          variant: 'destructive' as const,
-        }
-      case 'unban':
-        return {
-          title: t('unbanUser'),
-          description: t('unbanConfirm', { name: userName }),
-          variant: 'default' as const,
-        }
-      case 'verify':
-        return {
-          title: t('verifyUser'),
-          description: t('verifyConfirm', { name: userName }),
-          variant: 'default' as const,
-        }
-      case 'unverify':
-        return {
-          title: t('unverifyUser'),
-          description: t('unverifyConfirm', { name: userName }),
-          variant: 'destructive' as const,
-        }
-    }
-  }
+  const userActions = useAdminUserActions({ onSuccess: fetchUsers })
 
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
@@ -179,7 +100,7 @@ export default function AdminUsersPage() {
   }
 
   const getStatusColor = (status?: string | null) => {
-    const s = status?.trim().toLowerCase() || 'active'
+    const s = getNormalizedAdminUserStatus(status)
     switch (s) {
       case 'active':
         return 'text-green-600 bg-green-500/10 border-green-500/20'
@@ -216,8 +137,6 @@ export default function AdminUsersPage() {
     hidden: { opacity: 0, y: 20 },
     show: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   }
-
-  const dialogProps = getConfirmDialogProps()
 
   return (
     <div>
@@ -343,7 +262,7 @@ export default function AdminUsersPage() {
               <Card
                 className={cn(
                   'group relative border-border/50 bg-card/70 backdrop-blur-sm transition-all duration-300 flex flex-col hover:shadow-lg hover:-translate-y-1 hover:border-primary/30 min-h-[280px] h-full',
-                  user.status?.toLowerCase() === 'banned' && 'opacity-75',
+                  getNormalizedAdminUserStatus(user.status) === 'banned' && 'opacity-75',
                 )}
               >
                 <CardContent className="p-4 flex flex-col h-full gap-3">
@@ -353,20 +272,20 @@ export default function AdminUsersPage() {
                       {user.avatar_url ? (
                         <Image
                           src={user.avatar_url}
-                          alt={user.display_name || user.username}
+                          alt={getAdminUserDisplayName(user)}
                           fill
                           className="object-cover"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-xl font-bold text-primary">
-                          {(user.display_name || user.username || '?').charAt(0).toUpperCase()}
+                          {getAdminUserDisplayName(user).charAt(0).toUpperCase()}
                         </div>
                       )}
                     </div>
 
                     <div className="w-full">
                       <h3 className="font-semibold text-sm truncate group-hover:text-primary transition-colors mb-0.5">
-                        {user.display_name || user.username}
+                        {getAdminUserDisplayName(user)}
                       </h3>
                       <p className="text-xs text-muted-foreground truncate">@{user.username}</p>
                     </div>
@@ -381,7 +300,7 @@ export default function AdminUsersPage() {
                       variant="outline"
                       className={cn('capitalize', getStatusColor(user.status))}
                     >
-                      {user.status?.toLowerCase() || 'active'}
+                      {getNormalizedAdminUserStatus(user.status)}
                     </Badge>
                     {user.is_verified && (
                       <Badge
@@ -445,21 +364,21 @@ export default function AdminUsersPage() {
                       className="flex-1 group-hover:bg-primary/10 transition-colors"
                     >
                       <Link
-                        href={`/admin/users/${user.username}`}
+                        href={getAdminUserProfileHref(user)}
                         className="flex items-center justify-center gap-1.5"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         {t('viewDetails')}
                       </Link>
                     </Button>
-                    {user.status?.toLowerCase() === 'banned' ? (
+                    {getNormalizedAdminUserStatus(user.status) === 'banned' ? (
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          handleAction(user.id, user.display_name || user.username, 'unban')
+                          userActions.requestAction(user.id, getAdminUserDisplayName(user), 'unban')
                         }
-                        disabled={actionLoading === user.id}
+                        disabled={userActions.pendingUserId === user.id}
                         className="hover:bg-green-500/10 hover:text-green-600 hover:border-green-500/30 transition-colors"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
@@ -469,9 +388,9 @@ export default function AdminUsersPage() {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          handleAction(user.id, user.display_name || user.username, 'ban')
+                          userActions.requestAction(user.id, getAdminUserDisplayName(user), 'ban')
                         }
-                        disabled={actionLoading === user.id || user.role === 'admin'}
+                        disabled={userActions.pendingUserId === user.id || user.role === 'admin'}
                         className="hover:bg-red-500/10 hover:text-red-600 hover:border-red-500/30 transition-colors"
                       >
                         <Ban className="w-3.5 h-3.5" />
@@ -482,9 +401,13 @@ export default function AdminUsersPage() {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          handleAction(user.id, user.display_name || user.username, 'unverify')
+                          userActions.requestAction(
+                            user.id,
+                            getAdminUserDisplayName(user),
+                            'unverify',
+                          )
                         }
-                        disabled={actionLoading === user.id}
+                        disabled={userActions.pendingUserId === user.id}
                         className="hover:bg-yellow-500/10 hover:text-yellow-600 hover:border-yellow-500/30 transition-colors"
                       >
                         <ShieldOff className="w-3.5 h-3.5" />
@@ -494,9 +417,13 @@ export default function AdminUsersPage() {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          handleAction(user.id, user.display_name || user.username, 'verify')
+                          userActions.requestAction(
+                            user.id,
+                            getAdminUserDisplayName(user),
+                            'verify',
+                          )
                         }
-                        disabled={actionLoading === user.id}
+                        disabled={userActions.pendingUserId === user.id}
                         className="hover:bg-blue-500/10 hover:text-blue-600 hover:border-blue-500/30 transition-colors"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
@@ -569,12 +496,12 @@ export default function AdminUsersPage() {
 
       {/* Confirm Dialog */}
       <ConfirmDialog
-        open={confirmDialog.open}
-        onOpenChange={(open) => setConfirmDialog({ ...confirmDialog, open })}
-        title={dialogProps.title}
-        description={dialogProps.description}
-        onConfirm={handleConfirmAction}
-        variant={dialogProps.variant}
+        open={userActions.dialog.open}
+        onOpenChange={userActions.setDialogOpen}
+        title={userActions.dialog.title}
+        description={userActions.dialog.description}
+        onConfirm={userActions.confirmAction}
+        variant={userActions.dialog.variant}
       />
     </div>
   )

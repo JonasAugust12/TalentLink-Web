@@ -6,6 +6,11 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { MapPin, CheckCircle2, Mail, Calendar } from 'lucide-react'
 import type { AdminUser } from '@/types/admin'
+import {
+  getAdminUserDisplayName,
+  getAdminUserProfileHref,
+  getNormalizedAdminUserStatus,
+} from '@/lib/adminUsers'
 import { cn } from '@/lib/utils'
 import { resolveMediaUrl } from '@/lib/utils'
 
@@ -22,22 +27,22 @@ const roleColors: Record<string, string> = {
 
 export function AdminUserManagementCard({ user }: AdminUserManagementCardProps) {
   const avatarUrl = user.avatar_url ? resolveMediaUrl(user.avatar_url) : undefined
+  const displayName = getAdminUserDisplayName(user)
 
   return (
-    <Link href={`/admin/users/${user.id}`}>
+    <Link href={getAdminUserProfileHref(user)}>
       <Card
         className={cn(
           'group relative border-border/50 bg-card/70 backdrop-blur-sm transition-all duration-300 flex flex-col hover:shadow-lg hover:-translate-y-1 hover:border-primary/30 min-h-[240px] h-full cursor-pointer',
-          user.status === 'banned' && 'opacity-60 border-destructive/30',
+          getNormalizedAdminUserStatus(user.status) === 'banned' &&
+            'opacity-60 border-destructive/30',
         )}
       >
         <CardContent className="p-4 flex flex-col h-full gap-3">
           {/* Status indicators */}
           <div className="absolute top-3 right-3 flex items-center gap-1.5">
-            {user.is_verified && (
-              <CheckCircle2 className="w-4 h-4 text-blue-500" />
-            )}
-            {user.status?.toLowerCase() === 'banned' && (
+            {user.is_verified && <CheckCircle2 className="w-4 h-4 text-blue-500" />}
+            {getNormalizedAdminUserStatus(user.status) === 'banned' && (
               <Badge variant="destructive" className="text-xs px-1.5 py-0">
                 Banned
               </Badge>
@@ -48,22 +53,17 @@ export function AdminUserManagementCard({ user }: AdminUserManagementCardProps) 
           <div className="flex flex-col items-center text-center gap-2 mb-2">
             <div className="relative w-16 h-16 rounded-full overflow-hidden bg-linear-to-br from-primary/20 to-primary/10 shrink-0 ring-2 ring-border/50 group-hover:ring-primary/30 transition-all">
               {avatarUrl ? (
-                <Image
-                  src={avatarUrl}
-                  alt={user.display_name || user.username}
-                  fill
-                  className="object-cover"
-                />
+                <Image src={avatarUrl} alt={displayName} fill className="object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xl font-bold text-primary">
-                  {(user.display_name || user.username || '?').charAt(0).toUpperCase()}
+                  {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
 
             <div className="w-full">
               <h3 className="font-semibold text-sm truncate group-hover:text-primary transition-colors mb-0.5">
-                {user.display_name || user.username}
+                {displayName}
               </h3>
               <p className="text-xs text-muted-foreground truncate">@{user.username}</p>
             </div>
@@ -73,7 +73,10 @@ export function AdminUserManagementCard({ user }: AdminUserManagementCardProps) 
           <div className="flex justify-center mb-2">
             <Badge
               variant="outline"
-              className={cn('capitalize', roleColors[user.role] || 'border-primary/30 text-primary')}
+              className={cn(
+                'capitalize',
+                roleColors[user.role] || 'border-primary/30 text-primary',
+              )}
             >
               {user.role}
             </Badge>
