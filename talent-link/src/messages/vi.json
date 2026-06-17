@@ -706,6 +706,7 @@
     "summary": {
       "count": "{count} lượt ứng tuyển"
     },
+    "pagination": "Trang {page} / {totalPages}",
     "error": {
       "loadFailed": "Hiện không thể tải danh sách ứng tuyển của bạn.",
       "toast": "Không thể tải danh sách ứng tuyển.",
@@ -732,7 +733,18 @@
     },
     "actions": {
       "viewJob": "Xem công việc",
-      "viewApplication": "Xem ứng tuyển"
+      "viewApplication": "Xem ứng tuyển",
+      "withdraw": "Rút ứng tuyển"
+    },
+    "withdraw": {
+      "title": "Rút ứng tuyển?",
+      "description": "Ứng tuyển cho “{title}” sẽ bị rút vĩnh viễn. Bạn không thể ứng tuyển lại công việc này.",
+      "thisJob": "công việc này",
+      "cancel": "Giữ ứng tuyển",
+      "confirm": "Rút ứng tuyển",
+      "processing": "Đang rút...",
+      "success": "Đã rút ứng tuyển.",
+      "error": "Không thể rút ứng tuyển này."
     }
   },
   "ApplicationStatus": {
@@ -860,7 +872,9 @@
       "compensation": "Mức chi trả",
       "applications": "Ứng tuyển",
       "deadline": "Hạn ứng tuyển",
-      "negotiable": "Thương lượng"
+      "negotiable": "Thương lượng",
+      "responseMode": "Hình thức phản hồi",
+      "contactOnly": "Chỉ liên hệ"
     },
     "actions": {
       "viewDetails": "Xem chi tiết",
@@ -1305,6 +1319,37 @@
       "keyRequirements": "Yêu cầu chính",
       "benefits": "Quyền lợi",
       "postType": "Loại bài đăng",
+      "postTypeDescription": "Chọn cách người xem sẽ phản hồi bài đăng này.",
+      "postTypes": {
+        "job_offer": {
+          "label": "Công việc",
+          "description": "Một vai trò có quy trình ứng tuyển và xét duyệt rõ ràng.",
+          "noticeTitle": "Tuyển dụng qua ứng tuyển",
+          "noticeDescription": "Người xem có thể ứng tuyển, đính kèm demo và theo dõi trạng thái."
+        },
+        "gig": {
+          "label": "Gig",
+          "description": "Công việc ngắn hạn, dự án, buổi thu hoặc sự kiện một lần.",
+          "noticeTitle": "Ứng tuyển cho một công việc cụ thể",
+          "noticeDescription": "Nêu rõ thời gian, yêu cầu và mức chi trả để ứng viên quyết định nhanh chóng."
+        },
+        "availability": {
+          "label": "Talent Availability",
+          "description": "Thông báo rằng bạn đang sẵn sàng nhận booking hoặc hợp tác.",
+          "noticeTitle": "Chỉ liên hệ trực tiếp",
+          "noticeDescription": "Người xem sẽ thấy Liên hệ thay vì Ứng tuyển. Bài đăng không tạo danh sách ứng viên."
+        }
+      },
+      "opportunityDetailsTitle": "Chi tiết cơ hội",
+      "opportunityDetailsDescription": "Mô tả công việc, kỳ vọng, thời gian và kết quả cần đạt.",
+      "availabilityDetailsTitle": "Thông tin sẵn sàng hợp tác",
+      "availabilityDetailsDescription": "Mô tả dịch vụ bạn cung cấp và hình thức hợp tác mong muốn.",
+      "availabilityTitle": "Tiêu đề giới thiệu",
+      "availabilityDescription": "Dịch vụ và thời gian sẵn sàng",
+      "servicesOffered": "Dịch vụ cung cấp",
+      "preferredCollaborations": "Hình thức hợp tác mong muốn",
+      "classificationTitle": "Địa điểm và mức độ phù hợp",
+      "classificationDescription": "Giúp đúng đối tượng hiểu địa điểm và cách thức hợp tác.",
       "roleType": "Vai trò cần tuyển",
       "locationLabel": "Địa điểm",
       "employmentType": "Hình thức làm việc",
@@ -1321,6 +1366,15 @@
       "autoNotify": "Tự động thông báo",
       "autoNotifyDescription": "Tự động thông báo cho ứng viên phù hợp.",
       "closedStatus": "Đã đóng",
+      "validationTitle": "Kiểm tra các trường sau trước khi tiếp tục",
+      "saveDraft": "Lưu bản nháp",
+      "publishNow": "Đăng ngay",
+      "updateLive": "Cập nhật bài đang đăng",
+      "draftNotice": "Bản nháp được giữ riêng tư cho đến khi bạn đăng.",
+      "liveUpdateNotice": "Các thay đổi đã lưu sẽ hiển thị ngay trên bài đăng.",
+      "discardTitle": "Bỏ các thay đổi chưa lưu?",
+      "discardDescription": "Các thay đổi chưa được lưu và sẽ bị mất.",
+      "discardAction": "Bỏ thay đổi",
       "removeRequirement": "Xóa yêu cầu",
       "removeBenefit": "Xóa quyền lợi",
       "submitButton": "Đăng tin",
@@ -1340,6 +1394,9 @@
       "descMinLength": "Mô tả phải có ít nhất 20 ký tự.",
       "fillRequired": "Vui lòng điền đầy đủ các trường bắt buộc.",
       "success": "Đăng tin thành công!",
+      "draftSuccess": "Đã lưu bản nháp.",
+      "publishSuccess": "Đã đăng công việc thành công.",
+      "publishFailedDraftSaved": "Bài đăng đã được lưu dưới dạng bản nháp nhưng chưa thể đăng.",
       "createError": "Không thể tạo bài đăng. Vui lòng thử lại sau.",
       "selectGenre": "Chọn ít nhất một thể loại.",
       "validation": {
@@ -1388,11 +1445,17 @@
       "portfolioLinks": "Liên kết portfolio/video (YouTube, SoundCloud, v.v.)",
       "portfolioPlaceholder": "https://...",
       "addPortfolioLink": "Thêm liên kết khác",
+      "removePortfolioLink": "Xóa liên kết portfolio",
+      "invalidPortfolioLink": "Nhập URL đầy đủ bắt đầu bằng http:// hoặc https://: {link}",
       "about": "Giới thiệu bản thân",
       "aboutPlaceholder": "Chia sẻ kinh nghiệm, kỹ năng và lý do bạn phù hợp với vị trí này...",
-      "attachments": "Đính kèm tệp demo",
+      "attachments": "Tệp demo",
+      "optional": "không bắt buộc",
+      "chooseFile": "Chọn tệp demo",
       "chooseFiles": "Chọn tệp",
-      "attachmentHint": "Tải lên demo âm thanh, video biểu diễn, CV hoặc portfolio. Cần ít nhất một tệp. Tối đa 10MB mỗi tệp.",
+      "attachmentHint": "Có thể tải lên một demo âm thanh, video biểu diễn, CV hoặc portfolio. Tối đa 10MB.",
+      "removeAttachment": "Xóa tệp demo",
+      "uploadProgress": "Đang tải lên {progress}%",
       "attachmentRequired": "Vui lòng đính kèm ít nhất một tệp demo (âm thanh, video hoặc tài liệu).",
       "fileTooLarge": "{fileName} quá lớn. Dung lượng tối đa là 10MB.",
       "uploadFailed": "Không thể tải lên {fileName}",
@@ -1405,15 +1468,29 @@
       "submit": "Gửi ứng tuyển"
     },
     "descriptionTitle": "Mô tả công việc",
+    "availabilityDescriptionTitle": "Dịch vụ và thời gian sẵn sàng",
     "schedule": "Lịch làm việc",
     "requiredSkills": "Kỹ năng yêu cầu",
+    "servicesOffered": "Dịch vụ cung cấp",
     "benefits": "Quyền lợi",
+    "preferredCollaborations": "Hình thức hợp tác mong muốn",
     "additionalInfo": "Thông tin thêm",
     "applyNow": "Ứng tuyển ngay",
     "apply": "Ứng tuyển",
     "save": "Lưu",
     "saved": "Đã lưu",
     "share": "Chia sẻ",
+    "shareSuccess": "Đã chia sẻ liên kết công việc.",
+    "shareError": "Không thể chia sẻ công việc này.",
+    "saveJob": "Lưu công việc",
+    "removeSavedJob": "Bỏ lưu công việc",
+    "viewCreatorProfile": "Xem hồ sơ của {name}",
+    "viewDetails": "Xem chi tiết",
+    "manageJob": "Quản lý công việc",
+    "viewApplicants": "Xem ứng viên",
+    "contactTalent": "Liên hệ talent",
+    "applicationsUnavailable": "Không nhận ứng tuyển",
+    "checkingApplication": "Đang kiểm tra ứng tuyển",
     "viewApplications": "Xem ứng tuyển của tôi",
     "viewApplication": "Xem chi tiết",
     "applicationStatus": "Trạng thái ứng tuyển",
@@ -1425,6 +1502,20 @@
     "projectDeadline": "Hạn dự án",
     "applicationDeadline": "Hạn ứng tuyển",
     "totalApplications": "Tổng số lượt ứng tuyển",
+    "interactionReasons": {
+      "owner": "Bạn là người tạo bài đăng này.",
+      "availability": "Đây là bài đăng chỉ nhận liên hệ trực tiếp.",
+      "already_applied": "Bạn đã ứng tuyển công việc này.",
+      "withdrawn": "Bạn đã rút ứng tuyển và không thể ứng tuyển lại.",
+      "not_published": "Bài đăng hiện không nhận ứng tuyển.",
+      "deadline_passed": "Đã hết hạn ứng tuyển.",
+      "capacity_reached": "Bài đăng đã đạt giới hạn ứng tuyển.",
+      "applications_closed": "Người đăng đã ngừng nhận ứng tuyển."
+    },
+    "closedNotice": {
+      "title": "Bài đăng đã đóng",
+      "description": "Bài đăng vẫn được giữ để tham khảo nhưng không còn nhận ứng tuyển."
+    },
     "jobNotFound": "Không tìm thấy công việc",
     "jobNotFoundDesc": "Công việc bạn đang tìm kiếm không tồn tại.",
     "backToJobs": "Quay lại danh sách",

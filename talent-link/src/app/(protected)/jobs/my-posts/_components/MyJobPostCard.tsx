@@ -39,6 +39,7 @@ export function MyJobPostCard({ job, onAction, onShare }: MyJobPostCardProps) {
   const compensation = formatMyJobCompensation(job, locale)
   const applicationCount = getJobApplicationCount(job)
   const lifecycleActions = getJobLifecycleActions(job)
+  const acceptsApplications = job.post_type !== 'availability'
 
   return (
     <article className="space-y-5 p-4 md:p-6">
@@ -46,8 +47,8 @@ export function MyJobPostCard({ job, onAction, onShare }: MyJobPostCardProps) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">{tOptions(`postTypes.${job.post_type}`)}</Badge>
-            {job.genres?.slice(0, 2).map((genre) => (
-              <span key={genre} className="text-xs text-muted-foreground">
+            {job.genres?.slice(0, 2).map((genre, index) => (
+              <span key={`${genre}-${index}`} className="text-xs text-muted-foreground">
                 {genre}
               </span>
             ))}
@@ -79,8 +80,12 @@ export function MyJobPostCard({ job, onAction, onShare }: MyJobPostCardProps) {
           detail={job.payment_type ? tOptions(`payment.${job.payment_type}`) : undefined}
         />
         <JobFact
-          label={t('facts.applications')}
-          value={t('applicationCount', { count: applicationCount })}
+          label={acceptsApplications ? t('facts.applications') : t('facts.responseMode')}
+          value={
+            acceptsApplications
+              ? t('applicationCount', { count: applicationCount })
+              : t('facts.contactOnly')
+          }
         />
         <JobFact
           label={t('facts.deadline')}
@@ -89,7 +94,7 @@ export function MyJobPostCard({ job, onAction, onShare }: MyJobPostCardProps) {
       </dl>
 
       <div className="flex flex-wrap gap-2 border-t border-border/60 pt-4">
-        {job.status !== 'draft' && (
+        {job.status !== 'draft' && acceptsApplications && (
           <Button variant="ghost" asChild>
             <Link href={`/jobs/${job.id}`}>
               <Eye className="mr-2 h-4 w-4" />

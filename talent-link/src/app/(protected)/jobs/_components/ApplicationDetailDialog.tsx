@@ -92,9 +92,11 @@ export function ApplicationDetailDialog({
                 </div>
               </DetailSection>
             )}
-            <DetailSection label={t('demoFile')}>
-              <ExternalResource href={submission.demo_file} label={t('viewDemo')} />
-            </DetailSection>
+            {submission.demo_file && (
+              <DetailSection label={t('demoFile')}>
+                <ExternalResource href={submission.demo_file} label={t('viewDemo')} />
+              </DetailSection>
+            )}
           </div>
         ) : (
           <p className="py-6 text-sm text-muted-foreground">{t('noDetails')}</p>

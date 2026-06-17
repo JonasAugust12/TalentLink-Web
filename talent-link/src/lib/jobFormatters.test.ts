@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatJobSalary, formatJobTimeAgo, type JobTranslation } from './jobFormatters'
+import {
+  formatJobDateForSchema,
+  formatJobSalary,
+  formatJobTimeAgo,
+  type JobTranslation,
+} from './jobFormatters'
 
 const t: JobTranslation = (key, values) =>
   values?.count === undefined ? key : `${key}:${values.count}`
 
 describe('jobFormatters', () => {
+  it('normalizes backend dates for structured data', () => {
+    expect(formatJobDateForSchema('30-06-2026')).toBe('2026-06-30')
+    expect(formatJobDateForSchema('invalid')).toBeUndefined()
+  })
+
   it('formats recent job timestamps', () => {
     const now = new Date('2026-06-10T12:00:00Z')
 

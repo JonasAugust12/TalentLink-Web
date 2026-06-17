@@ -16,7 +16,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { jobService } from '@/services/jobService'
-import { buildCreatorJobsHref, createPublishedCreatorJobFilters } from '@/lib/jobFilters'
+import {
+  CREATOR_JOB_FILTER_PAGE_SIZE,
+  buildCreatorJobsHref,
+  createPublishedCreatorJobFilters,
+  filterJobsByCreator,
+} from '@/lib/jobFilters'
 import { formatJobBudget, formatJobDate } from '@/lib/profileJobs'
 import type { JobPost } from '@/types/job'
 import { ProfileEmptyState } from './ProfileEmptyState'
@@ -58,9 +63,11 @@ export function VenueOpenJobs({ venueId }: VenueOpenJobsProps) {
       setLoading(true)
       setError(false)
       try {
-        const response = await jobService.listJobs(createPublishedCreatorJobFilters(venueId, 3))
+        const response = await jobService.listJobs(
+          createPublishedCreatorJobFilters(venueId, CREATOR_JOB_FILTER_PAGE_SIZE),
+        )
         if (!active) return
-        setJobs(response.posts)
+        setJobs(filterJobsByCreator(response.posts, venueId).slice(0, 3))
       } catch {
         if (!active) return
         setError(true)

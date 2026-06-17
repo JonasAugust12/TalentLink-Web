@@ -6,6 +6,7 @@ import {
   createEmptyJobEditorValues,
   createJobEditorValues,
   getJobEditorValidationError,
+  getJobEditorValidationIssues,
   type JobEditorValues,
 } from '@/lib/jobEditor'
 import type { JobPost } from '@/types/job'
@@ -13,9 +14,12 @@ import type { JobPost } from '@/types/job'
 type ListField = 'benefits' | 'requirements'
 
 export function useJobEditorForm() {
-  const [values, setValues] = useState(createEmptyJobEditorValues)
+  const initialValues = useMemo(() => createEmptyJobEditorValues(), [])
+  const [values, setValues] = useState(initialValues)
+  const [cleanSnapshot, setCleanSnapshot] = useState(JSON.stringify(initialValues))
   const [benefitDraft, setBenefitDraft] = useState('')
   const [requirementDraft, setRequirementDraft] = useState('')
+  const [showValidationErrors, setShowValidationErrors] = useState(false)
 
   const setValue = useCallback(
     <Field extends keyof JobEditorValues>(field: Field, value: JobEditorValues[Field]) => {
@@ -25,9 +29,12 @@ export function useJobEditorForm() {
   )
 
   const hydrateJob = useCallback((job: JobPost) => {
-    setValues(createJobEditorValues(job))
+    const nextValues = createJobEditorValues(job)
+    setValues(nextValues)
+    setCleanSnapshot(JSON.stringify(nextValues))
     setBenefitDraft('')
     setRequirementDraft('')
+    setShowValidationErrors(false)
   }, [])
 
   const addListItem = useCallback((field: ListField, draft: string, clear: () => void) => {
@@ -64,20 +71,30 @@ export function useJobEditorForm() {
   }, [])
 
   const validationError = useMemo(() => getJobEditorValidationError(values), [values])
+  const validationIssues = useMemo(() => getJobEditorValidationIssues(values), [values])
+  const isDirty = useMemo(() => JSON.stringify(values) !== cleanSnapshot, [cleanSnapshot, values])
+  const markClean = useCallback(() => {
+    setCleanSnapshot(JSON.stringify(values))
+  }, [values])
 
   return {
     addBenefit,
     addRequirement,
     benefitDraft,
     hydrateJob,
+    isDirty,
+    markClean,
     removeBenefit: (index: number) => removeListItem('benefits', index),
     removeRequirement: (index: number) => removeListItem('requirements', index),
     requirementDraft,
     setBenefitDraft,
     setRequirementDraft,
     setValue,
+    showValidationErrors,
     toggleGenre,
     validationError,
+    validationIssues,
+    revealValidationErrors: () => setShowValidationErrors(true),
     values,
   }
 }

@@ -5,7 +5,12 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { formatJobSalary, formatJobTimeAgo, type JobTranslation } from '@/lib/jobFormatters'
+import {
+  formatJobDateForSchema,
+  formatJobSalary,
+  formatJobTimeAgo,
+  type JobTranslation,
+} from '@/lib/jobFormatters'
 import { resolveMediaUrl } from '@/lib/utils'
 import type { JobPost } from '@/types/job'
 
@@ -32,29 +37,40 @@ function creatorInitials(name: string): string {
 
 export function JobDetailMainCard({ job, t, tCommon, tOptions }: JobDetailMainCardProps) {
   const creatorName = job.creator_display_name || tCommon('unknown')
-  const creatorHref = job.creator_username ? `/profile/${job.creator_username}` : '#'
+  const isAvailability = job.post_type === 'availability'
+  const creatorAvatar = (
+    <Avatar className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg border-2 border-border hover:border-primary transition-colors">
+      <AvatarImage src={resolveMediaUrl(job.creator_avatar_url)} alt={creatorName} />
+      <AvatarFallback className="bg-muted text-muted-foreground font-semibold">
+        {creatorInitials(creatorName)}
+      </AvatarFallback>
+    </Avatar>
+  )
 
   return (
     <Card>
       <CardContent className="p-6">
         <div className="flex flex-col sm:flex-row gap-4 mb-6 items-center sm:items-start">
-          <Link href={creatorHref} className="shrink-0 cursor-pointer">
-            <Avatar className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg border-2 border-border hover:border-primary transition-colors">
-              <AvatarImage src={resolveMediaUrl(job.creator_avatar_url)} alt={creatorName} />
-              <AvatarFallback className="bg-muted text-muted-foreground font-semibold">
-                {creatorInitials(creatorName)}
-              </AvatarFallback>
-            </Avatar>
-          </Link>
+          {job.creator_username ? (
+            <Link href={`/profile/${job.creator_username}`} className="shrink-0">
+              {creatorAvatar}
+            </Link>
+          ) : (
+            <div className="shrink-0">{creatorAvatar}</div>
+          )}
 
           <div className="flex-1 text-center sm:text-left">
             <h1 className="text-2xl sm:text-3xl font-bold mb-2">{job.title}</h1>
-            <Link
-              href={creatorHref}
-              className="text-lg text-muted-foreground font-medium hover:underline hover:text-primary transition-colors"
-            >
-              {creatorName}
-            </Link>
+            {job.creator_username ? (
+              <Link
+                href={`/profile/${job.creator_username}`}
+                className="text-lg text-muted-foreground font-medium hover:underline hover:text-primary transition-colors"
+              >
+                {creatorName}
+              </Link>
+            ) : (
+              <p className="text-lg font-medium text-muted-foreground">{creatorName}</p>
+            )}
           </div>
         </div>
 
@@ -92,8 +108,9 @@ export function JobDetailMainCard({ job, t, tCommon, tOptions }: JobDetailMainCa
 
         {job.genres && job.genres.length > 0 ? (
           <div className="flex flex-wrap gap-2 mb-6">
-            {job.genres.map((genre) => (
-              <Badge key={genre} variant="secondary" className="text-xs">
+            <Badge variant="outline">{tOptions(`postTypes.${job.post_type}`)}</Badge>
+            {job.genres.map((genre, index) => (
+              <Badge key={`${genre}-${index}`} variant="secondary" className="text-xs">
                 {genre}
               </Badge>
             ))}
@@ -103,7 +120,9 @@ export function JobDetailMainCard({ job, t, tCommon, tOptions }: JobDetailMainCa
         <Separator className="my-6" />
 
         <div className="mb-6">
-          <h2 className="text-xl font-semibold mb-3">{t('descriptionTitle')}</h2>
+          <h2 className="text-xl font-semibold mb-3">
+            {isAvailability ? t('availabilityDescriptionTitle') : t('descriptionTitle')}
+          </h2>
           <p className="text-foreground/80 leading-relaxed whitespace-pre-wrap">
             {job.description}
           </p>
@@ -118,10 +137,12 @@ export function JobDetailMainCard({ job, t, tCommon, tOptions }: JobDetailMainCa
 
         {job.required_skills && job.required_skills.length > 0 ? (
           <div className="mb-6">
-            <h2 className="text-xl font-semibold mb-3">{t('requiredSkills')}</h2>
+            <h2 className="text-xl font-semibold mb-3">
+              {isAvailability ? t('servicesOffered') : t('requiredSkills')}
+            </h2>
             <ul className="space-y-2">
-              {job.required_skills.map((skill) => (
-                <li key={skill} className="flex items-start gap-2">
+              {job.required_skills.map((skill, index) => (
+                <li key={`${skill}-${index}`} className="flex items-start gap-2">
                   <span className="text-primary">•</span>
                   <span className="text-foreground/80">{skill}</span>
                 </li>
@@ -132,10 +153,12 @@ export function JobDetailMainCard({ job, t, tCommon, tOptions }: JobDetailMainCa
 
         {job.benefits && job.benefits.length > 0 ? (
           <div className="mb-6">
-            <h2 className="text-xl font-semibold mb-3">{t('benefits')}</h2>
+            <h2 className="text-xl font-semibold mb-3">
+              {isAvailability ? t('preferredCollaborations') : t('benefits')}
+            </h2>
             <ul className="space-y-2">
-              {job.benefits.map((benefit) => (
-                <li key={benefit} className="flex items-start gap-2">
+              {job.benefits.map((benefit, index) => (
+                <li key={`${benefit}-${index}`} className="flex items-start gap-2">
                   <span className="text-primary">✓</span>
                   <span className="text-foreground/80">{benefit}</span>
                 </li>
@@ -166,18 +189,22 @@ export function JobDetailMainCard({ job, t, tCommon, tOptions }: JobDetailMainCa
                 </div>
               ) : null}
 
-              {job.deadline ? (
+              {!isAvailability && job.deadline ? (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('projectDeadline')}:</span>
-                  <span className="font-medium">{new Date(job.deadline).toLocaleDateString()}</span>
+                  <span className="font-medium">
+                    {new Date(formatJobDateForSchema(job.deadline)!).toLocaleDateString()}
+                  </span>
                 </div>
               ) : null}
 
-              {job.submission_deadline ? (
+              {!isAvailability && job.submission_deadline ? (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('applicationDeadline')}:</span>
                   <span className="font-medium">
-                    {new Date(job.submission_deadline).toLocaleDateString()}
+                    {new Date(
+                      formatJobDateForSchema(job.submission_deadline)!,
+                    ).toLocaleDateString()}
                   </span>
                 </div>
               ) : null}

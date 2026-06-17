@@ -1,6 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { FileAudio, Loader2, Upload, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -8,16 +13,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { toast } from 'sonner'
-import { Upload, X, Loader2 } from 'lucide-react'
-import { jobService } from '@/services/jobService'
+import { Textarea } from '@/components/ui/textarea'
 import { analytics } from '@/lib/analytics'
-import { useTranslations } from 'next-intl'
-import { formatAttachmentSize, normalizePortfolioLinks } from '@/lib/jobInteractionHelpers'
+import {
+  formatAttachmentSize,
+  getInvalidPortfolioLink,
+  normalizePortfolioLinks,
+} from '@/lib/jobInteractionHelpers'
+import { jobService } from '@/services/jobService'
+import { useAuthStore } from '@/stores/authStore'
+import type { SubmissionResponse } from '@/types/job'
 
 interface ApplicationDialogProps {
   open: boolean
@@ -25,7 +32,10 @@ interface ApplicationDialogProps {
   jobId: string
   jobTitle: string
   companyName: string
+  onSubmitted?: (submission: SubmissionResponse) => void
 }
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024
 
 const ApplicationDialog = ({
   open,
@@ -33,113 +43,102 @@ const ApplicationDialog = ({
   jobId,
   jobTitle,
   companyName,
+  onSubmitted,
 }: ApplicationDialogProps) => {
   const t = useTranslations('JobDetail.application')
+  const user = useAuthStore((state) => state.user)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
   const [portfolioLinks, setPortfolioLinks] = useState<string[]>([''])
-  const [attachments, setAttachments] = useState<File[]>([])
+  const [demoFile, setDemoFile] = useState<File | null>(null)
+  const [uploadProgress, setUploadProgress] = useState(0)
   const [submitting, setSubmitting] = useState(false)
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const newFiles = Array.from(e.target.files)
-      // Validate file size (10MB max)
-      const validFiles = newFiles.filter((file) => {
-        if (file.size > 10 * 1024 * 1024) {
-          toast.error(t('fileTooLarge', { fileName: file.name }))
-          return false
-        }
-        return true
-      })
-      setAttachments([...attachments, ...validFiles])
-    }
+  useEffect(() => {
+    if (!open || !user) return
+    setFullName((current) => current || user.display_name || user.username)
+    setEmail((current) => current || user.email || '')
+    setPhone((current) => current || user.phone_number || '')
+  }, [open, user])
+
+  const resetForm = () => {
+    setFullName(user?.display_name || user?.username || '')
+    setEmail(user?.email || '')
+    setPhone(user?.phone_number || '')
+    setMessage('')
+    setPortfolioLinks([''])
+    setDemoFile(null)
+    setUploadProgress(0)
   }
 
-  const removeAttachment = (index: number) => {
-    setAttachments(attachments.filter((_, i) => i !== index))
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (file.size > MAX_FILE_SIZE) {
+      toast.error(t('fileTooLarge', { fileName: file.name }))
+      return
+    }
+    setDemoFile(file)
+    setUploadProgress(0)
   }
 
   const addPortfolioLink = () => {
-    if (portfolioLinks.length < 10) {
-      setPortfolioLinks([...portfolioLinks, ''])
-    }
+    if (portfolioLinks.length < 10) setPortfolioLinks((links) => [...links, ''])
   }
 
   const removePortfolioLink = (index: number) => {
-    setPortfolioLinks(portfolioLinks.filter((_, i) => i !== index))
+    setPortfolioLinks((links) => links.filter((_, itemIndex) => itemIndex !== index))
   }
 
   const updatePortfolioLink = (index: number, value: string) => {
-    const newLinks = [...portfolioLinks]
-    newLinks[index] = value
-    setPortfolioLinks(newLinks)
+    setPortfolioLinks((links) =>
+      links.map((link, itemIndex) => (itemIndex === index ? value : link)),
+    )
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-
-    if (attachments.length === 0) {
-      toast.error(t('attachmentRequired'))
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const invalidLink = getInvalidPortfolioLink(portfolioLinks)
+    if (invalidLink) {
+      toast.error(t('invalidPortfolioLink', { link: invalidLink }))
       return
     }
 
     setSubmitting(true)
+    setUploadProgress(0)
+    let uploadedMediaId: string | undefined
 
     try {
-      // Upload all attachments first
-      const uploadedUrls: string[] = []
-      for (const file of attachments) {
-        try {
-          const response = await jobService.uploadSubmissionMedia(file)
-          uploadedUrls.push(response.media?.file_url)
-        } catch (error) {
-          console.error('Failed to upload file:', file.name, error)
-          toast.error(t('uploadFailed', { fileName: file.name }))
-        }
+      let demoFileUrl: string | undefined
+      if (demoFile) {
+        const upload = await jobService.uploadSubmissionMedia(demoFile, setUploadProgress)
+        demoFileUrl = upload.media.file_url
+        uploadedMediaId = upload.media.id
       }
 
-      if (uploadedUrls.length === 0) {
-        toast.error(t('uploadAllFailed'))
-        setSubmitting(false)
-        return
-      }
-
-      // Use the first uploaded file as demo_file (required)
-      const demoFile = uploadedUrls[0]
-
-      // Filter out empty portfolio links
       const validPortfolioLinks = normalizePortfolioLinks(portfolioLinks)
-
-      // Submit application
-      await jobService.submitApplication(jobId, {
-        demo_file: demoFile,
-        full_name: fullName,
-        email: email,
-        phone_number: phone,
-        cover_letter: message,
+      const submission = await jobService.submitApplication(jobId, {
+        demo_file: demoFileUrl,
+        full_name: fullName.trim(),
+        email: email.trim(),
+        phone_number: phone.trim() || undefined,
+        cover_letter: message.trim() || undefined,
         portfolio_links: validPortfolioLinks.length > 0 ? validPortfolioLinks : undefined,
       })
 
-      // Track job application event
-      analytics.logApplyJob(jobId, jobTitle).catch(console.error)
-
-      toast.success(t('submitSuccess'), {
-        description: t('submitSuccessDescription'),
-      })
-
-      // Reset form
-      setFullName('')
-      setEmail('')
-      setPhone('')
-      setMessage('')
-      setPortfolioLinks([''])
-      setAttachments([])
+      void analytics.logApplyJob(jobId, jobTitle).catch(() => undefined)
+      onSubmitted?.(submission)
+      toast.success(t('submitSuccess'), { description: t('submitSuccessDescription') })
+      resetForm()
       onOpenChange(false)
     } catch (error) {
-      console.error('Failed to submit application', error)
+      if (uploadedMediaId) {
+        void jobService.deleteSubmissionMedia(uploadedMediaId).catch(() => undefined)
+      }
       const errorMessage =
         error instanceof Error && 'response' in error
           ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
@@ -147,193 +146,177 @@ const ApplicationDialog = ({
       toast.error(errorMessage || t('submitError'))
     } finally {
       setSubmitting(false)
+      setUploadProgress(0)
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg sm:text-xl">{t('title')}</DialogTitle>
-          <DialogDescription className="text-sm sm:text-base">
-            {t('subtitle', { jobTitle, companyName })}
-          </DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('subtitle', { jobTitle, companyName })}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          {/* Full Name */}
-          <div className="flex flex-col gap-3">
-            <Label htmlFor="fullName" className="block text-sm">
-              {t('fullName')} *
-            </Label>
+        <form onSubmit={handleSubmit} className="mt-4 space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="application-full-name">{t('fullName')} *</Label>
             <Input
-              id="fullName"
-              placeholder={t('fullNamePlaceholder')}
+              id="application-full-name"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              placeholder={t('fullNamePlaceholder')}
+              autoComplete="name"
               required
+              disabled={submitting}
+              onChange={(event) => setFullName(event.target.value)}
             />
           </div>
 
-          {/* Email and Phone */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-3">
-              <Label htmlFor="email" className="block text-sm">
-                {t('email')} *
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder={t('emailPlaceholder')}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-3">
-              <Label htmlFor="phone" className="block text-sm">
-                {t('phone')} *
-              </Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder={t('phonePlaceholder')}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
-          {/* Portfolio Links */}
-          <div className="flex flex-col gap-3">
-            <Label className="block text-sm">{t('portfolioLinks')}</Label>
+          <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              {portfolioLinks.map((link, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <Input
-                    type="url"
-                    placeholder={t('portfolioPlaceholder')}
-                    value={link}
-                    onChange={(e) => updatePortfolioLink(index, e.target.value)}
-                  />
-                  {portfolioLinks.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removePortfolioLink(index)}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              ))}
-              {portfolioLinks.length < 10 && (
-                <Button type="button" variant="outline" size="sm" onClick={addPortfolioLink}>
-                  {t('addPortfolioLink')}
-                </Button>
-              )}
+              <Label htmlFor="application-email">{t('email')} *</Label>
+              <Input
+                id="application-email"
+                type="email"
+                value={email}
+                placeholder={t('emailPlaceholder')}
+                autoComplete="email"
+                required
+                disabled={submitting}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="application-phone">
+                {t('phone')} <span className="text-muted-foreground">({t('optional')})</span>
+              </Label>
+              <Input
+                id="application-phone"
+                type="tel"
+                value={phone}
+                placeholder={t('phonePlaceholder')}
+                autoComplete="tel"
+                disabled={submitting}
+                onChange={(event) => setPhone(event.target.value)}
+              />
             </div>
           </div>
 
-          {/* Message */}
-          <div className="flex flex-col gap-3">
-            <Label htmlFor="message" className="block text-sm">
-              {t('about')} *
+          <div className="space-y-3">
+            <Label>{t('portfolioLinks')}</Label>
+            {portfolioLinks.map((link, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <Input
+                  type="url"
+                  value={link}
+                  placeholder={t('portfolioPlaceholder')}
+                  disabled={submitting}
+                  onChange={(event) => updatePortfolioLink(index, event.target.value)}
+                />
+                {portfolioLinks.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('removePortfolioLink')}
+                    disabled={submitting}
+                    onClick={() => removePortfolioLink(index)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            ))}
+            {portfolioLinks.length < 10 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={submitting}
+                onClick={addPortfolioLink}
+              >
+                {t('addPortfolioLink')}
+              </Button>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="application-message">
+              {t('about')} <span className="text-muted-foreground">({t('optional')})</span>
             </Label>
             <Textarea
-              id="message"
-              placeholder={t('aboutPlaceholder')}
+              id="application-message"
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              placeholder={t('aboutPlaceholder')}
               rows={5}
-              required
+              disabled={submitting}
+              onChange={(event) => setMessage(event.target.value)}
             />
           </div>
 
-          {/* File Upload */}
-          <div className="flex flex-col gap-3">
-            <Label htmlFor="attachments" className="block text-sm">
-              {t('attachments')} *
-            </Label>
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Input
-                  id="attachments"
-                  type="file"
-                  onChange={handleFileChange}
-                  multiple
-                  accept=".pdf,.doc,.docx,.mp3,.mp4,.wav,.flac,.jpg,.jpeg,.png,.webp"
-                  className="hidden"
-                />
+          <div className="space-y-3">
+            <div>
+              <Label>
+                {t('attachments')} <span className="text-muted-foreground">({t('optional')})</span>
+              </Label>
+              <p className="mt-1 text-xs text-muted-foreground">{t('attachmentHint')}</p>
+            </div>
+            <Input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              accept=".pdf,.doc,.docx,.mp3,.mp4,.wav,.flac,.jpg,.jpeg,.png,.webp"
+              onChange={handleFileChange}
+            />
+            {demoFile ? (
+              <div className="flex items-center gap-3 rounded-md border bg-muted/40 p-3">
+                <FileAudio className="h-5 w-5 shrink-0 text-primary" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{demoFile.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {submitting && uploadProgress > 0
+                      ? t('uploadProgress', { progress: uploadProgress })
+                      : formatAttachmentSize(demoFile.size)}
+                  </p>
+                </div>
                 <Button
                   type="button"
-                  variant="outline"
-                  onClick={() => document.getElementById('attachments')?.click()}
-                  className="w-full"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('removeAttachment')}
                   disabled={submitting}
+                  onClick={() => setDemoFile(null)}
                 >
-                  <Upload className="w-4 h-4 mr-2" />
-                  {t('chooseFiles')}
+                  <X className="h-4 w-4" />
                 </Button>
               </div>
-
-              {attachments.length > 0 && (
-                <div className="space-y-2">
-                  {attachments.map((file, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between bg-muted p-2 rounded-md"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <span className="text-sm truncate block">{file.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {formatAttachmentSize(file.size)}
-                        </span>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 shrink-0"
-                        onClick={() => removeAttachment(index)}
-                        disabled={submitting}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">{t('attachmentHint')}</p>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={submitting}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="mr-2 h-4 w-4" />
+                {t('chooseFile')}
+              </Button>
+            )}
           </div>
 
-          {/* Submit Buttons */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-4">
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row">
             <Button
               type="button"
               variant="outline"
-              className="w-full sm:flex-1"
-              onClick={() => onOpenChange(false)}
+              className="flex-1"
               disabled={submitting}
+              onClick={() => onOpenChange(false)}
             >
               {t('cancel')}
             </Button>
-            <Button
-              type="submit"
-              className="w-full sm:flex-1 bg-primary hover:bg-primary/90"
-              disabled={submitting}
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {t('submitting')}
-                </>
-              ) : (
-                t('submit')
-              )}
+            <Button type="submit" className="flex-1" disabled={submitting}>
+              {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {submitting ? t('submitting') : t('submit')}
             </Button>
           </div>
         </form>

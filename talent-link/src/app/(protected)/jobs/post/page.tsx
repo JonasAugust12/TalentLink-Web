@@ -8,7 +8,11 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { toJobEditorPayload, type JobEditorValidationError } from '@/lib/jobEditor'
+import {
+  parseJobEditorSubmitAction,
+  toJobEditorPayload,
+  type JobEditorValidationError,
+} from '@/lib/jobEditor'
 import { jobService } from '@/services/jobService'
 import { userService } from '@/services/userService'
 import type { Genre } from '@/types/user'
@@ -52,18 +56,38 @@ export default function JobPostPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const action = parseJobEditorSubmitAction(
+      (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value'),
+    )
     if (controller.validationError) {
+      controller.revealValidationErrors()
       showValidationError(controller.validationError)
+      const firstField = controller.validationIssues[0]?.fieldId
+      requestAnimationFrame(() => document.getElementById(firstField)?.focus())
       return
     }
 
     setSubmitting(true)
+    let createdJobId: string | null = null
     try {
-      await jobService.createJob(toJobEditorPayload(controller.values))
-      toast.success(t('messages.success'))
-      router.push('/jobs/my-posts')
+      const createdJob = await jobService.createJob(toJobEditorPayload(controller.values))
+      createdJobId = createdJob.id
+      if (action === 'publish') {
+        await jobService.publishJob(createdJob.id)
+      }
+      controller.markClean()
+      toast.success(
+        action === 'publish' ? t('messages.publishSuccess') : t('messages.draftSuccess'),
+      )
+      router.push(action === 'publish' ? `/jobs/${createdJob.id}` : '/jobs/my-posts')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('messages.createError'))
+      if (createdJobId && action === 'publish') {
+        controller.markClean()
+        toast.error(t('messages.publishFailedDraftSaved'))
+        router.push('/jobs/my-posts')
+      } else {
+        toast.error(error instanceof Error ? error.message : t('messages.createError'))
+      }
     } finally {
       setSubmitting(false)
     }
@@ -90,6 +114,7 @@ export default function JobPostPage() {
         genres={genres}
         loadingGenres={loadingGenres}
         mode="create"
+        status="draft"
         submitting={submitting}
         onSubmit={handleSubmit}
       />

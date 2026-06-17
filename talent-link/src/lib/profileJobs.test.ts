@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildCreatorJobsHref, createPublishedCreatorJobFilters } from '@/lib/jobFilters'
+import {
+  applyCreatorIdentityToJobs,
+  buildCreatorJobsHref,
+  createPublishedCreatorJobFilters,
+  filterJobsByCreator,
+} from '@/lib/jobFilters'
 import { formatJobBudget, formatJobDate } from '@/lib/profileJobs'
+import type { JobPost } from '@/types/job'
+
+const createJob = (id: string, creatorId: string): JobPost => ({
+  id,
+  title: `Job ${id}`,
+  description: 'Description',
+  post_type: 'job_offer',
+  status: 'published',
+  visibility: 'public',
+  creator_id: creatorId,
+  creator_role: 'venue',
+  created_at: '2026-06-01T00:00:00Z',
+  updated_at: '2026-06-01T00:00:00Z',
+})
 
 describe('profile job helpers', () => {
   it('builds published creator filters for venue open jobs', () => {
@@ -18,6 +37,45 @@ describe('profile job helpers', () => {
 
   it('builds a creator-filtered jobs page URL', () => {
     expect(buildCreatorJobsHref('venue 1')).toBe('/jobs?creator_id=venue%201')
+  })
+
+  it('filters mixed backend results to the requested creator', () => {
+    expect(
+      filterJobsByCreator(
+        [
+          createJob('job-1', 'venue-1'),
+          createJob('job-2', 'venue-2'),
+          createJob('job-3', 'venue-1'),
+        ],
+        'venue-1',
+      ).map((job) => job.id),
+    ).toEqual(['job-1', 'job-3'])
+  })
+
+  it('applies current creator identity to creator-filtered job cards', () => {
+    const [job] = applyCreatorIdentityToJobs(
+      [
+        {
+          ...createJob('job-1', 'venue-1'),
+          creator_display_name: 'Old venue name',
+          creator_username: 'old-name',
+        },
+      ],
+      {
+        avatar_url: 'https://example.com/avatar.jpg',
+        display_name: 'Current Venue',
+        id: 'venue-1',
+        role: 'venue',
+        username: 'current-venue',
+      },
+    )
+
+    expect(job).toMatchObject({
+      creator_avatar: 'https://example.com/avatar.jpg',
+      creator_avatar_url: 'https://example.com/avatar.jpg',
+      creator_display_name: 'Current Venue',
+      creator_username: 'current-venue',
+    })
   })
 
   it('formats job budgets for compact venue job cards', () => {

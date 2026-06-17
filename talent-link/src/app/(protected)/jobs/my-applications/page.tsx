@@ -7,6 +7,7 @@ import { ApplicationsPageLayout } from '../_components/ApplicationsPageLayout'
 import { useMyApplications } from '../_hooks/useMyApplications'
 import { MyApplicationsList } from './_components/MyApplicationsList'
 import { MyApplicationStats } from './_components/MyApplicationStats'
+import { ApplicationWithdrawDialog } from './_components/ApplicationWithdrawDialog'
 
 export default function MyApplicationsPage() {
   const t = useTranslations('MyApplications')
@@ -33,7 +34,12 @@ export default function MyApplicationsPage() {
           submissions={applications.filteredSubmissions}
           onFilterChange={applications.setStatusFilter}
           onOpenDetail={applications.openDetail}
+          onWithdraw={applications.requestWithdraw}
+          onPageChange={applications.setPage}
           onRetry={applications.refresh}
+          page={applications.page}
+          totalPages={applications.totalPages}
+          totalResults={applications.totalResults}
         />
       </div>
 
@@ -43,6 +49,13 @@ export default function MyApplicationsPage() {
         open={applications.detailOpen}
         submission={applications.detail}
         onOpenChange={applications.setDetailDialogOpen}
+      />
+
+      <ApplicationWithdrawDialog
+        application={applications.withdrawTarget}
+        loading={applications.withdrawing}
+        onConfirm={applications.confirmWithdraw}
+        onOpenChange={applications.setWithdrawDialogOpen}
       />
     </ApplicationsPageLayout>
   )

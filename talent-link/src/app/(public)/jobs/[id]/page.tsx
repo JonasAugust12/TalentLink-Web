@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, LockKeyhole } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { jobService } from '@/services/jobService'
 import { resolveMediaUrl } from '@/lib/utils'
@@ -7,6 +7,14 @@ import { getTranslations } from 'next-intl/server'
 import JobInteractions from '@/components/jobs/JobInteractions'
 import { Metadata } from 'next'
 import { JobDetailMainCard, type JobDetailPost } from './_components/JobDetailMainCard'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { formatJobDateForSchema } from '@/lib/jobFormatters'
+
+const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.soundspal.com'
+
+function isPublicJob(job: JobDetailPost) {
+  return job.visibility === 'public' && (job.status === 'published' || job.status === 'closed')
+}
 
 export async function generateMetadata({
   params,
@@ -16,19 +24,28 @@ export async function generateMetadata({
   const { id } = await params
   try {
     const job = (await jobService.getJobById(id, 'assets,tags')) as JobDetailPost
-    if (!job) return { title: 'Job Not Found' }
+    if (!job || !isPublicJob(job)) {
+      return { title: 'Job Not Found', robots: { index: false, follow: false } }
+    }
+
+    const canonical = `${baseUrl}/jobs/${id}`
+    const indexable = job.status === 'published'
 
     return {
       title: `${job.title}`,
       description: job.brief_description || job.description?.slice(0, 160),
+      alternates: { canonical },
+      robots: { index: indexable, follow: indexable },
       openGraph: {
         title: job.title,
         description: job.brief_description || job.description?.slice(0, 160),
+        url: canonical,
+        type: 'website',
         images: job.creator_avatar_url ? [resolveMediaUrl(job.creator_avatar_url)] : [],
       },
     }
   } catch {
-    return { title: 'Job Detail' }
+    return { title: 'Job Detail', robots: { index: false, follow: false } }
   }
 }
 
@@ -44,6 +61,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   try {
     if (!id) throw new Error('Invalid Job ID')
     job = (await jobService.getJobById(id, 'assets,tags')) as JobDetailPost
+    if (!isPublicJob(job)) throw new Error(t('jobNotFoundDesc'))
   } catch (e) {
     error = e instanceof Error ? e.message : t('jobNotFoundDesc')
   }
@@ -67,51 +85,56 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
     )
   }
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'JobPosting',
-    title: job.title,
-    description: job.description,
-    datePosted: job.created_at,
-    validThrough: job.deadline || job.submission_deadline,
-    employmentType: job.recruitment_type?.toUpperCase().replace('-', '_'),
-    hiringOrganization: {
-      '@type': 'Organization',
-      name: job.creator_display_name || 'Confidential',
-      sameAs: job.creator_username
-        ? `${process.env.NEXT_PUBLIC_APP_URL}/profile/${job.creator_username}`
-        : undefined,
-      logo: job.creator_avatar_url ? resolveMediaUrl(job.creator_avatar_url) : undefined,
-    },
-    jobLocation: {
-      '@type': 'Place',
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: job.location || 'Vietnam',
-        addressCountry: 'VN',
-      },
-    },
-    baseSalary:
-      job.budget_min && job.budget_max
-        ? {
-            '@type': 'MonetaryAmount',
-            currency: job.budget_currency || 'VND',
-            value: {
-              '@type': 'QuantitativeValue',
-              minValue: job.budget_min,
-              maxValue: job.budget_max,
-              unitText: job.payment_type === 'byHour' ? 'HOUR' : 'MONTH',
+  const jsonLd =
+    job.status === 'published' && job.post_type !== 'availability'
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'JobPosting',
+          title: job.title,
+          description: job.description,
+          datePosted: job.created_at,
+          validThrough: formatJobDateForSchema(job.deadline || job.submission_deadline),
+          employmentType: job.recruitment_type?.toUpperCase().replace('-', '_'),
+          hiringOrganization: {
+            '@type': 'Organization',
+            name: job.creator_display_name || 'Confidential',
+            sameAs: job.creator_username
+              ? `${process.env.NEXT_PUBLIC_APP_URL}/profile/${job.creator_username}`
+              : undefined,
+            logo: job.creator_avatar_url ? resolveMediaUrl(job.creator_avatar_url) : undefined,
+          },
+          jobLocation: {
+            '@type': 'Place',
+            address: {
+              '@type': 'PostalAddress',
+              addressLocality: job.location || 'Vietnam',
+              addressCountry: 'VN',
             },
-          }
-        : undefined,
-  }
+          },
+          baseSalary:
+            job.budget_min && job.budget_max
+              ? {
+                  '@type': 'MonetaryAmount',
+                  currency: job.budget_currency || 'VND',
+                  value: {
+                    '@type': 'QuantitativeValue',
+                    minValue: job.budget_min,
+                    maxValue: job.budget_max,
+                    unitText: job.payment_type === 'byHour' ? 'HOUR' : 'MONTH',
+                  },
+                }
+              : undefined,
+        }
+      : null
 
   return (
     <div className="min-h-screen relative">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
 
       {/* Full-width background wrapper */}
       <div className="w-full min-h-screen bg-linear-to-br from-muted/50 via-muted/30 to-muted/40 relative">
@@ -130,6 +153,13 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
             <div className="lg:col-span-2 space-y-6">
+              {job.status === 'closed' && (
+                <Alert className="border-amber-500/40 bg-amber-500/10">
+                  <LockKeyhole className="h-4 w-4" />
+                  <AlertTitle>{t('closedNotice.title')}</AlertTitle>
+                  <AlertDescription>{t('closedNotice.description')}</AlertDescription>
+                </Alert>
+              )}
               <JobDetailMainCard job={job} t={t} tCommon={tCommon} tOptions={tOptions} />
             </div>
 

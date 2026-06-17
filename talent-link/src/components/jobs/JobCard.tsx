@@ -1,19 +1,27 @@
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
+'use client'
+
+import { useRouter } from 'next/navigation'
 import {
-  MapPin,
   Banknote,
-  Calendar,
   Bookmark,
   BookmarkCheck,
+  BriefcaseBusiness,
+  Calendar,
   ExternalLink,
+  MapPin,
+  MessageCircle,
 } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
+import { formatJobTimeAgo } from '@/lib/jobFormatters'
+import { getJobInteractionState } from '@/lib/jobInteractionHelpers'
 import { resolveMediaUrl } from '@/lib/utils'
+import { useAuthStore } from '@/stores/authStore'
 import type { JobPost } from '@/types/job'
 
 interface JobCardProps {
@@ -35,228 +43,222 @@ const JobCard = ({
 }: JobCardProps) => {
   const router = useRouter()
   const t = useTranslations('JobDetail')
-
   const tOptions = useTranslations('options')
   const tCommon = useTranslations('Common')
+  const userId = useAuthStore((state) => state.user?.id)
+  const interaction = getJobInteractionState(job, userId)
 
-  const getTimeAgo = (dateString: string) => {
-    const date = new Date(dateString)
-    const now = new Date()
-    const diffInMs = now.getTime() - date.getTime()
-    const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24))
-    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60))
-    const diffInMinutes = Math.floor(diffInMs / (1000 * 60))
+  const stopAndRun = (event: React.MouseEvent, action: () => void) => {
+    event.preventDefault()
+    event.stopPropagation()
+    action()
+  }
 
-    let timeAgoStr = ''
-    if (diffInMinutes < 60) {
-      timeAgoStr = diffInMinutes === 1 ? t('timeAgo.minute', { count: 1 }) : t('timeAgo.minutes', { count: diffInMinutes })
-    } else if (diffInHours < 24) {
-      timeAgoStr = diffInHours === 1 ? t('timeAgo.hour', { count: 1 }) : t('timeAgo.hours', { count: diffInHours })
-    } else if (diffInDays === 0) {
-      timeAgoStr = t('today')
-    } else if (diffInDays === 1) {
-      timeAgoStr = t('yesterday')
-    } else if (diffInDays < 7) {
-      timeAgoStr = t('timeAgo.days', { count: diffInDays })
-    } else if (diffInDays < 30) {
-      const weeks = Math.floor(diffInDays / 7)
-      timeAgoStr = weeks === 1 ? t('timeAgo.week', { count: 1 }) : t('timeAgo.weeks', { count: weeks })
-    } else {
-      const months = Math.floor(diffInDays / 30)
-      timeAgoStr = months === 1 ? t('timeAgo.month', { count: 1 }) : t('timeAgo.months', { count: months })
+  const viewDetails = () => (onViewDetails ? onViewDetails(job.id) : router.push(`/jobs/${job.id}`))
+
+  const handlePrimaryAction = () => {
+    if (interaction.primaryAction === 'manage') {
+      router.push(`/jobs/${job.id}/edit`)
+      return
     }
-    return t('updatedOn', { timeAgo: timeAgoStr })
+    if (interaction.primaryAction === 'contact') {
+      viewDetails()
+      return
+    }
+    if (interaction.primaryAction === 'view_application') {
+      router.push('/jobs/my-applications')
+      return
+    }
+    if (interaction.canApply) onApply?.(job.id)
   }
 
   const formatSalary = () => {
-    if (!job.budget_min && !job.budget_max) return t('negotiable')
-
+    if (job.budget_min === undefined && job.budget_max === undefined) return t('negotiable')
     const currency = job.budget_currency || 'USD'
-    const currencySymbol = currency === 'VND' ? '₫' : currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '¥'
-
-    // Format numbers with locale-specific formatting (adds commas/periods)
-    const formatNumber = (num: number) => {
-      return num.toLocaleString('en-US')
-    }
-
+    const formatter = new Intl.NumberFormat(currency === 'VND' ? 'vi-VN' : 'en-US', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    })
     const period = job.payment_type ? ` / ${tOptions(`payment.${job.payment_type}`)}` : ''
-
-    if (job.budget_min && job.budget_max) {
-      return `${currencySymbol} ${formatNumber(job.budget_min)} - ${formatNumber(job.budget_max)}${period}`
-    } else if (job.budget_min) {
-      return `${currencySymbol} ${formatNumber(job.budget_min)}+${period}`
-    } else if (job.budget_max) {
-      return `${tCommon('upTo')} ${currencySymbol} ${formatNumber(job.budget_max)}${period}`
+    if (job.budget_min !== undefined && job.budget_max !== undefined) {
+      return `${formatter.format(job.budget_min)} - ${formatter.format(job.budget_max)}${period}`
     }
-    return t('negotiable')
+    if (job.budget_min !== undefined) return `${formatter.format(job.budget_min)}+${period}`
+    return `${tCommon('upTo')} ${formatter.format(job.budget_max ?? 0)}${period}`
   }
 
-
-  const getLocation = () => {
-    const locType = job.location_type ? tOptions(`locationTypes.${job.location_type}`) : null
-
-    if (job.location) {
-      return locType ? `${job.location} (${locType})` : job.location
-    }
-    return locType || t('remote')
-  }
-
-  const handleSave = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    onToggleSave?.(job.id)
-  }
-
-  const handleCreatorClick = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (job.creator_username) {
-      router.push(`/profile/${job.creator_username}`)
-    }
-  }
+  const location = job.location_type ? tOptions(`locationTypes.${job.location_type}`) : null
+  const locationText = job.location
+    ? location
+      ? `${job.location} (${location})`
+      : job.location
+    : location || t('remote')
+  const creatorName = job.creator_display_name || tCommon('unknown')
+  const primaryLabel =
+    interaction.primaryAction === 'manage'
+      ? t('manageJob')
+      : interaction.primaryAction === 'contact'
+        ? t('contactTalent')
+        : interaction.primaryAction === 'view_application'
+          ? t('viewApplication')
+          : interaction.canApply
+            ? t('applyNow')
+            : t('applicationsUnavailable')
 
   return (
-    <Card className="group hover:shadow-lg transition-all duration-300 border-l-4 border-l-transparent hover:border-l-primary h-full flex flex-col overflow-hidden">
+    <Card className="group flex h-full flex-col overflow-hidden border-l-4 border-l-transparent transition-all duration-300 hover:border-l-primary hover:shadow-lg">
       <CardHeader className="pb-4">
         <div className="flex items-start gap-4">
-          <button onClick={handleCreatorClick} className="shrink-0 cursor-pointer relative z-10">
-            <Avatar className="w-14 h-14 rounded-lg border-2 border-border hover:border-primary transition-colors">
-              <AvatarImage src={resolveMediaUrl(job.creator_avatar)} alt={job.creator_display_name || 'Unknown'} />
-              <AvatarFallback className="bg-muted text-muted-foreground font-semibold">
-                {(job.creator_display_name || 'Unknown')
-                  .split(' ')
-                  .map((word) => word[0])
-                  .join('')
-                  .toUpperCase()
-                  .slice(0, 2)}
-              </AvatarFallback>
-            </Avatar>
-          </button>
+          {job.creator_username ? (
+            <button
+              type="button"
+              className="relative z-10 shrink-0"
+              aria-label={t('viewCreatorProfile', { name: creatorName })}
+              onClick={(event) =>
+                stopAndRun(event, () => router.push(`/profile/${job.creator_username}`))
+              }
+            >
+              <CreatorAvatar job={job} name={creatorName} />
+            </button>
+          ) : (
+            <CreatorAvatar job={job} name={creatorName} />
+          )}
 
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <h3 className="text-lg font-semibold mb-1 group-hover:text-primary transition-colors line-clamp-2">
+              <div className="min-w-0 flex-1">
+                <h3 className="mb-1 line-clamp-2 text-lg font-semibold transition-colors group-hover:text-primary">
                   {job.title}
                 </h3>
-                <button
-                  onClick={handleCreatorClick}
-                  className="text-left hover:underline"
-                >
-                  <CardDescription className="font-medium text-base">
-                    {job.creator_display_name || 'Unknown'}
-                  </CardDescription>
-                </button>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="shrink-0 relative z-10 hover:bg-background/80"
-                onClick={handleSave}
-                aria-label={isSaved ? 'Remove from saved' : 'Save job'}
-              >
-                {isSaved ? (
-                  <BookmarkCheck className="w-5 h-5 text-primary fill-primary" />
+                {job.creator_username ? (
+                  <button
+                    type="button"
+                    className="text-left hover:underline"
+                    onClick={(event) =>
+                      stopAndRun(event, () => router.push(`/profile/${job.creator_username}`))
+                    }
+                  >
+                    <CardDescription className="text-base font-medium">
+                      {creatorName}
+                    </CardDescription>
+                  </button>
                 ) : (
-                  <Bookmark className="w-5 h-5" />
+                  <CardDescription className="text-base font-medium">{creatorName}</CardDescription>
                 )}
-              </Button>
+              </div>
+
+              {interaction.canSave && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative z-10 shrink-0"
+                  aria-label={isSaved ? t('removeSavedJob') : t('saveJob')}
+                  onClick={(event) => stopAndRun(event, () => onToggleSave?.(job.id))}
+                >
+                  {isSaved ? (
+                    <BookmarkCheck className="h-5 w-5 fill-primary text-primary" />
+                  ) : (
+                    <Bookmark className="h-5 w-5" />
+                  )}
+                </Button>
+              )}
             </div>
           </div>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4 flex-1">
-        {/* Job Meta Info */}
+      <CardContent className="flex-1 space-y-4">
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
-          {/* <div className="flex items-center gap-1.5">
-            <Briefcase className="w-4 h-4 shrink-0" />
-            <span className="truncate">{getJobType()}</span>
-          </div> */}
-          <div className="flex items-start gap-1.5 min-w-0">
-            <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
-            <span className="wrap-break-word">{getLocation()}</span>
+          <div className="flex min-w-0 items-start gap-1.5">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="wrap-break-word">{locationText}</span>
           </div>
-          <div className="flex items-start gap-1.5 min-w-0">
-            <Banknote className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="flex min-w-0 items-start gap-1.5">
+            <Banknote className="mt-0.5 h-4 w-4 shrink-0" />
             <span className="wrap-break-word">{formatSalary()}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 shrink-0" />
-            <span>{getTimeAgo(job.created_at)}</span>
+            <Calendar className="h-4 w-4 shrink-0" />
+            <span>{t('updatedOn', { timeAgo: formatJobTimeAgo(job.created_at, t) })}</span>
           </div>
         </div>
 
         <Separator />
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="outline">{tOptions(`postTypes.${job.post_type}`)}</Badge>
+          {job.genres?.map((genre, index) => (
+            <Badge key={`${genre}-${index}`} variant="secondary" className="text-xs">
+              {genre}
+            </Badge>
+          ))}
+        </div>
 
-        {/* Genres */}
-        {job.genres && job.genres.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {job.genres.map((genre, index) => (
-              <Badge key={index} variant="secondary" className="text-xs">
-                {genre}
-              </Badge>
-            ))}
-          </div>
-        )}
-
-        {/* Description */}
-        <p className="text-sm text-foreground/80 line-clamp-2 leading-relaxed">
+        <p className="line-clamp-2 text-sm leading-relaxed text-foreground/80">
           {job.brief_description || job.description}
         </p>
 
-        {/* Required Skills Preview */}
         {job.required_skills && job.required_skills.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-              Required Skills
+            <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+              {job.post_type === 'availability' ? t('servicesOffered') : t('requiredSkills')}
             </p>
-            <ul className="text-sm text-muted-foreground space-y-1.5">
+            <ul className="space-y-1.5 text-sm text-muted-foreground">
               {job.required_skills.slice(0, 2).map((skill, index) => (
-                <li key={index} className="flex items-start gap-2">
-                  <span className="text-primary shrink-0">•</span>
-                  <span className="leading-relaxed">{skill}</span>
+                <li key={`${skill}-${index}`} className="flex items-start gap-2">
+                  <span className="shrink-0 text-primary">•</span>
+                  <span>{skill}</span>
                 </li>
               ))}
-              {job.required_skills.length > 2 && (
-                <li className="text-xs text-muted-foreground italic">
-                  +{job.required_skills.length - 2} more skill
-                  {job.required_skills.length - 2 !== 1 ? 's' : ''}
-                </li>
-              )}
             </ul>
           </div>
         )}
       </CardContent>
 
       {!hideFooter && (
-        <CardFooter className="pt-4 gap-2">
-          <Button
-            className="flex-1 bg-primary hover:bg-primary/90"
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              onApply?.(job.id)
-            }}
-            disabled={job.status !== 'published' || job.is_deadline_passed}
-          >
-            {job.is_deadline_passed ? t('closed') : t('applyNow')}
-          </Button>
-          <Button
-            variant="outline"
-            className="shrink-0"
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              onViewDetails?.(job.id)
-            }}
-          >
-            <ExternalLink className="w-4 h-4 mr-2" />
-            {t('viewApplication')}
-          </Button>
+        <CardFooter className="flex-col items-stretch gap-2 pt-4">
+          <div className="flex gap-2">
+            <Button
+              className="flex-1"
+              disabled={interaction.primaryAction === 'unavailable'}
+              onClick={(event) => stopAndRun(event, handlePrimaryAction)}
+            >
+              {interaction.primaryAction === 'manage' ? (
+                <BriefcaseBusiness className="mr-2 h-4 w-4" />
+              ) : interaction.primaryAction === 'contact' ? (
+                <MessageCircle className="mr-2 h-4 w-4" />
+              ) : null}
+              {primaryLabel}
+            </Button>
+            <Button variant="outline" onClick={(event) => stopAndRun(event, viewDetails)}>
+              <ExternalLink className="mr-2 h-4 w-4" />
+              {t('viewDetails')}
+            </Button>
+          </div>
+          {interaction.reason && interaction.primaryAction === 'unavailable' && (
+            <p className="text-xs text-muted-foreground">
+              {t(`interactionReasons.${interaction.reason}`)}
+            </p>
+          )}
         </CardFooter>
       )}
     </Card>
+  )
+}
+
+function CreatorAvatar({ job, name }: { job: JobPost; name: string }) {
+  return (
+    <Avatar className="h-14 w-14 rounded-md border-2 border-border transition-colors group-hover:border-primary">
+      <AvatarImage src={resolveMediaUrl(job.creator_avatar_url || job.creator_avatar)} alt={name} />
+      <AvatarFallback className="rounded-md bg-muted font-semibold text-muted-foreground">
+        {name
+          .split(' ')
+          .map((word) => word[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2)}
+      </AvatarFallback>
+    </Avatar>
   )
 }
 

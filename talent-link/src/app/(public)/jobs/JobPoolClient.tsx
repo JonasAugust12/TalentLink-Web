@@ -4,7 +4,12 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { jobService } from '@/services/jobService'
 import { userService } from '@/services/userService'
-import { createPublishedCreatorJobFilters } from '@/lib/jobFilters'
+import {
+  CREATOR_JOB_FILTER_PAGE_SIZE,
+  applyCreatorIdentityToJobs,
+  createPublishedCreatorJobFilters,
+  filterJobsByCreator,
+} from '@/lib/jobFilters'
 import { normalizeJobSearchPosts } from '@/lib/jobAdapters'
 import type { JobSearchRequest } from '@/types/job'
 import { useSavedJobs } from '@/hooks/useSavedJobs'
@@ -86,7 +91,7 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
     try {
       if (creatorIdFilter) {
         const response = await jobService.listJobs({
-          ...createPublishedCreatorJobFilters(creatorIdFilter, 20),
+          ...createPublishedCreatorJobFilters(creatorIdFilter, CREATOR_JOB_FILTER_PAGE_SIZE),
           ...(selectedGenre !== 'all' ? { genres: [selectedGenre] } : {}),
           ...(selectedLocation !== 'all' ? { location: selectedLocation } : {}),
           ...(selectedLocationType !== 'all' ? { location_type: selectedLocationType } : {}),
@@ -94,14 +99,22 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
           ...(budgetRange[0] > BUDGET_RANGE_DEFAULT[0] ? { budget_min: budgetRange[0] } : {}),
           ...(budgetRange[1] < BUDGET_RANGE_DEFAULT[1] ? { budget_max: budgetRange[1] } : {}),
         })
+        const filteredCreatorJobs = filterJobsByCreator(response.posts, creatorIdFilter)
+        const creatorUsername = filteredCreatorJobs.find(
+          (job) => job.creator_username,
+        )?.creator_username
+        const creator = creatorUsername
+          ? await userService.getUserByUsername(creatorUsername).catch(() => null)
+          : await userService.getUser(creatorIdFilter).catch(() => null)
+        const creatorJobs = applyCreatorIdentityToJobs(filteredCreatorJobs, creator)
         const query = debouncedSearch.trim().toLowerCase()
         const nextJobs = query
-          ? response.posts.filter((job) =>
+          ? creatorJobs.filter((job) =>
               [job.title, job.brief_description, job.description]
                 .filter(Boolean)
                 .some((value) => value?.toLowerCase().includes(query)),
             )
-          : response.posts
+          : creatorJobs
 
         setJobs(nextJobs)
         return
@@ -180,7 +193,7 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
     // Skip initial fetch if we have initial data and it's the first render
     // CAUTION: If initialData is filtered/sorted differently than default state, we might mismatch.
     // Assuming page.tsx provides data matching default 'all' state.
-    if (isFirstRender.current && initialJobs.length > 0) {
+    if (isFirstRender.current && initialJobs.length > 0 && !creatorIdFilter) {
       isFirstRender.current = false
       return
     }
@@ -190,7 +203,7 @@ const JobPoolClient = ({ initialJobs = [] }: JobPoolClientProps) => {
     } else {
       setLoading(false)
     }
-  }, [activeTab, fetchJobs, initialJobs.length])
+  }, [activeTab, creatorIdFilter, fetchJobs, initialJobs.length])
 
   // Load genres from API (independent of current job list)
   useEffect(() => {

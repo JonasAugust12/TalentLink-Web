@@ -7,6 +7,8 @@ interface JobStub {
   id: string
   created_at: string
   updated_at: string
+  status?: string
+  visibility?: string
 }
 
 interface UserStub {
@@ -137,19 +139,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Dynamic routes: Jobs
   let jobRoutes: MetadataRoute.Sitemap = []
   try {
-    const res = await fetch(`${apiUrl}/posts?page=1&page_size=1000&status=published`, {
-      next: { revalidate: 3600 },
-    })
+    const res = await fetch(
+      `${apiUrl}/posts?page=1&page_size=1000&status=published&visibility=public`,
+      { next: { revalidate: 3600 } },
+    )
     if (res.ok) {
       const data = await res.json()
       const jobs = data.data?.posts || data.posts || []
 
-      jobRoutes = jobs.map((job: JobStub) => ({
-        url: `${baseUrl}/jobs/${job.id}`,
-        lastModified: new Date(job.updated_at || job.created_at),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-      }))
+      jobRoutes = jobs
+        .filter(
+          (job: JobStub) =>
+            (!job.status || job.status === 'published') &&
+            (!job.visibility || job.visibility === 'public'),
+        )
+        .map((job: JobStub) => ({
+          url: `${baseUrl}/jobs/${job.id}`,
+          lastModified: new Date(job.updated_at || job.created_at),
+          changeFrequency: 'weekly' as const,
+          priority: 0.7,
+        }))
     }
   } catch (error) {
     console.error('Error generating job sitemap:', error)

@@ -29,6 +29,9 @@ export function JobEditorCompensation({
   const t = useTranslations('PostJob')
   const tOptions = useTranslations('options')
   const { setValue, values } = controller
+  const salaryInvalid =
+    controller.showValidationErrors &&
+    controller.validationIssues.some((issue) => issue.fieldId === 'job-salary-min')
 
   return (
     <div className="space-y-4">
@@ -45,6 +48,7 @@ export function JobEditorCompensation({
             min={0}
             value={values.salaryMin}
             required
+            aria-invalid={salaryInvalid}
             disabled={disabled}
             onChange={(event) => setValue('salaryMin', event.target.value)}
           />

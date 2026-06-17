@@ -74,3 +74,14 @@ export function formatJobSalary(
 
   return `${range} / ${periodMap[job.payment_type]}${negotiable}`
 }
+
+export function formatJobDateForSchema(value?: string): string | undefined {
+  if (!value) return undefined
+  const backendDate = value.match(/^(\d{2})-(\d{2})-(\d{4})$/)
+  if (backendDate) {
+    const [, day, month, year] = backendDate
+    return `${year}-${month}-${day}`
+  }
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+}

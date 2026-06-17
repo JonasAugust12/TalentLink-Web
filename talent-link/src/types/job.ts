@@ -16,6 +16,7 @@ export interface JobPost {
   creator_display_name?: string
   creator_username?: string
   creator_avatar?: string
+  creator_avatar_url?: string
 
   // Location
   location?: string
@@ -61,6 +62,12 @@ export interface JobPost {
   // Computed
   can_accept_submissions?: boolean
   is_deadline_passed?: boolean
+
+  // Authenticated viewer state (additive backend contract)
+  viewer_is_owner?: boolean
+  viewer_has_applied?: boolean
+  viewer_submission_id?: string
+  viewer_submission_status?: MySubmissionItem['status']
 
   // Relations (optional)
   assets?: AssetResponse[]
@@ -167,9 +174,9 @@ export interface JobPostFilters {
 
 // Submission Types
 export interface CreateSubmissionRequest {
-  demo_file: string // Required - URL to demo file
-  full_name?: string
-  email?: string
+  demo_file?: string
+  full_name: string
+  email: string
   phone_number?: string
   cover_letter?: string
   portfolio_links?: string[]
@@ -179,7 +186,7 @@ export interface SubmissionResponse {
   id: string
   pool_id: string
   creator_id: string
-  demo_file: string
+  demo_file?: string
   full_name?: string
   email?: string
   phone_number?: string
@@ -243,7 +250,7 @@ export interface MySubmissionItem {
     submission_deadline?: string
     total_submissions?: number
   }
-  demo_file: string
+  demo_file?: string
   cover_letter?: string
   portfolio_links?: string[]
   status: 'pending_review' | 'under_review' | 'accepted' | 'rejected' | 'skipped' | 'withdrawn'

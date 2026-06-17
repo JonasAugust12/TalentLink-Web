@@ -97,11 +97,17 @@ export const jobService = {
     return unwrapApiData<SubmissionResponse>(res.data)
   },
 
-  uploadSubmissionMedia: async (file: File): Promise<MediaResponse> => {
+  uploadSubmissionMedia: async (
+    file: File,
+    onProgress?: (progress: number) => void,
+  ): Promise<MediaResponse> => {
     const formData = new FormData()
     formData.append('file', file)
     const res = await axiosClient.post('/submissions/media', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (event) => {
+        if (event.total && onProgress) onProgress(Math.round((event.loaded / event.total) * 100))
+      },
     })
     return unwrapApiData<MediaResponse>(res.data)
   },

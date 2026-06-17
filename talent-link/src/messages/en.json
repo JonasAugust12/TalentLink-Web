@@ -706,6 +706,7 @@
     "summary": {
       "count": "{count} applications"
     },
+    "pagination": "Page {page} of {totalPages}",
     "error": {
       "loadFailed": "Unable to load your applications right now.",
       "toast": "Unable to load your applications.",
@@ -732,7 +733,18 @@
     },
     "actions": {
       "viewJob": "View Job",
-      "viewApplication": "View Application"
+      "viewApplication": "View Application",
+      "withdraw": "Withdraw"
+    },
+    "withdraw": {
+      "title": "Withdraw application?",
+      "description": "Your application for “{title}” will be withdrawn permanently. You cannot apply to this job again.",
+      "thisJob": "this job",
+      "cancel": "Keep application",
+      "confirm": "Withdraw application",
+      "processing": "Withdrawing...",
+      "success": "Application withdrawn.",
+      "error": "Unable to withdraw this application."
     }
   },
   "ApplicationStatus": {
@@ -860,7 +872,9 @@
       "compensation": "Compensation",
       "applications": "Applications",
       "deadline": "Deadline",
-      "negotiable": "Negotiable"
+      "negotiable": "Negotiable",
+      "responseMode": "Response mode",
+      "contactOnly": "Contact only"
     },
     "actions": {
       "viewDetails": "View Details",
@@ -1305,6 +1319,37 @@
       "keyRequirements": "Key Requirements",
       "benefits": "Benefits",
       "postType": "Post Type",
+      "postTypeDescription": "Choose how people should respond to this listing.",
+      "postTypes": {
+        "job_offer": {
+          "label": "Job",
+          "description": "A structured role with an application and review process.",
+          "noticeTitle": "Application-based hiring",
+          "noticeDescription": "Visitors can apply, attach a demo, and track their application status."
+        },
+        "gig": {
+          "label": "Gig",
+          "description": "A short-term, project, session, or one-time engagement.",
+          "noticeTitle": "Applications for a defined engagement",
+          "noticeDescription": "Add the date, expectations, and payment clearly so talent can decide quickly."
+        },
+        "availability": {
+          "label": "Talent Availability",
+          "description": "Advertise that you are available for bookings or collaboration.",
+          "noticeTitle": "Contact-only listing",
+          "noticeDescription": "Visitors will see Contact Talent instead of Apply. No applications or applicant queue will be created."
+        }
+      },
+      "opportunityDetailsTitle": "Opportunity details",
+      "opportunityDetailsDescription": "Explain the work, expectations, timing, and outcome.",
+      "availabilityDetailsTitle": "Availability details",
+      "availabilityDetailsDescription": "Describe the services you offer and the collaborations you want.",
+      "availabilityTitle": "Availability headline",
+      "availabilityDescription": "Services and availability",
+      "servicesOffered": "Services offered",
+      "preferredCollaborations": "Preferred collaborations",
+      "classificationTitle": "Location and fit",
+      "classificationDescription": "Help the right people understand where and how the collaboration works.",
       "roleType": "Role Type",
       "locationLabel": "Location",
       "employmentType": "Employment Type",
@@ -1321,6 +1366,15 @@
       "autoNotify": "Auto-notify matches",
       "autoNotifyDescription": "Automatically notify suitable candidates.",
       "closedStatus": "Closed",
+      "validationTitle": "Review these fields before continuing",
+      "saveDraft": "Save draft",
+      "publishNow": "Publish now",
+      "updateLive": "Update live post",
+      "draftNotice": "Drafts stay private until you publish them.",
+      "liveUpdateNotice": "Saved changes become visible on the live listing immediately.",
+      "discardTitle": "Discard unsaved changes?",
+      "discardDescription": "Your changes have not been saved and will be lost.",
+      "discardAction": "Discard changes",
       "removeRequirement": "Remove requirement",
       "removeBenefit": "Remove benefit",
       "submitButton": "Post Job",
@@ -1340,6 +1394,9 @@
       "descMinLength": "Description must be at least 20 characters.",
       "fillRequired": "Please fill in all required fields.",
       "success": "Job posted successfully!",
+      "draftSuccess": "Draft saved successfully.",
+      "publishSuccess": "Job published successfully.",
+      "publishFailedDraftSaved": "The post was saved as a draft, but it could not be published.",
       "createError": "Unable to create job posting. Please try again later.",
       "selectGenre": "Select at least one genre.",
       "validation": {
@@ -1388,11 +1445,17 @@
       "portfolioLinks": "Portfolio/video links (YouTube, SoundCloud, etc.)",
       "portfolioPlaceholder": "https://...",
       "addPortfolioLink": "Add another link",
+      "removePortfolioLink": "Remove portfolio link",
+      "invalidPortfolioLink": "Enter a complete URL beginning with http:// or https://: {link}",
       "about": "About yourself",
       "aboutPlaceholder": "Share your experience, skills, and why you're a good fit for this position...",
-      "attachments": "Attach demo files",
+      "attachments": "Demo file",
+      "optional": "optional",
+      "chooseFile": "Choose demo file",
       "chooseFiles": "Choose files",
-      "attachmentHint": "Upload audio demos, video performances, CV, or portfolio. At least one file is required. Max 10MB per file.",
+      "attachmentHint": "Optionally upload one audio demo, performance video, CV, or portfolio file. Maximum 10MB.",
+      "removeAttachment": "Remove demo file",
+      "uploadProgress": "Uploading {progress}%",
       "attachmentRequired": "Please attach at least one demo file (audio, video, or document).",
       "fileTooLarge": "{fileName} is too large. Max size is 10MB.",
       "uploadFailed": "Failed to upload {fileName}",
@@ -1405,15 +1468,29 @@
       "submit": "Submit application"
     },
     "descriptionTitle": "Job Description",
+    "availabilityDescriptionTitle": "Services and Availability",
     "schedule": "Schedule",
     "requiredSkills": "Required Skills",
+    "servicesOffered": "Services Offered",
     "benefits": "Benefits",
+    "preferredCollaborations": "Preferred Collaborations",
     "additionalInfo": "Additional Information",
     "applyNow": "Apply Now",
     "apply": "Apply",
     "save": "Save",
     "saved": "Saved",
     "share": "Share",
+    "shareSuccess": "Job link shared.",
+    "shareError": "Unable to share this job.",
+    "saveJob": "Save job",
+    "removeSavedJob": "Remove saved job",
+    "viewCreatorProfile": "View {name}'s profile",
+    "viewDetails": "View details",
+    "manageJob": "Manage job",
+    "viewApplicants": "View applications",
+    "contactTalent": "Contact talent",
+    "applicationsUnavailable": "Applications unavailable",
+    "checkingApplication": "Checking application",
     "viewApplications": "View My Applications",
     "viewApplication": "View Details",
     "applicationStatus": "Application Status",
@@ -1425,6 +1502,20 @@
     "projectDeadline": "Project Deadline",
     "applicationDeadline": "Application Deadline",
     "totalApplications": "Total applications received",
+    "interactionReasons": {
+      "owner": "You created this listing.",
+      "availability": "This is a contact-only availability listing.",
+      "already_applied": "You have already applied to this job.",
+      "withdrawn": "You withdrew your application and cannot apply again.",
+      "not_published": "This listing is not currently accepting applications.",
+      "deadline_passed": "The application deadline has passed.",
+      "capacity_reached": "This listing has reached its application limit.",
+      "applications_closed": "The creator has stopped accepting applications."
+    },
+    "closedNotice": {
+      "title": "This listing is closed",
+      "description": "It remains available for reference, but it no longer accepts applications."
+    },
     "jobNotFound": "Job Not Found",
     "jobNotFoundDesc": "The job you are looking for does not exist.",
     "backToJobs": "Back to Jobs",

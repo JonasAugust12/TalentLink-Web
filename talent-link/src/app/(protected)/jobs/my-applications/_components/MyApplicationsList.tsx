@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Briefcase, Eye, FileText } from 'lucide-react'
+import { Briefcase, ChevronLeft, ChevronRight, Eye, FileText, Undo2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { ApplicationStatusBadge } from '../../_components/ApplicationStatusBadge'
@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatApplicationDate, type ApplicationStatusFilter } from '@/lib/jobApplications'
 import type { MySubmissionItem } from '@/types/job'
 
-const FILTERS = ['all', 'pending_review', 'accepted', 'rejected'] as const
+const FILTERS = ['all', 'pending_review', 'accepted', 'rejected', 'withdrawn'] as const
 
 interface MyApplicationsListProps {
   error: string | null
@@ -21,7 +21,12 @@ interface MyApplicationsListProps {
   onFilterChange: (filter: ApplicationStatusFilter) => void
   onOpenDetail: (id: string) => void
   onRetry: () => void
+  onWithdraw: (submission: MySubmissionItem) => void
+  page: number
   submissions: MySubmissionItem[]
+  totalPages: number
+  totalResults: number
+  onPageChange: (page: number) => void
 }
 
 export function MyApplicationsList({
@@ -31,7 +36,12 @@ export function MyApplicationsList({
   onFilterChange,
   onOpenDetail,
   onRetry,
+  onWithdraw,
+  page,
   submissions,
+  totalPages,
+  totalResults,
+  onPageChange,
 }: MyApplicationsListProps) {
   const locale = useLocale()
   const t = useTranslations('MyApplications')
@@ -45,7 +55,7 @@ export function MyApplicationsList({
           onValueChange={(value) => onFilterChange(value as ApplicationStatusFilter)}
         >
           <div className="flex flex-col gap-4 border-b p-4 md:flex-row md:items-center md:justify-between">
-            <TabsList className="grid w-full max-w-md grid-cols-4">
+            <TabsList className="grid h-auto w-full max-w-xl grid-cols-2 sm:grid-cols-5">
               {FILTERS.map((status) => (
                 <TabsTrigger key={status} value={status}>
                   {t(`tabs.${status}`)}
@@ -53,7 +63,7 @@ export function MyApplicationsList({
               ))}
             </TabsList>
             <p className="text-sm text-muted-foreground">
-              {t('summary.count', { count: submissions.length })}
+              {t('summary.count', { count: totalResults })}
             </p>
           </div>
 
@@ -132,9 +142,40 @@ export function MyApplicationsList({
                         <FileText className="mr-2 h-4 w-4" />
                         {t('actions.viewApplication')}
                       </Button>
+                      {submission.can_withdraw && (
+                        <Button variant="outline" onClick={() => onWithdraw(submission)}>
+                          <Undo2 className="mr-2 h-4 w-4" />
+                          {t('actions.withdraw')}
+                        </Button>
+                      )}
                     </div>
                   </article>
                 ))}
+              </div>
+            )}
+            {!loading && !error && totalPages > 1 && (
+              <div className="flex items-center justify-between border-t p-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => onPageChange(page - 1)}
+                >
+                  <ChevronLeft className="mr-2 h-4 w-4" />
+                  {tCommon('previous')}
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  {t('pagination', { page, totalPages })}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= totalPages}
+                  onClick={() => onPageChange(page + 1)}
+                >
+                  {tCommon('next')}
+                  <ChevronRight className="ml-2 h-4 w-4" />
+                </Button>
               </div>
             )}
           </TabsContent>

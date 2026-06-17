@@ -6,6 +6,8 @@ import {
   formatJobDateForApi,
   formatJobDateForInput,
   getJobEditorValidationError,
+  getJobEditorValidationIssues,
+  parseJobEditorSubmitAction,
   toJobEditorPayload,
 } from './jobEditor'
 
@@ -58,6 +60,14 @@ describe('job editor helpers', () => {
     expect(getJobEditorValidationError(values)).toBe('salaryRange')
   })
 
+  it('returns field targets for inline validation', () => {
+    const issues = getJobEditorValidationIssues(createEmptyJobEditorValues())
+
+    expect(issues.map((issue) => issue.fieldId)).toEqual(
+      expect.arrayContaining(['job-title', 'job-description', 'job-location', 'job-salary-min']),
+    )
+  })
+
   it('builds a trimmed API payload', () => {
     const values = createEmptyJobEditorValues()
     Object.assign(values, {
@@ -79,5 +89,15 @@ describe('job editor helpers', () => {
       required_skills: ['Own equipment'],
       visibility: 'public',
     })
+    expect(toJobEditorPayload({ ...values, postType: 'availability' })).toMatchObject({
+      auto_notify: false,
+      submission_deadline: undefined,
+    })
+  })
+
+  it('parses explicit publishing actions safely', () => {
+    expect(parseJobEditorSubmitAction('save_draft')).toBe('save_draft')
+    expect(parseJobEditorSubmitAction('update_live')).toBe('update_live')
+    expect(parseJobEditorSubmitAction('unexpected')).toBe('publish')
   })
 })

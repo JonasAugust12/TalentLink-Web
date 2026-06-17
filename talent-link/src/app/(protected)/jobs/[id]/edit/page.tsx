@@ -14,7 +14,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { toJobEditorPayload, type JobEditorValidationError } from '@/lib/jobEditor'
+import {
+  parseJobEditorSubmitAction,
+  toJobEditorPayload,
+  type JobEditorValidationError,
+} from '@/lib/jobEditor'
 import { jobService } from '@/services/jobService'
 import { userService } from '@/services/userService'
 import type { JobPost } from '@/types/job'
@@ -92,20 +96,40 @@ export default function JobEditPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const action = parseJobEditorSubmitAction(
+      (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value'),
+    )
     if (isClosed) {
       toast.error(t('edit.closedError'))
       return
     }
+    if (!job) {
+      toast.error(t('edit.loadError'))
+      return
+    }
     if (controller.validationError) {
+      controller.revealValidationErrors()
       showValidationError(controller.validationError)
+      const firstField = controller.validationIssues[0]?.fieldId
+      requestAnimationFrame(() => document.getElementById(firstField)?.focus())
       return
     }
 
     setSubmitting(true)
     try {
       await jobService.updateJob(jobId, toJobEditorPayload(controller.values))
-      toast.success(t('edit.success'))
-      router.push(`/jobs/${jobId}`)
+      if (job.status === 'draft' && action === 'publish') {
+        await jobService.publishJob(jobId)
+      }
+      controller.markClean()
+      toast.success(
+        job.status === 'draft' && action === 'save_draft'
+          ? t('messages.draftSuccess')
+          : t('edit.success'),
+      )
+      router.push(
+        job.status === 'draft' && action === 'save_draft' ? '/jobs/my-posts' : `/jobs/${jobId}`,
+      )
     } catch (updateError) {
       toast.error(updateError instanceof Error ? updateError.message : t('edit.updateError'))
     } finally {
@@ -150,12 +174,14 @@ export default function JobEditPage() {
       backHref="/jobs/my-posts"
       backLabel={tCommon('back')}
       action={
-        <Button variant="outline" size="lg" asChild>
-          <Link href={`/jobs/${jobId}`}>
-            <Eye className="mr-2 h-4 w-4" />
-            {t('edit.viewJob')}
-          </Link>
-        </Button>
+        job.status !== 'draft' ? (
+          <Button variant="outline" size="lg" asChild>
+            <Link href={`/jobs/${jobId}`}>
+              <Eye className="mr-2 h-4 w-4" />
+              {t('edit.viewJob')}
+            </Link>
+          </Button>
+        ) : undefined
       }
     >
       <div className="space-y-6">
@@ -178,12 +204,13 @@ export default function JobEditPage() {
         )}
 
         <JobEditorForm
-          cancelHref={`/jobs/${jobId}`}
+          cancelHref={job.status === 'draft' ? '/jobs/my-posts' : `/jobs/${jobId}`}
           controller={controller}
           disabled={isClosed}
           genres={genres}
           loadingGenres={loadingGenres}
           mode="edit"
+          status={job.status}
           submitting={submitting}
           onSubmit={handleSubmit}
         />

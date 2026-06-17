@@ -41,4 +41,14 @@ describe('useJobEditorForm', () => {
     act(() => result.current.toggleGenre('Jazz'))
     expect(result.current.values.genres).toEqual(['Pop'])
   })
+
+  it('tracks dirty state and supports committing a saved snapshot', () => {
+    const { result } = renderHook(() => useJobEditorForm())
+
+    expect(result.current.isDirty).toBe(false)
+    act(() => result.current.setValue('title', 'Weekend gig'))
+    expect(result.current.isDirty).toBe(true)
+    act(() => result.current.markClean())
+    expect(result.current.isDirty).toBe(false)
+  })
 })

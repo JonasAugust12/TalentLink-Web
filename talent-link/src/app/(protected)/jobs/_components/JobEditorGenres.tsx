@@ -27,7 +27,7 @@ export function JobEditorGenres({
 
   return (
     <>
-      <div className="space-y-4">
+      <div id="job-genres" className="space-y-4" tabIndex={-1}>
         <Label>{t('form.genres')} *</Label>
         {loading ? (
           <div className="flex flex-wrap gap-2">
@@ -57,25 +57,27 @@ export function JobEditorGenres({
             })}
           </div>
         )}
-        {values.genres.length === 0 && (
+        {controller.showValidationErrors && values.genres.length === 0 && (
           <p className="text-xs text-destructive">{t('messages.selectGenre')}</p>
         )}
       </div>
 
-      <div className="flex items-start gap-2 rounded-md border border-dashed border-border/60 p-3">
-        <input
-          id="job-auto-notify"
-          type="checkbox"
-          className="mt-0.5 h-4 w-4 rounded border border-border accent-primary"
-          checked={values.autoNotify}
-          disabled={disabled}
-          onChange={(event) => setValue('autoNotify', event.target.checked)}
-        />
-        <div className="space-y-0.5">
-          <Label htmlFor="job-auto-notify">{t('form.autoNotify')}</Label>
-          <p className="text-xs text-muted-foreground">{t('form.autoNotifyDescription')}</p>
+      {values.postType !== 'availability' && (
+        <div className="flex items-start gap-2 rounded-md border border-dashed border-border/60 p-3">
+          <input
+            id="job-auto-notify"
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 rounded border border-border accent-primary"
+            checked={values.autoNotify}
+            disabled={disabled}
+            onChange={(event) => setValue('autoNotify', event.target.checked)}
+          />
+          <div className="space-y-0.5">
+            <Label htmlFor="job-auto-notify">{t('form.autoNotify')}</Label>
+            <p className="text-xs text-muted-foreground">{t('form.autoNotifyDescription')}</p>
+          </div>
         </div>
-      </div>
+      )}
     </>
   )
 }

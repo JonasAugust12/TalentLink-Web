@@ -138,6 +138,10 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
+# Local Playwright CLI snapshots and console captures
+.playwright-cli/
+**/.playwright-cli/
+
 # Local AI context, API specs, prompts, and backend handoff docs
 ai-context/
 api-specs/
