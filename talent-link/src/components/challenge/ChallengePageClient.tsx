@@ -1,15 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion, type Variants } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { RefreshCcw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { challengeService } from '@/services/challengeService'
-import type { Beat, Genre } from '@/types/challenge'
 import ChallengeHero from './ChallengeHero'
 import ChallengeCard from './ChallengeCard'
+import { useChallengeLanding } from './useChallengeLanding'
 
 const fadeInUp: Variants = {
   hidden: { opacity: 0, y: 16 },
@@ -24,55 +22,7 @@ const staggerContainer: Variants = {
 export default function ChallengePageClient() {
   const t = useTranslations('Challenge.landing')
   const tc = useTranslations('Challenge.common')
-  const [beats, setBeats] = useState<Beat[]>([])
-  const [genres, setGenres] = useState<Genre[]>([])
-  const [selectedGenre, setSelectedGenre] = useState<string | undefined>()
-  const [loadingBeats, setLoadingBeats] = useState(true)
-  const [loadingGenres, setLoadingGenres] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  const fetchBeats = useCallback(async (genre?: string) => {
-    setLoadingBeats(true)
-    setError(null)
-    try {
-      const response = await challengeService.listBeats({ genre, page: 1, page_size: 20 })
-      setBeats(response.beats ?? [])
-    } catch (err) {
-      console.error('Failed to load beats', err)
-      setBeats([])
-      setError(t('loadError'))
-    } finally {
-      setLoadingBeats(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    const fetchGenres = async () => {
-      setLoadingGenres(true)
-      try {
-        const response = await challengeService.listGenres()
-        setGenres(response.genres ?? [])
-      } catch (err) {
-        console.error('Failed to load genres', err)
-        setGenres([])
-      } finally {
-        setLoadingGenres(false)
-      }
-    }
-
-    fetchGenres()
-  }, [])
-
-  useEffect(() => {
-    fetchBeats(selectedGenre)
-  }, [fetchBeats, selectedGenre])
-
-  const heroBeat = useMemo(() => {
-    return beats.reduce<Beat | undefined>((topBeat, beat) => {
-      if (!topBeat) return beat
-      return beat.entry_count > topBeat.entry_count ? beat : topBeat
-    }, undefined)
-  }, [beats])
+  const landing = useChallengeLanding({ loadError: t('loadError') })
 
   return (
     <div className="relative overflow-hidden bg-background">
@@ -86,7 +36,7 @@ export default function ChallengePageClient() {
         animate="show"
       >
         <motion.div variants={fadeInUp}>
-          <ChallengeHero beat={heroBeat} loading={loadingBeats} />
+          <ChallengeHero beat={landing.heroBeat} loading={landing.loadingBeats} />
         </motion.div>
 
         <motion.section className="mt-16" variants={fadeInUp}>
@@ -106,40 +56,40 @@ export default function ChallengePageClient() {
           <div className="mb-8 flex flex-wrap gap-3">
             <Button
               type="button"
-              variant={!selectedGenre ? 'default' : 'outline'}
+              variant={!landing.selectedGenre ? 'default' : 'outline'}
               className="shrink-0 rounded-full"
-              onClick={() => setSelectedGenre(undefined)}
+              onClick={() => landing.setSelectedGenre(undefined)}
             >
               {tc('all')}
             </Button>
-            {loadingGenres
+            {landing.loadingGenres
               ? [0, 1, 2, 3].map((item) => (
                   <span key={item} className="h-10 w-24 animate-pulse rounded-full bg-muted/70" />
                 ))
-              : genres.map((genre) => (
+              : landing.genres.map((genre) => (
                   <Button
                     key={genre.id}
                     type="button"
-                    variant={selectedGenre === genre.name ? 'default' : 'outline'}
+                    variant={landing.selectedGenre === genre.name ? 'default' : 'outline'}
                     className="shrink-0 rounded-full"
-                    onClick={() => setSelectedGenre(genre.name)}
+                    onClick={() => landing.setSelectedGenre(genre.name)}
                   >
                     {genre.name}
                   </Button>
                 ))}
           </div>
 
-          {error ? (
+          {landing.error ? (
             <Card className="border-border/40 bg-card/70 backdrop-blur-sm">
               <CardContent className="flex flex-col items-center gap-4 p-8 text-center">
-                <p className="text-muted-foreground">{error}</p>
-                <Button className="gap-2" onClick={() => fetchBeats(selectedGenre)}>
+                <p className="text-muted-foreground">{landing.error}</p>
+                <Button className="gap-2" onClick={() => landing.fetchBeats(landing.selectedGenre)}>
                   <RefreshCcw className="h-4 w-4" />
                   {tc('tryAgain')}
                 </Button>
               </CardContent>
             </Card>
-          ) : loadingBeats ? (
+          ) : landing.loadingBeats ? (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2, 3, 4, 5].map((item) => (
                 <Card
@@ -177,9 +127,9 @@ export default function ChallengePageClient() {
                 </Card>
               ))}
             </div>
-          ) : beats.length > 0 ? (
+          ) : landing.beats.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {beats.map((beat) => (
+              {landing.beats.map((beat) => (
                 <ChallengeCard key={beat.id} beat={beat} />
               ))}
             </div>
