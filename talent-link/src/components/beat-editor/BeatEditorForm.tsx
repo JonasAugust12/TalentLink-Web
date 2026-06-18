@@ -3,16 +3,8 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import type { UpdateBeatPayload } from '@/types/challenge'
-
-export interface BeatEditorFormState {
-  title: string
-  description: string
-  genre: string
-  bpm: string
-  key_signature: string
-  is_active: boolean
-}
+import { getUpdateBeatPayload, type BeatEditorFormState } from './beatEditorHelpers'
+export type { BeatEditorFormState } from './beatEditorHelpers'
 
 interface BeatEditorFormProps {
   mode: 'create' | 'edit'
@@ -34,16 +26,7 @@ const keyPresets = [
   'B Minor',
 ]
 
-export function toUpdateBeatPayload(value: BeatEditorFormState): UpdateBeatPayload {
-  return {
-    title: value.title.trim(),
-    description: value.description.trim(),
-    genre: value.genre.trim(),
-    bpm: value.bpm ? Number(value.bpm) : undefined,
-    key_signature: value.key_signature.trim(),
-    is_active: value.is_active,
-  }
-}
+export const toUpdateBeatPayload = getUpdateBeatPayload
 
 export default function BeatEditorForm({ mode, value, onChange }: BeatEditorFormProps) {
   const t = useTranslations('Challenge.editor')

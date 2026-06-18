@@ -10,24 +10,23 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { challengeService } from '@/services/challengeService'
 import { useAuthStore } from '@/stores/authStore'
-import type { Beat, CreateBeatPayload } from '@/types/challenge'
+import type { Beat } from '@/types/challenge'
 import BeatAudioDropzone from './BeatAudioDropzone'
 import BeatCoverDropzone from './BeatCoverDropzone'
 import BeatEditorActions from './BeatEditorActions'
-import BeatEditorForm, { type BeatEditorFormState, toUpdateBeatPayload } from './BeatEditorForm'
+import BeatEditorForm from './BeatEditorForm'
+import {
+  canDeleteBeat,
+  getBeatEditorFormFromBeat,
+  getCreateBeatPayload,
+  getUpdateBeatPayload,
+  initialBeatEditorForm,
+  type BeatEditorFormState,
+} from './beatEditorHelpers'
 
 interface BeatEditorPageClientProps {
   mode: 'create' | 'edit'
   beatId?: string
-}
-
-const initialForm: BeatEditorFormState = {
-  title: '',
-  description: '',
-  genre: '',
-  bpm: '',
-  key_signature: '',
-  is_active: true,
 }
 
 export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageClientProps) {
@@ -37,7 +36,7 @@ export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageCli
   const tt = useTranslations('Challenge.toast')
   const user = useAuthStore((state) => state.user)
   const [beat, setBeat] = useState<Beat | null>(null)
-  const [form, setForm] = useState<BeatEditorFormState>(initialForm)
+  const [form, setForm] = useState<BeatEditorFormState>(initialBeatEditorForm)
   const [audioFile, setAudioFile] = useState<File | null>(null)
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [coverPreviewUrl, setCoverPreviewUrl] = useState('')
@@ -54,14 +53,7 @@ export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageCli
       const response = await challengeService.getBeat(beatId)
       setBeat(response)
       setCoverPreviewUrl(response.cover_image_url || '')
-      setForm({
-        title: response.title || '',
-        description: response.description || '',
-        genre: response.genre || '',
-        bpm: response.bpm ? String(response.bpm) : '',
-        key_signature: response.key_signature || '',
-        is_active: response.is_active,
-      })
+      setForm(getBeatEditorFormFromBeat(response))
     } catch (err) {
       console.error('Failed to load beat editor data', err)
       setError(t('loadError'))
@@ -81,7 +73,7 @@ export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageCli
     return () => URL.revokeObjectURL(url)
   }, [coverFile])
 
-  const canDelete = Boolean(mode === 'edit' && beat && user?.id === beat.creator_id)
+  const canDelete = canDeleteBeat({ beat, mode, userId: user?.id })
 
   const handleSubmit = async () => {
     const title = form.title.trim()
@@ -98,20 +90,16 @@ export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageCli
     const toastId = toast.loading(mode === 'create' ? tt('uploadingBeat') : tt('savingBeat'))
     try {
       if (mode === 'create') {
-        const payload: CreateBeatPayload = {
-          audio: audioFile as File,
-          title,
-          description: form.description.trim(),
-          genre: form.genre.trim(),
-          bpm: form.bpm ? Number(form.bpm) : undefined,
-          key_signature: form.key_signature.trim(),
-          cover_image: coverFile ?? undefined,
-        }
+        const payload = getCreateBeatPayload({
+          audioFile: audioFile as File,
+          coverFile,
+          form,
+        })
         const created = await challengeService.createBeat(payload)
         toast.success(tt('beatUploadSuccess'), { id: toastId })
         router.push(`/challenge/${created.id}`)
       } else if (beatId) {
-        const updated = await challengeService.updateBeat(beatId, toUpdateBeatPayload(form))
+        const updated = await challengeService.updateBeat(beatId, getUpdateBeatPayload(form))
         toast.success(tt('beatUpdateSuccess'), { id: toastId })
         router.push(`/challenge/${updated.id}`)
       }
