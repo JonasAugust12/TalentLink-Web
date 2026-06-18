@@ -26,7 +26,14 @@ import type { AdminUser } from '@/types/admin'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
-import { getAdminUserDisplayName, getNormalizedAdminUserStatus } from '@/lib/adminUsers'
+import {
+  formatAdminUserDate,
+  getAdminUserDisplayName,
+  getAdminUserInitial,
+  getAdminUserLocation,
+  getAdminUserStatusClass,
+  getNormalizedAdminUserStatus,
+} from '@/lib/adminUsers'
 import { cn } from '@/lib/utils'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import AdminProfileEditor from '@/components/profile/edit/AdminProfileEditor'
@@ -60,29 +67,6 @@ export default function AdminUserDetailPage() {
   }, [fetchUser])
 
   const userActions = useAdminUserActions({ onSuccess: fetchUser })
-
-  const getStatusColor = (status?: string | null) => {
-    const s = getNormalizedAdminUserStatus(status)
-    switch (s) {
-      case 'active':
-        return 'text-green-600 bg-green-500/10 border-green-500/20'
-      case 'banned':
-        return 'text-red-600 bg-red-500/10 border-red-500/20'
-      case 'inactive':
-        return 'text-yellow-600 bg-yellow-500/10 border-yellow-500/20'
-      default:
-        return 'text-muted-foreground bg-muted border-border'
-    }
-  }
-
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return '—'
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
-  }
 
   if (loading) {
     return (
@@ -123,6 +107,8 @@ export default function AdminUserDetailPage() {
     { label: t('youtube'), url: user.youtube_url, icon: Globe },
     { label: t('website'), url: user.website_url, icon: Globe },
   ].filter((link) => link.url)
+  const displayName = getAdminUserDisplayName(user)
+  const location = getAdminUserLocation(user)
 
   return (
     <div>
@@ -183,14 +169,14 @@ export default function AdminUserDetailPage() {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-primary">
-                        {getAdminUserDisplayName(user).charAt(0).toUpperCase()}
+                        {getAdminUserInitial(user)}
                       </div>
                     )}
                   </div>
 
                   {/* Name & Username */}
                   <div>
-                    <h2 className="text-xl font-bold">{getAdminUserDisplayName(user)}</h2>
+                    <h2 className="text-xl font-bold">{displayName}</h2>
                     <p className="text-sm text-muted-foreground">@{user.username}</p>
                   </div>
 
@@ -201,7 +187,7 @@ export default function AdminUserDetailPage() {
                     </Badge>
                     <Badge
                       variant="outline"
-                      className={cn('capitalize', getStatusColor(user.status))}
+                      className={cn('capitalize', getAdminUserStatusClass(user.status))}
                     >
                       {getNormalizedAdminUserStatus(user.status)}
                     </Badge>
@@ -233,10 +219,10 @@ export default function AdminUserDetailPage() {
                   )}
 
                   {/* Location */}
-                  {(user.city || user.country) && (
+                  {location && (
                     <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                       <MapPin className="w-4 h-4" />
-                      <span>{[user.city, user.country].filter(Boolean).join(', ')}</span>
+                      <span>{location}</span>
                     </div>
                   )}
 
@@ -244,7 +230,7 @@ export default function AdminUserDetailPage() {
                   <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     <Calendar className="w-4 h-4" />
                     <span>
-                      {t('joinedDate')}: {formatDate(user.created_at)}
+                      {t('joinedDate')}: {formatAdminUserDate(user.created_at)}
                     </span>
                   </div>
 
@@ -256,9 +242,7 @@ export default function AdminUserDetailPage() {
                         variant="outline"
                         size="sm"
                         className="w-full hover:bg-green-500/10 hover:text-green-600 hover:border-green-500/30"
-                        onClick={() =>
-                          userActions.requestAction(user.id, getAdminUserDisplayName(user), 'unban')
-                        }
+                        onClick={() => userActions.requestAction(user.id, displayName, 'unban')}
                         disabled={userActions.processing}
                       >
                         <ShieldCheck className="w-4 h-4 mr-2" />
@@ -269,9 +253,7 @@ export default function AdminUserDetailPage() {
                         variant="outline"
                         size="sm"
                         className="w-full hover:bg-red-500/10 hover:text-red-600 hover:border-red-500/30"
-                        onClick={() =>
-                          userActions.requestAction(user.id, getAdminUserDisplayName(user), 'ban')
-                        }
+                        onClick={() => userActions.requestAction(user.id, displayName, 'ban')}
                         disabled={userActions.processing || user.role === 'admin'}
                       >
                         <Ban className="w-4 h-4 mr-2" />
@@ -283,13 +265,7 @@ export default function AdminUserDetailPage() {
                         variant="outline"
                         size="sm"
                         className="w-full hover:bg-yellow-500/10 hover:text-yellow-600 hover:border-yellow-500/30"
-                        onClick={() =>
-                          userActions.requestAction(
-                            user.id,
-                            getAdminUserDisplayName(user),
-                            'unverify',
-                          )
-                        }
+                        onClick={() => userActions.requestAction(user.id, displayName, 'unverify')}
                         disabled={userActions.processing}
                       >
                         <ShieldOff className="w-4 h-4 mr-2" />
@@ -300,13 +276,7 @@ export default function AdminUserDetailPage() {
                         variant="outline"
                         size="sm"
                         className="w-full hover:bg-blue-500/10 hover:text-blue-600 hover:border-blue-500/30"
-                        onClick={() =>
-                          userActions.requestAction(
-                            user.id,
-                            getAdminUserDisplayName(user),
-                            'verify',
-                          )
-                        }
+                        onClick={() => userActions.requestAction(user.id, displayName, 'verify')}
                         disabled={userActions.processing}
                       >
                         <ShieldCheck className="w-4 h-4 mr-2" />
@@ -362,7 +332,7 @@ export default function AdminUserDetailPage() {
                       </p>
                       <Badge
                         variant="outline"
-                        className={cn('capitalize', getStatusColor(user.status))}
+                        className={cn('capitalize', getAdminUserStatusClass(user.status))}
                       >
                         {getNormalizedAdminUserStatus(user.status)}
                       </Badge>
@@ -393,14 +363,16 @@ export default function AdminUserDetailPage() {
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
                         {t('joinedDate')}
                       </p>
-                      <p className="text-sm font-medium">{formatDate(user.created_at)}</p>
+                      <p className="text-sm font-medium">{formatAdminUserDate(user.created_at)}</p>
                     </div>
                     {user.updated_at && (
                       <div>
                         <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
                           {t('lastUpdated')}
                         </p>
-                        <p className="text-sm font-medium">{formatDate(user.updated_at)}</p>
+                        <p className="text-sm font-medium">
+                          {formatAdminUserDate(user.updated_at)}
+                        </p>
                       </div>
                     )}
                   </div>
@@ -434,11 +406,7 @@ export default function AdminUserDetailPage() {
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
                         {t('location')}
                       </p>
-                      <p className="text-sm">
-                        {user.city || user.country
-                          ? [user.city, user.country].filter(Boolean).join(', ')
-                          : '—'}
-                      </p>
+                      <p className="text-sm">{location || '—'}</p>
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">
