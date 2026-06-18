@@ -1,132 +1,39 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { BarChart3, Heart, Plus, RefreshCcw, Trophy } from 'lucide-react'
-import { toast } from 'sonner'
+import { Plus, RefreshCcw, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import ScoreAnalysisDialog from '@/components/leaderboard/ScoreAnalysisDialog'
-import { challengeService } from '@/services/challengeService'
-import { useAuthStore } from '@/stores/authStore'
-import type { Beat, BeatLeaderboardEntry, BeatStatsResponse } from '@/types/challenge'
 import MyChallengeStats from './MyChallengeStats'
 import MyEntriesGrid from './MyEntriesGrid'
 import SavedChallengesList from './SavedChallengesList'
-
-const emptyStats: BeatStatsResponse = {
-  average_score: 0,
-  best_score: 0,
-  total_entries: 0,
-  total_votes_received: 0,
-  user_id: '',
-}
-
-function formatScore(value: number) {
-  if (!Number.isFinite(value)) return '0'
-  return Number.isInteger(value) ? String(value) : value.toFixed(1)
-}
+import { getMyChallengeStatCards } from './myChallengesHelpers'
+import { useMyChallengesDashboard } from './useMyChallengesDashboard'
 
 export default function MyChallengesPageClient() {
   const t = useTranslations('Challenge.my')
   const tc = useTranslations('Challenge.common')
   const tt = useTranslations('Challenge.toast')
-  const user = useAuthStore((state) => state.user)
-  const [stats, setStats] = useState<BeatStatsResponse>(emptyStats)
-  const [entries, setEntries] = useState<BeatLeaderboardEntry[]>([])
-  const [beats, setBeats] = useState<Beat[]>([])
-  const [selectedEntry, setSelectedEntry] = useState<BeatLeaderboardEntry | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  const loadDashboard = useCallback(async () => {
-    if (!user?.id) return
-    setLoading(true)
-    setError(null)
-    try {
-      const [statsResponse, entriesResponse, beatsResponse] = await Promise.all([
-        challengeService.getBeatStats(user.id),
-        challengeService.listMyBeatEntries({ page: 1, page_size: 20 }),
-        challengeService.listMyBeats({ page: 1, page_size: 20 }),
-      ])
-      setStats(statsResponse)
-      setEntries(entriesResponse.entries ?? [])
-      setBeats(beatsResponse.beats ?? [])
-    } catch (err) {
-      console.error('Failed to load challenge dashboard', err)
-      setError(t('loadError'))
-      setStats({ ...emptyStats, user_id: user.id })
-      setEntries([])
-      setBeats([])
-    } finally {
-      setLoading(false)
-    }
-  }, [user?.id])
-
-  useEffect(() => {
-    loadDashboard()
-  }, [loadDashboard])
-
-  const statCards = useMemo(
-    () => [
-      {
-        label: t('totalEntries'),
-        value: String(stats.total_entries),
-        meta: t('submitted'),
-        icon: Trophy,
-        tone: 'primary' as const,
-      },
-      {
-        label: t('bestScore'),
-        value: formatScore(stats.best_score),
-        meta: t('avg', { score: formatScore(stats.average_score) }),
-        icon: BarChart3,
-        tone: 'foreground' as const,
-      },
-      {
-        label: t('totalVotes'),
-        value: String(stats.total_votes_received),
-        meta: t('received'),
-        icon: Heart,
-        tone: 'accent' as const,
-      },
-    ],
-    [stats],
-  )
-
-  const handleVoteEntry = async (entry: BeatLeaderboardEntry) => {
-    try {
-      await challengeService.voteBeatEntry(entry.id)
-      setEntries((currentEntries) =>
-        currentEntries.map((item) =>
-          item.id === entry.id ? { ...item, vote_count: item.vote_count + 1 } : item,
-        ),
-      )
-      setSelectedEntry((currentEntry) =>
-        currentEntry?.id === entry.id
-          ? { ...currentEntry, vote_count: currentEntry.vote_count + 1 }
-          : currentEntry,
-      )
-      toast.success(tt('voteSuccess'))
-    } catch (err) {
-      console.error('Failed to vote entry', err)
-      toast.error(tt('voteError'))
-    }
-  }
-
-  const handleDeleteEntry = async (entry: BeatLeaderboardEntry) => {
-    try {
-      await challengeService.deleteBeatEntry(entry.id)
-      setEntries((currentEntries) => currentEntries.filter((item) => item.id !== entry.id))
-      setSelectedEntry((currentEntry) => (currentEntry?.id === entry.id ? null : currentEntry))
-      toast.success(tt('entryDeleteSuccess'))
-    } catch (err) {
-      console.error('Failed to delete entry', err)
-      toast.error(tt('entryDeleteError'))
-    }
-  }
+  const dashboard = useMyChallengesDashboard({
+    t: {
+      entryDeleteError: tt('entryDeleteError'),
+      entryDeleteSuccess: tt('entryDeleteSuccess'),
+      loadError: t('loadError'),
+      voteError: tt('voteError'),
+      voteSuccess: tt('voteSuccess'),
+    },
+  })
+  const statCards = getMyChallengeStatCards(dashboard.stats, {
+    avg: (values) => t('avg', values),
+    bestScore: t('bestScore'),
+    received: t('received'),
+    submitted: t('submitted'),
+    totalEntries: t('totalEntries'),
+    totalVotes: t('totalVotes'),
+  })
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
@@ -156,13 +63,13 @@ export default function MyChallengesPageClient() {
           </Button>
         </section>
 
-        {loading ? (
+        {dashboard.loading ? (
           <MyChallengesSkeleton />
-        ) : error ? (
+        ) : dashboard.error ? (
           <Card className="border-border/40 bg-card/70 backdrop-blur-sm">
             <CardContent className="flex min-h-80 flex-col items-center justify-center gap-4 p-8 text-center">
-              <p className="text-muted-foreground">{error}</p>
-              <Button className="gap-2" onClick={loadDashboard}>
+              <p className="text-muted-foreground">{dashboard.error}</p>
+              <Button className="gap-2" onClick={dashboard.loadDashboard}>
                 <RefreshCcw className="h-4 w-4" />
                 {tc('tryAgain')}
               </Button>
@@ -182,7 +89,7 @@ export default function MyChallengesPageClient() {
                     >
                       {t('myEntries')}
                       <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                        {entries.length}
+                        {dashboard.entries.length}
                       </span>
                     </TabsTrigger>
                     <TabsTrigger
@@ -191,16 +98,19 @@ export default function MyChallengesPageClient() {
                     >
                       {t('myChallenges')}
                       <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                        {beats.length}
+                        {dashboard.beats.length}
                       </span>
                     </TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="entries" className="mt-0">
-                    <MyEntriesGrid entries={entries} onSelectEntry={setSelectedEntry} />
+                    <MyEntriesGrid
+                      entries={dashboard.entries}
+                      onSelectEntry={dashboard.setSelectedEntry}
+                    />
                   </TabsContent>
                   <TabsContent value="challenges" className="mt-0">
-                    <SavedChallengesList challenges={beats} />
+                    <SavedChallengesList challenges={dashboard.beats} />
                   </TabsContent>
                 </Tabs>
               </CardContent>
@@ -210,14 +120,14 @@ export default function MyChallengesPageClient() {
       </div>
 
       <ScoreAnalysisDialog
-        entry={selectedEntry}
-        currentUserId={user?.id}
-        open={Boolean(selectedEntry)}
+        entry={dashboard.selectedEntry}
+        currentUserId={dashboard.currentUserId}
+        open={Boolean(dashboard.selectedEntry)}
         onOpenChange={(open) => {
-          if (!open) setSelectedEntry(null)
+          if (!open) dashboard.setSelectedEntry(null)
         }}
-        onVoteEntry={handleVoteEntry}
-        onDeleteEntry={handleDeleteEntry}
+        onVoteEntry={dashboard.handleVoteEntry}
+        onDeleteEntry={dashboard.handleDeleteEntry}
       />
     </div>
   )
