@@ -3,45 +3,24 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog'
-import {
-  ArrowLeft,
-  MapPin,
-  Calendar,
-  CheckCircle,
-  XCircle,
-  ShieldCheck,
-  ShieldOff,
-  Ban,
-  Star,
-  Globe,
-  ExternalLink,
-} from 'lucide-react'
+import { ArrowLeft, XCircle } from 'lucide-react'
 import { adminService } from '@/services/adminService'
 import type { AdminUser } from '@/types/admin'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
-import {
-  formatAdminUserDate,
-  getAdminUserDisplayName,
-  getAdminUserInitial,
-  getAdminUserLocation,
-  getAdminUserStatusClass,
-  getNormalizedAdminUserStatus,
-} from '@/lib/adminUsers'
-import { cn } from '@/lib/utils'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import AdminProfileEditor from '@/components/profile/edit/AdminProfileEditor'
 import { useAdminUserActions } from '../_hooks/useAdminUserActions'
+import { AdminUserAccountInfo } from './_components/AdminUserAccountInfo'
+import { AdminUserProfileInfo } from './_components/AdminUserProfileInfo'
+import { AdminUserProfileSummary } from './_components/AdminUserProfileSummary'
+import { AdminUserSocialLinks } from './_components/AdminUserSocialLinks'
 
 export default function AdminUserDetailPage() {
   const t = useTranslations('Admin.userDetailPage')
-  const tUsers = useTranslations('Admin.usersPage')
   const params = useParams()
   const router = useRouter()
   const username = params.username as string
@@ -101,15 +80,6 @@ export default function AdminUserDetailPage() {
     )
   }
 
-  const socialLinks = [
-    { label: t('facebook'), url: user.facebook_url, icon: Globe },
-    { label: t('instagram'), url: user.instagram_url, icon: Globe },
-    { label: t('youtube'), url: user.youtube_url, icon: Globe },
-    { label: t('website'), url: user.website_url, icon: Globe },
-  ].filter((link) => link.url)
-  const displayName = getAdminUserDisplayName(user)
-  const location = getAdminUserLocation(user)
-
   return (
     <div>
       {/* Back Button */}
@@ -149,313 +119,28 @@ export default function AdminUserDetailPage() {
 
         <TabsContent value="overview">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left Column - Profile Card */}
             <motion.div
               className="lg:col-span-1"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.1, duration: 0.5 }}
             >
-              <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
-                <CardContent className="p-6 flex flex-col items-center text-center gap-4">
-                  {/* Avatar */}
-                  <div className="relative w-24 h-24 rounded-full overflow-hidden bg-linear-to-br from-primary/20 to-primary/10 ring-4 ring-border/50">
-                    {user.avatar_url ? (
-                      <Image
-                        src={user.avatar_url}
-                        alt={getAdminUserDisplayName(user)}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-primary">
-                        {getAdminUserInitial(user)}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Name & Username */}
-                  <div>
-                    <h2 className="text-xl font-bold">{displayName}</h2>
-                    <p className="text-sm text-muted-foreground">@{user.username}</p>
-                  </div>
-
-                  {/* Badges */}
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Badge variant="default" className="capitalize">
-                      {user.role}
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className={cn('capitalize', getAdminUserStatusClass(user.status))}
-                    >
-                      {getNormalizedAdminUserStatus(user.status)}
-                    </Badge>
-                    {user.is_verified && (
-                      <Badge
-                        variant="outline"
-                        className="text-blue-600 bg-blue-500/10 border-blue-500/20"
-                      >
-                        <CheckCircle className="w-3 h-3 mr-1" />
-                        {t('verification')}
-                      </Badge>
-                    )}
-                    {user.is_featured && (
-                      <Badge
-                        variant="outline"
-                        className="text-amber-600 bg-amber-500/10 border-amber-500/20"
-                      >
-                        <Star className="w-3 h-3 mr-1" />
-                        {t('featuredStatus')}
-                      </Badge>
-                    )}
-                  </div>
-
-                  {/* Bio */}
-                  {user.brief_bio ? (
-                    <p className="text-sm text-muted-foreground">{user.brief_bio}</p>
-                  ) : (
-                    <p className="text-sm text-muted-foreground italic">{t('noBio')}</p>
-                  )}
-
-                  {/* Location */}
-                  {location && (
-                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <MapPin className="w-4 h-4" />
-                      <span>{location}</span>
-                    </div>
-                  )}
-
-                  {/* Joined Date */}
-                  <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <Calendar className="w-4 h-4" />
-                    <span>
-                      {t('joinedDate')}: {formatAdminUserDate(user.created_at)}
-                    </span>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="w-full space-y-2 pt-4 border-t border-border/50">
-                    <h3 className="text-sm font-semibold mb-3">{t('actions')}</h3>
-                    {getNormalizedAdminUserStatus(user.status) === 'banned' ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full hover:bg-green-500/10 hover:text-green-600 hover:border-green-500/30"
-                        onClick={() => userActions.requestAction(user.id, displayName, 'unban')}
-                        disabled={userActions.processing}
-                      >
-                        <ShieldCheck className="w-4 h-4 mr-2" />
-                        {tUsers('unbanUser')}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full hover:bg-red-500/10 hover:text-red-600 hover:border-red-500/30"
-                        onClick={() => userActions.requestAction(user.id, displayName, 'ban')}
-                        disabled={userActions.processing || user.role === 'admin'}
-                      >
-                        <Ban className="w-4 h-4 mr-2" />
-                        {tUsers('banUser')}
-                      </Button>
-                    )}
-                    {user.is_verified ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full hover:bg-yellow-500/10 hover:text-yellow-600 hover:border-yellow-500/30"
-                        onClick={() => userActions.requestAction(user.id, displayName, 'unverify')}
-                        disabled={userActions.processing}
-                      >
-                        <ShieldOff className="w-4 h-4 mr-2" />
-                        {tUsers('unverifyUser')}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full hover:bg-blue-500/10 hover:text-blue-600 hover:border-blue-500/30"
-                        onClick={() => userActions.requestAction(user.id, displayName, 'verify')}
-                        disabled={userActions.processing}
-                      >
-                        <ShieldCheck className="w-4 h-4 mr-2" />
-                        {tUsers('verifyUser')}
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+              <AdminUserProfileSummary
+                user={user}
+                processing={userActions.processing}
+                onRequestAction={userActions.requestAction}
+              />
             </motion.div>
 
-            {/* Right Column - Details */}
             <motion.div
               className="lg:col-span-2 space-y-6"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2, duration: 0.5 }}
             >
-              {/* Account Information */}
-              <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold mb-4">{t('accountInfo')}</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('email')}
-                      </p>
-                      <p className="text-sm font-medium">{user.email || '—'}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('username')}
-                      </p>
-                      <p className="text-sm font-medium">@{user.username}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('displayName')}
-                      </p>
-                      <p className="text-sm font-medium">{user.display_name || '—'}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('role')}
-                      </p>
-                      <Badge variant="default" className="capitalize">
-                        {user.role}
-                      </Badge>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('status')}
-                      </p>
-                      <Badge
-                        variant="outline"
-                        className={cn('capitalize', getAdminUserStatusClass(user.status))}
-                      >
-                        {getNormalizedAdminUserStatus(user.status)}
-                      </Badge>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('verification')}
-                      </p>
-                      <div className="flex items-center gap-1.5">
-                        {user.is_verified ? (
-                          <>
-                            <CheckCircle className="w-4 h-4 text-blue-500" />
-                            <span className="text-sm font-medium text-blue-600">
-                              {tUsers('verified')}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <XCircle className="w-4 h-4 text-muted-foreground" />
-                            <span className="text-sm font-medium text-muted-foreground">
-                              {tUsers('notVerified')}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('joinedDate')}
-                      </p>
-                      <p className="text-sm font-medium">{formatAdminUserDate(user.created_at)}</p>
-                    </div>
-                    {user.updated_at && (
-                      <div>
-                        <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                          {t('lastUpdated')}
-                        </p>
-                        <p className="text-sm font-medium">
-                          {formatAdminUserDate(user.updated_at)}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Profile Information */}
-              <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold mb-4">{t('profileInfo')}</h3>
-                  <div className="space-y-4">
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('bio')}
-                      </p>
-                      <p className="text-sm">
-                        {user.brief_bio || (
-                          <span className="italic text-muted-foreground">{t('noBio')}</span>
-                        )}
-                      </p>
-                    </div>
-                    {user.detail_bio && (
-                      <div>
-                        <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                          {t('detailBio')}
-                        </p>
-                        <p className="text-sm whitespace-pre-wrap">{user.detail_bio}</p>
-                      </div>
-                    )}
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t('location')}
-                      </p>
-                      <p className="text-sm">{location || '—'}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">
-                        {t('genres')}
-                      </p>
-                      {user.genres && user.genres.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {user.genres.map((genre) => (
-                            <Badge key={genre.id} variant="secondary">
-                              {genre.name}
-                            </Badge>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm italic text-muted-foreground">{t('noGenres')}</p>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Social Links */}
-              <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold mb-4">{t('socialLinks')}</h3>
-                  {socialLinks.length > 0 ? (
-                    <div className="space-y-3">
-                      {socialLinks.map((link) => (
-                        <a
-                          key={link.label}
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 p-3 rounded-lg bg-card/50 hover:bg-card/80 border border-border/50 transition-colors group"
-                        >
-                          <link.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium">{link.label}</p>
-                            <p className="text-xs text-muted-foreground truncate">{link.url}</p>
-                          </div>
-                          <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                        </a>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm italic text-muted-foreground">{t('noSocialLinks')}</p>
-                  )}
-                </CardContent>
-              </Card>
+              <AdminUserAccountInfo user={user} />
+              <AdminUserProfileInfo user={user} />
+              <AdminUserSocialLinks user={user} />
             </motion.div>
           </div>
         </TabsContent>
