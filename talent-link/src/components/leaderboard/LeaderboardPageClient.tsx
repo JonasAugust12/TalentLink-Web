@@ -1,21 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
 import { motion, type Variants } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, RefreshCcw } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { challengeService } from '@/services/challengeService'
-import { useAudioStore } from '@/stores/audioStore'
-import { useAuthStore } from '@/stores/authStore'
-import type { Beat, BeatLeaderboardEntry } from '@/types/challenge'
 import LeaderboardHero from './LeaderboardHero'
 import WinnersPodium from './WinnersPodium'
 import RankingList from './RankingList'
 import ScoreAnalysisDialog from './ScoreAnalysisDialog'
+import { getLeaderboardSlices, LEADERBOARD_PAGE_LIMIT } from './leaderboardHelpers'
+import { useBeatLeaderboard } from './useBeatLeaderboard'
 
 interface LeaderboardPageClientProps {
   beatId: string
@@ -35,99 +31,18 @@ export default function LeaderboardPageClient({ beatId }: LeaderboardPageClientP
   const t = useTranslations('Challenge.leaderboard')
   const tc = useTranslations('Challenge.common')
   const tt = useTranslations('Challenge.toast')
-  const user = useAuthStore((state) => state.user)
-  const playBeat = useAudioStore((state) => state.playBeat)
-  const [beat, setBeat] = useState<Beat | null>(null)
-  const [entries, setEntries] = useState<BeatLeaderboardEntry[]>([])
-  const [selectedEntry, setSelectedEntry] = useState<BeatLeaderboardEntry | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  const loadLeaderboard = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [beatResponse, leaderboardResponse] = await Promise.all([
-        challengeService.getBeat(beatId),
-        challengeService.getBeatLeaderboard(beatId, {
-          limit: 20,
-          offset: 0,
-          include_unscored: true,
-        }),
-      ])
-      setBeat(beatResponse)
-      setEntries(leaderboardResponse.entries ?? [])
-    } catch (err) {
-      console.error('Failed to load beat leaderboard', err)
-      setError(t('loadError'))
-      setBeat(null)
-      setEntries([])
-    } finally {
-      setLoading(false)
-    }
-  }, [beatId])
-
-  useEffect(() => {
-    loadLeaderboard()
-  }, [loadLeaderboard])
-
-  const handlePlayEntry = (entry: BeatLeaderboardEntry) => {
-    if (!entry.audio_url) return
-    playBeat({
-      id: entry.id,
-      audio_url: entry.audio_url,
-      bpm: 0,
-      cover_image_url: entry.avatar_url || '',
-      created_at: entry.created_at,
-      creator_avatar_url: entry.avatar_url,
-      creator_id: entry.user_id,
-      creator_username: entry.username,
-      description: entry.explanation || '',
-      duration_seconds: 0,
-      entry_count: 0,
-      genre: entry.scoring_status,
-      is_active: true,
-      key_signature: '',
-      title: `${entry.display_name || entry.username} entry`,
-      updated_at: entry.scored_at || entry.created_at,
-      waveform_json: '',
-    })
-  }
-
-  const handleVoteEntry = async (entry: BeatLeaderboardEntry) => {
-    try {
-      await challengeService.voteBeatEntry(entry.id)
-      setEntries((currentEntries) =>
-        currentEntries.map((item) =>
-          item.id === entry.id ? { ...item, vote_count: item.vote_count + 1 } : item,
-        ),
-      )
-      setSelectedEntry((currentEntry) =>
-        currentEntry?.id === entry.id
-          ? { ...currentEntry, vote_count: currentEntry.vote_count + 1 }
-          : currentEntry,
-      )
-      toast.success(tt('voteSuccess'))
-    } catch (err) {
-      console.error('Failed to vote entry', err)
-      toast.error(tt('voteError'))
-    }
-  }
-
-  const handleDeleteEntry = async (entry: BeatLeaderboardEntry) => {
-    try {
-      await challengeService.deleteBeatEntry(entry.id)
-      setEntries((currentEntries) => currentEntries.filter((item) => item.id !== entry.id))
-      setSelectedEntry((currentEntry) => (currentEntry?.id === entry.id ? null : currentEntry))
-      toast.success(tt('entryDeleteSuccess'))
-    } catch (err) {
-      console.error('Failed to delete entry', err)
-      toast.error(tt('entryDeleteError'))
-    }
-  }
-
-  const podiumEntries = entries.slice(0, 3)
-  const rankingEntries = entries.slice(3)
+  const leaderboard = useBeatLeaderboard({
+    beatId,
+    limit: LEADERBOARD_PAGE_LIMIT,
+    loadError: t('loadError'),
+    toastMessages: {
+      entryDeleteError: tt('entryDeleteError'),
+      entryDeleteSuccess: tt('entryDeleteSuccess'),
+      voteError: tt('voteError'),
+      voteSuccess: tt('voteSuccess'),
+    },
+  })
+  const { podiumEntries, rankingEntries } = getLeaderboardSlices(leaderboard.entries)
 
   return (
     <div className="relative overflow-hidden bg-background">
@@ -142,20 +57,20 @@ export default function LeaderboardPageClient({ beatId }: LeaderboardPageClientP
       >
         <motion.div variants={fadeInUp}>
           <Button variant="ghost" asChild className="mb-6 gap-2">
-            <Link href={beat ? `/challenge/${beat.id}` : '/challenge'}>
+            <Link href={leaderboard.beat ? `/challenge/${leaderboard.beat.id}` : '/challenge'}>
               <ArrowLeft className="h-4 w-4" />
               {tc('backToBeat')}
             </Link>
           </Button>
         </motion.div>
 
-        {loading ? (
+        {leaderboard.loading ? (
           <LeaderboardSkeleton />
-        ) : error ? (
+        ) : leaderboard.error ? (
           <Card className="border-border/40 bg-card/70 backdrop-blur-sm">
             <CardContent className="flex min-h-90 flex-col items-center justify-center gap-4 p-8 text-center">
-              <p className="text-muted-foreground">{error}</p>
-              <Button className="gap-2" onClick={loadLeaderboard}>
+              <p className="text-muted-foreground">{leaderboard.error}</p>
+              <Button className="gap-2" onClick={leaderboard.loadLeaderboard}>
                 <RefreshCcw className="h-4 w-4" />
                 {tc('tryAgain')}
               </Button>
@@ -163,25 +78,25 @@ export default function LeaderboardPageClient({ beatId }: LeaderboardPageClientP
           </Card>
         ) : (
           <>
-            <LeaderboardHero beat={beat} entryCount={entries.length} />
-            {entries.length > 0 ? (
+            <LeaderboardHero beat={leaderboard.beat} entryCount={leaderboard.entries.length} />
+            {leaderboard.entries.length > 0 ? (
               <>
                 <WinnersPodium
                   entries={podiumEntries}
-                  currentUserId={user?.id}
-                  onSelectEntry={setSelectedEntry}
-                  onPlayEntry={handlePlayEntry}
-                  onVoteEntry={handleVoteEntry}
-                  onDeleteEntry={handleDeleteEntry}
+                  currentUserId={leaderboard.currentUserId}
+                  onSelectEntry={leaderboard.setSelectedEntry}
+                  onPlayEntry={leaderboard.handlePlayEntry}
+                  onVoteEntry={leaderboard.handleVoteEntry}
+                  onDeleteEntry={leaderboard.handleDeleteEntry}
                 />
                 <RankingList
                   entries={rankingEntries}
                   rankOffset={4}
-                  currentUserId={user?.id}
-                  onSelectEntry={setSelectedEntry}
-                  onPlayEntry={handlePlayEntry}
-                  onVoteEntry={handleVoteEntry}
-                  onDeleteEntry={handleDeleteEntry}
+                  currentUserId={leaderboard.currentUserId}
+                  onSelectEntry={leaderboard.setSelectedEntry}
+                  onPlayEntry={leaderboard.handlePlayEntry}
+                  onVoteEntry={leaderboard.handleVoteEntry}
+                  onDeleteEntry={leaderboard.handleDeleteEntry}
                 />
               </>
             ) : (
@@ -195,14 +110,14 @@ export default function LeaderboardPageClient({ beatId }: LeaderboardPageClientP
         )}
       </motion.div>
       <ScoreAnalysisDialog
-        entry={selectedEntry}
-        currentUserId={user?.id}
-        open={Boolean(selectedEntry)}
+        entry={leaderboard.selectedEntry}
+        currentUserId={leaderboard.currentUserId}
+        open={Boolean(leaderboard.selectedEntry)}
         onOpenChange={(open) => {
-          if (!open) setSelectedEntry(null)
+          if (!open) leaderboard.setSelectedEntry(null)
         }}
-        onVoteEntry={handleVoteEntry}
-        onDeleteEntry={handleDeleteEntry}
+        onVoteEntry={leaderboard.handleVoteEntry}
+        onDeleteEntry={leaderboard.handleDeleteEntry}
       />
     </div>
   )
