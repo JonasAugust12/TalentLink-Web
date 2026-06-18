@@ -6,6 +6,14 @@ import { Card, CardContent } from '@/components/ui/card'
 import { MapPin, Calendar, DollarSign, Eye, FileText, CheckCircle2, Circle } from 'lucide-react'
 import type { FeaturedJob } from '@/types/admin'
 import { cn } from '@/lib/utils'
+import {
+  formatAdminCardCount,
+  formatAdminCardDate,
+  getAdminJobBudgetLabel,
+  getAdminJobCreatorName,
+  getFeaturedActionLabel,
+  getFeaturedActionVariant,
+} from '@/lib/adminCards'
 
 interface AdminJobCardProps {
   job: FeaturedJob
@@ -16,22 +24,6 @@ interface AdminJobCardProps {
   onSelect?: (jobId: string) => void
 }
 
-const formatCurrency = (amount: number, currency: string) => {
-  if (currency === 'VND') {
-    return `${(amount / 1000000).toFixed(1)}M VND`
-  }
-  return `${amount} ${currency}`
-}
-
-const formatDate = (dateString: string) => {
-  try {
-    const date = new Date(dateString)
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-  } catch {
-    return dateString
-  }
-}
-
 export function AdminJobCard({
   job,
   onFeatureToggle,
@@ -40,6 +32,11 @@ export function AdminJobCard({
   selected,
   onSelect,
 }: AdminJobCardProps) {
+  const budgetLabel = getAdminJobBudgetLabel(job)
+  const deadlineLabel = formatAdminCardDate(job.deadline)
+  const creatorName = getAdminJobCreatorName(job)
+  const featureActionLabel = getFeaturedActionLabel(job.is_featured, isLoading)
+
   return (
     <Card
       className={cn(
@@ -52,7 +49,6 @@ export function AdminJobCard({
       onClick={() => selectable && onSelect && onSelect(job.id)}
     >
       <CardContent className="p-5 flex flex-col h-full gap-3">
-        {/* Selection Indicator */}
         {selectable && (
           <div className="absolute top-4 right-4 z-10">
             {selected ? (
@@ -63,7 +59,6 @@ export function AdminJobCard({
           </div>
         )}
 
-        {/* Job Title & Type */}
         <div className="mb-3">
           <h3 className="font-semibold text-lg mb-2 line-clamp-2 group-hover:text-primary transition-colors">
             {job.title}
@@ -86,34 +81,22 @@ export function AdminJobCard({
           </div>
         </div>
 
-        {/* Brief Description */}
         {job.brief_description && (
           <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{job.brief_description}</p>
         )}
 
-        {/* Creator Info */}
         <div className="flex items-center gap-2 mb-3 text-sm">
           <span className="text-muted-foreground">By:</span>
-          <span className="font-medium truncate">
-            {job.creator_display_name || job.creator_username || 'Unknown'}
-          </span>
+          <span className="font-medium truncate">{creatorName}</span>
         </div>
 
-        {/* Budget */}
-        {(job.budget_min || job.budget_max) && job.budget_currency && (
+        {budgetLabel && (
           <div className="flex items-center gap-2 text-sm mb-3 p-2 rounded-lg bg-primary/5 border border-primary/10">
             <DollarSign className="w-4 h-4 text-primary" />
-            <span className="font-medium">
-              {job.budget_min && job.budget_max
-                ? `${formatCurrency(job.budget_min, job.budget_currency)} - ${formatCurrency(job.budget_max, job.budget_currency)}`
-                : job.budget_min
-                  ? `From ${formatCurrency(job.budget_min, job.budget_currency)}`
-                  : `Up to ${formatCurrency(job.budget_max!, job.budget_currency)}`}
-            </span>
+            <span className="font-medium">{budgetLabel}</span>
           </div>
         )}
 
-        {/* Location */}
         {job.location && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
             <MapPin className="w-4 h-4" />
@@ -126,15 +109,13 @@ export function AdminJobCard({
           </div>
         )}
 
-        {/* Deadline */}
-        {job.deadline && (
+        {deadlineLabel && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
             <Calendar className="w-4 h-4" />
-            <span>Deadline: {formatDate(job.deadline)}</span>
+            <span>Deadline: {deadlineLabel}</span>
           </div>
         )}
 
-        {/* Genres */}
         {job.genres && job.genres.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-4">
             {job.genres.slice(0, 3).map((genre, idx) => (
@@ -150,27 +131,23 @@ export function AdminJobCard({
           </div>
         )}
 
-        {/* Stats */}
         <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4 p-2 rounded-lg bg-muted/30">
           {job.total_submissions !== undefined && (
             <div className="flex items-center gap-1">
               <FileText className="w-3 h-3" />
-              <span>{job.total_submissions} submissions</span>
+              <span>{formatAdminCardCount(job.total_submissions, 'submission')}</span>
             </div>
           )}
           {job.views_count !== undefined && (
             <div className="flex items-center gap-1">
               <Eye className="w-3 h-3" />
-              <span>{job.views_count} views</span>
+              <span>{formatAdminCardCount(job.views_count, 'view')}</span>
             </div>
           )}
         </div>
 
-        {/* Spacer to push button to bottom */}
         <div className="grow" />
 
-        {/* Action Button */}
-        {/* Action Button - Only show if not selectable */}
         {!selectable && onFeatureToggle && (
           <Button
             onClick={(e) => {
@@ -178,11 +155,11 @@ export function AdminJobCard({
               onFeatureToggle(job.id, job.is_featured)
             }}
             disabled={isLoading}
-            variant={job.is_featured ? 'outline' : 'default'}
+            variant={getFeaturedActionVariant(job.is_featured)}
             className="w-full group-hover:shadow-md transition-all"
             size="sm"
           >
-            {isLoading ? 'Processing...' : job.is_featured ? 'Unfeature' : 'Feature'}
+            {featureActionLabel}
           </Button>
         )}
       </CardContent>
