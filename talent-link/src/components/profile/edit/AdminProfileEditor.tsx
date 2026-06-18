@@ -27,8 +27,16 @@ import type { VideoItem } from '@/types/video'
 import ImageCropper from '@/components/common/ImageCropper'
 import { getArtistProfileTabs } from './profileEditorConfig'
 import {
-  formatProfileDateForApi,
+  addGenreFallbackToExperience,
+  createEmptyExperienceForm,
+  getAdminProfileInitialForms,
+  getBasicProfilePayload,
+  getContactProfilePayload,
+  getExperienceCreatePayload,
   getProfileEditorErrorMessage as getErrorMessage,
+  getProfileGenreNames,
+  getSocialProfilePayload,
+  mapGenresToOptions,
 } from './profileEditorHelpers'
 import { useProfileImageEditor } from './useProfileImageEditor'
 import { useProfileGallery } from './useProfileGallery'
@@ -129,14 +137,7 @@ export default function AdminProfileEditor({
     setGenres,
   } = useArtistProfileForms()
 
-  const [expForm, setExpForm] = useState<ArtistExperienceForm>({
-    title: '',
-    description: '',
-    portfolio_url: '',
-    start_date: '',
-    end_date: '',
-    genres: [],
-  })
+  const [expForm, setExpForm] = useState<ArtistExperienceForm>(createEmptyExperienceForm)
 
   const heroName = me?.display_name || me?.username || 'Artist'
 
@@ -146,27 +147,7 @@ export default function AdminProfileEditor({
         setLoading(true)
         if (targetUser) {
           setMe(targetUser)
-          const normalizedGenres = (targetUser.genres ?? [])
-            .map((genre: { name: string }) => genre.name)
-            .filter(Boolean)
-          const basicData = {
-            display_name: targetUser.display_name ?? '',
-            brief_bio: targetUser.brief_bio ?? '',
-            detail_bio: targetUser.detail_bio ?? '',
-            city: targetUser.city ?? '',
-            country: targetUser.country ?? '',
-            genres: normalizedGenres,
-          }
-          const contactData = {
-            email: targetUser.email ?? '',
-            phone_number: targetUser.phone_number ?? '',
-          }
-          const socialData = {
-            youtube_url: targetUser.youtube_url ?? '',
-            instagram_url: targetUser.instagram_url ?? '',
-            facebook_url: targetUser.facebook_url ?? '',
-          }
-          hydrateForms({ basic: basicData, contact: contactData, social: socialData })
+          hydrateForms(getAdminProfileInitialForms(targetUser))
 
           setAvatarUrl(targetUser.avatar_url || null)
           setCoverUrl(targetUser.cover_url || null)
@@ -182,12 +163,7 @@ export default function AdminProfileEditor({
           setGallery((mediaRes.media ?? []).filter((media) => media.media_type === 'portfolio'))
           setExperiences(experienceRes)
           setVideos(videoRes.items)
-          setAvailableGenres(
-            (Array.isArray(genreRes) ? genreRes : []).map((genre) => ({
-              label: genre.name,
-              value: genre.name,
-            })),
-          )
+          setAvailableGenres(mapGenresToOptions(genreRes))
         }
       } catch (error) {
         console.error(error)
@@ -207,13 +183,7 @@ export default function AdminProfileEditor({
       setSavingBasic(true)
 
       // Save basic info (excluding genres)
-      const payload = {
-        display_name: formBasic.display_name.trim() || undefined,
-        brief_bio: formBasic.brief_bio.trim() || undefined,
-        detail_bio: formBasic.detail_bio.trim() || undefined,
-        city: formBasic.city.trim() || undefined,
-        country: formBasic.country.trim() || undefined,
-      }
+      const payload = getBasicProfilePayload(formBasic)
       const updated = await adminService.updateUserProfile(targetUser.id, payload)
       let savedGenres = formBasic.genres
 
@@ -294,10 +264,10 @@ export default function AdminProfileEditor({
 
     try {
       setSavingContact(true)
-      const updated = await adminService.updateUserProfile(targetUser.id, {
-        email: formContact.email?.trim() || undefined,
-        phone_number: formContact.phone_number?.trim() || undefined,
-      })
+      const updated = await adminService.updateUserProfile(
+        targetUser.id,
+        getContactProfilePayload(formContact),
+      )
       toast.success('Contact information saved')
       const newContact = {
         email: updated.email ?? formContact.email,
@@ -318,11 +288,10 @@ export default function AdminProfileEditor({
 
     try {
       setSavingSocial(true)
-      const updated = await adminService.updateUserProfile(targetUser.id, {
-        youtube_url: formSocial.youtube_url?.trim() || undefined,
-        instagram_url: formSocial.instagram_url?.trim() || undefined,
-        facebook_url: formSocial.facebook_url?.trim() || undefined,
-      })
+      const updated = await adminService.updateUserProfile(
+        targetUser.id,
+        getSocialProfilePayload(formSocial),
+      )
       toast.success('Social media links saved')
       const newSocial = {
         youtube_url: updated.youtube_url ?? formSocial.youtube_url,
@@ -351,31 +320,13 @@ export default function AdminProfileEditor({
     try {
       setSavingExp(true)
 
-      const payload = {
-        title: expForm.title.trim() || undefined,
-        description: expForm.description.trim() || undefined,
-        portfolio_url: expForm.portfolio_url.trim() || undefined,
-        start_date: formatProfileDateForApi(expForm.start_date),
-        end_date: formatProfileDateForApi(expForm.end_date),
-        genre_names: expForm.genres,
-      }
+      const payload = getExperienceCreatePayload(expForm)
       const created = await adminService.createUserExperience(targetUser.id, payload)
+      const experience = addGenreFallbackToExperience(created, expForm.genres)
 
-      if (created && expForm.genres.length > 0) {
-        created.genres = expForm.genres.map((genre) => ({ id: genre, name: genre }))
-      }
-
-      setExperiences((current) => [created, ...current])
+      setExperiences((current) => [experience, ...current])
       toast.success('Experience added')
-      setExpForm({
-        id: undefined,
-        title: '',
-        description: '',
-        portfolio_url: '',
-        start_date: '',
-        end_date: '',
-        genres: [],
-      })
+      setExpForm(createEmptyExperienceForm())
       window.dispatchEvent(new CustomEvent('profile:updated', { detail: { what: 'experience' } }))
     } catch (error: unknown) {
       const message = getErrorMessage(error, 'Failed to save experience')
@@ -388,7 +339,7 @@ export default function AdminProfileEditor({
   const genresToRender = useMemo(() => {
     // Use actual genres from the user profile, following ArtistProfileView pattern
     if (me?.genres && me.genres.length > 0) {
-      return me.genres.map((g) => g.name)
+      return getProfileGenreNames(me.genres)
     }
     return formBasic.genres
   }, [me?.genres, formBasic.genres])

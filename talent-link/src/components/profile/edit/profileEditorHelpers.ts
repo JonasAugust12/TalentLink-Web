@@ -1,4 +1,15 @@
 import { resolveMediaUrl } from '@/lib/utils'
+import type { AdminUser } from '@/types/admin'
+import type { Experience, ExperienceCreatePayload } from '@/types/experience'
+import type {
+  Genre,
+  UserBasicUpdatePayload,
+  UserContactUpdatePayload,
+  UserSocialUpdatePayload,
+} from '@/types/user'
+import type { ArtistExperienceForm } from './ArtistExperienceTab'
+import type { ArtistContactForm, ArtistSocialForm } from './ArtistProfileContactTab'
+import type { ArtistBasicProfileForm } from './ArtistProfileOverviewTab'
 
 type ProfileImageType = 'avatar' | 'cover'
 
@@ -110,4 +121,98 @@ export function validateProfileImageFile(
   }
 
   return true
+}
+
+export function getProfileGenreNames(genres?: Array<Pick<Genre, 'name'>> | null) {
+  return (genres ?? []).map((genre) => genre.name).filter(Boolean)
+}
+
+export function mapGenresToOptions(genres: Array<Pick<Genre, 'name'>> | unknown) {
+  return (Array.isArray(genres) ? genres : []).map((genre) => ({
+    label: genre.name,
+    value: genre.name,
+  }))
+}
+
+export function getAdminProfileInitialForms(user: AdminUser) {
+  const genres = getProfileGenreNames(user.genres)
+
+  return {
+    basic: {
+      brief_bio: user.brief_bio ?? '',
+      city: user.city ?? '',
+      country: user.country ?? '',
+      detail_bio: user.detail_bio ?? '',
+      display_name: user.display_name ?? '',
+      genres,
+    } satisfies ArtistBasicProfileForm,
+    contact: {
+      email: user.email ?? '',
+      phone_number: user.phone_number ?? '',
+    } satisfies ArtistContactForm,
+    social: {
+      facebook_url: user.facebook_url ?? '',
+      instagram_url: user.instagram_url ?? '',
+      youtube_url: user.youtube_url ?? '',
+    } satisfies ArtistSocialForm,
+  }
+}
+
+export function getBasicProfilePayload(form: ArtistBasicProfileForm): UserBasicUpdatePayload {
+  return {
+    brief_bio: form.brief_bio.trim() || undefined,
+    city: form.city.trim() || undefined,
+    country: form.country.trim() || undefined,
+    detail_bio: form.detail_bio.trim() || undefined,
+    display_name: form.display_name.trim() || undefined,
+  }
+}
+
+export function getContactProfilePayload(form: ArtistContactForm): UserContactUpdatePayload {
+  return {
+    email: form.email?.trim() || undefined,
+    phone_number: form.phone_number?.trim() || undefined,
+  }
+}
+
+export function getSocialProfilePayload(form: ArtistSocialForm): UserSocialUpdatePayload {
+  return {
+    facebook_url: form.facebook_url?.trim() || undefined,
+    instagram_url: form.instagram_url?.trim() || undefined,
+    youtube_url: form.youtube_url?.trim() || undefined,
+  }
+}
+
+export function createEmptyExperienceForm(): ArtistExperienceForm {
+  return {
+    description: '',
+    end_date: '',
+    genres: [],
+    portfolio_url: '',
+    start_date: '',
+    title: '',
+  }
+}
+
+export function getExperienceCreatePayload(form: ArtistExperienceForm): ExperienceCreatePayload {
+  return {
+    description: form.description.trim() || undefined,
+    end_date: formatProfileDateForApi(form.end_date),
+    genre_names: form.genres,
+    portfolio_url: form.portfolio_url.trim() || undefined,
+    start_date: formatProfileDateForApi(form.start_date),
+    title: form.title.trim() || undefined,
+  }
+}
+
+export function addGenreFallbackToExperience(
+  experience: Experience,
+  genreNames: string[],
+): Experience {
+  if (!genreNames.length || experience.genres?.length) return experience
+
+  return {
+    ...experience,
+    genres: genreNames.map((genre) => ({ id: genre, name: genre })),
+  }
 }
