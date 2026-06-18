@@ -1,28 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, RefreshCcw, SlidersHorizontal } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { challengeService } from '@/services/challengeService'
-import { useAuthStore } from '@/stores/authStore'
-import type { Beat } from '@/types/challenge'
 import BeatAudioDropzone from './BeatAudioDropzone'
 import BeatCoverDropzone from './BeatCoverDropzone'
 import BeatEditorActions from './BeatEditorActions'
 import BeatEditorForm from './BeatEditorForm'
-import {
-  canDeleteBeat,
-  getBeatEditorFormFromBeat,
-  getCreateBeatPayload,
-  getUpdateBeatPayload,
-  initialBeatEditorForm,
-  type BeatEditorFormState,
-} from './beatEditorHelpers'
+import { useBeatEditor } from './useBeatEditor'
 
 interface BeatEditorPageClientProps {
   mode: 'create' | 'edit'
@@ -30,104 +17,27 @@ interface BeatEditorPageClientProps {
 }
 
 export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageClientProps) {
-  const router = useRouter()
   const t = useTranslations('Challenge.editor')
   const tc = useTranslations('Challenge.common')
   const tt = useTranslations('Challenge.toast')
-  const user = useAuthStore((state) => state.user)
-  const [beat, setBeat] = useState<Beat | null>(null)
-  const [form, setForm] = useState<BeatEditorFormState>(initialBeatEditorForm)
-  const [audioFile, setAudioFile] = useState<File | null>(null)
-  const [coverFile, setCoverFile] = useState<File | null>(null)
-  const [coverPreviewUrl, setCoverPreviewUrl] = useState('')
-  const [loading, setLoading] = useState(mode === 'edit')
-  const [error, setError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-
-  const loadBeat = useCallback(async () => {
-    if (mode !== 'edit' || !beatId) return
-    setLoading(true)
-    setError(null)
-    try {
-      const response = await challengeService.getBeat(beatId)
-      setBeat(response)
-      setCoverPreviewUrl(response.cover_image_url || '')
-      setForm(getBeatEditorFormFromBeat(response))
-    } catch (err) {
-      console.error('Failed to load beat editor data', err)
-      setError(t('loadError'))
-    } finally {
-      setLoading(false)
-    }
-  }, [beatId, mode, t])
-
-  useEffect(() => {
-    loadBeat()
-  }, [loadBeat])
-
-  useEffect(() => {
-    if (!coverFile) return
-    const url = URL.createObjectURL(coverFile)
-    setCoverPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [coverFile])
-
-  const canDelete = canDeleteBeat({ beat, mode, userId: user?.id })
-
-  const handleSubmit = async () => {
-    const title = form.title.trim()
-    if (!title) {
-      toast.error(tt('titleRequired'))
-      return
-    }
-    if (mode === 'create' && !audioFile) {
-      toast.error(tt('audioRequired'))
-      return
-    }
-
-    setSubmitting(true)
-    const toastId = toast.loading(mode === 'create' ? tt('uploadingBeat') : tt('savingBeat'))
-    try {
-      if (mode === 'create') {
-        const payload = getCreateBeatPayload({
-          audioFile: audioFile as File,
-          coverFile,
-          form,
-        })
-        const created = await challengeService.createBeat(payload)
-        toast.success(tt('beatUploadSuccess'), { id: toastId })
-        router.push(`/challenge/${created.id}`)
-      } else if (beatId) {
-        const updated = await challengeService.updateBeat(beatId, getUpdateBeatPayload(form))
-        toast.success(tt('beatUpdateSuccess'), { id: toastId })
-        router.push(`/challenge/${updated.id}`)
-      }
-    } catch (err) {
-      console.error('Failed to save beat', err)
-      toast.error(mode === 'create' ? tt('beatSaveUploadError') : tt('beatSaveUpdateError'), {
-        id: toastId,
-      })
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleDelete = async () => {
-    if (!beat) return
-    setDeleting(true)
-    const toastId = toast.loading(tt('deletingBeat'))
-    try {
-      await challengeService.deleteBeat(beat.id)
-      toast.success(tt('beatDeleteSuccess'), { id: toastId })
-      router.push('/challenge/my-challenges')
-    } catch (err) {
-      console.error('Failed to delete beat', err)
-      toast.error(tt('beatDeleteError'), { id: toastId })
-    } finally {
-      setDeleting(false)
-    }
-  }
+  const editor = useBeatEditor({
+    beatId,
+    mode,
+    t: {
+      audioRequired: tt('audioRequired'),
+      beatDeleteError: tt('beatDeleteError'),
+      beatDeleteSuccess: tt('beatDeleteSuccess'),
+      beatSaveUpdateError: tt('beatSaveUpdateError'),
+      beatSaveUploadError: tt('beatSaveUploadError'),
+      beatUpdateSuccess: tt('beatUpdateSuccess'),
+      beatUploadSuccess: tt('beatUploadSuccess'),
+      deletingBeat: tt('deletingBeat'),
+      loadError: t('loadError'),
+      savingBeat: tt('savingBeat'),
+      titleRequired: tt('titleRequired'),
+      uploadingBeat: tt('uploadingBeat'),
+    },
+  })
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
@@ -156,13 +66,13 @@ export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageCli
           </div>
         </div>
 
-        {loading ? (
+        {editor.loading ? (
           <BeatEditorSkeleton />
-        ) : error ? (
+        ) : editor.error ? (
           <Card className="border-border/40 bg-card/70 backdrop-blur-sm">
             <CardContent className="flex min-h-80 flex-col items-center justify-center gap-4 p-8 text-center">
-              <p className="text-muted-foreground">{error}</p>
-              <Button className="gap-2" onClick={loadBeat}>
+              <p className="text-muted-foreground">{editor.error}</p>
+              <Button className="gap-2" onClick={editor.loadBeat}>
                 <RefreshCcw className="h-4 w-4" />
                 {tc('tryAgain')}
               </Button>
@@ -172,24 +82,24 @@ export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageCli
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-5">
               {mode === 'create' && (
-                <BeatAudioDropzone file={audioFile} onFileChange={setAudioFile} />
+                <BeatAudioDropzone file={editor.audioFile} onFileChange={editor.setAudioFile} />
               )}
               <BeatCoverDropzone
-                file={coverFile}
-                previewUrl={coverPreviewUrl}
-                onFileChange={setCoverFile}
+                file={editor.coverFile}
+                previewUrl={editor.coverPreviewUrl}
+                onFileChange={editor.setCoverFile}
               />
             </div>
             <div className="space-y-6 lg:col-span-7">
-              <BeatEditorForm mode={mode} value={form} onChange={setForm} />
+              <BeatEditorForm mode={mode} value={editor.form} onChange={editor.setForm} />
               <BeatEditorActions
                 mode={mode}
                 beatId={beatId}
-                canDelete={canDelete}
-                submitting={submitting}
-                deleting={deleting}
-                onSubmit={handleSubmit}
-                onDelete={handleDelete}
+                canDelete={editor.canDelete}
+                submitting={editor.submitting}
+                deleting={editor.deleting}
+                onSubmit={editor.handleSubmit}
+                onDelete={editor.handleDelete}
               />
             </div>
           </div>
