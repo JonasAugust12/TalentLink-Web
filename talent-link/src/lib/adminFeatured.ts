@@ -6,6 +6,28 @@ export interface BulkFeatureResult {
   succeeded: number
 }
 
+export function getFeaturedPagination(total: number, limit: number, offset: number) {
+  return {
+    currentPage: Math.floor(offset / limit) + 1,
+    totalPages: Math.ceil(total / limit),
+  }
+}
+
+export function getFeaturedPageOffset(page: number, limit: number) {
+  return (page - 1) * limit
+}
+
+export function getVisibleFeaturedPages(currentPage: number, totalPages: number, maxPages = 5) {
+  return Array.from({ length: Math.min(maxPages, totalPages) }, (_, index) => {
+    if (totalPages <= maxPages) return index + 1
+    if (currentPage <= Math.ceil(maxPages / 2)) return index + 1
+    if (currentPage >= totalPages - Math.floor(maxPages / 2)) {
+      return totalPages - maxPages + 1 + index
+    }
+    return currentPage - Math.floor(maxPages / 2) + index
+  })
+}
+
 export async function runBulkFeature(ids: string[], feature: (id: string) => Promise<unknown>) {
   const results = await Promise.allSettled(ids.map((id) => feature(id)))
   return results.reduce<BulkFeatureResult>(
@@ -22,15 +44,19 @@ export function getFeaturedUsers(response: {
   data?: { users?: FeaturedUser[] | { users?: FeaturedUser[] }; total?: number }
 }) {
   const users = response.data?.users
+  const featuredUsers = Array.isArray(users) ? users : (users?.users ?? [])
   return {
     total: response.data?.total ?? 0,
-    users: Array.isArray(users) ? users : (users?.users ?? []),
+    users: featuredUsers.map((user) => ({ ...user, is_featured: true })),
   }
 }
 
-export function getFeaturedJobs(response: { data?: { posts?: FeaturedJob[]; total?: number } }) {
+export function getFeaturedJobs(response: {
+  data?: { jobs?: FeaturedJob[]; posts?: FeaturedJob[]; total?: number }
+}) {
+  const jobs = response.data?.jobs ?? response.data?.posts ?? []
   return {
-    jobs: response.data?.posts ?? [],
+    jobs: jobs.map((job) => ({ ...job, is_featured: true })),
     total: response.data?.total ?? 0,
   }
 }

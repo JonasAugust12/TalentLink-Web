@@ -75,7 +75,7 @@ export interface FeaturedJob {
 
 export interface FeaturedJobsResponse {
   data: {
-    posts: FeaturedJob[]
+    jobs: FeaturedJob[]
     total: number
     limit: number
     offset: number
@@ -162,26 +162,26 @@ export interface AdminMediaUploadResponse {
 }
 
 export interface AdminUpdateUserProfileRequest {
-  display_name?: string;
-  brief_bio?: string;
-  detail_bio?: string;
-  city?: string;
-  country?: string;
+  display_name?: string
+  brief_bio?: string
+  detail_bio?: string
+  city?: string
+  country?: string
 }
 
 export interface AdminUpdateUserEmailRequest {
-  email: string;
+  email: string
 }
 
 export interface UpdateGenresRequest {
-  genre_names: string[];
+  genre_names: string[]
 }
 
 export interface CreateExperienceRequest {
-  title?: string;
-  description?: string;
-  portfolio_url?: string;
-  start_date?: string;
-  end_date?: string;
-  genre_names?: string[];
+  title?: string
+  description?: string
+  portfolio_url?: string
+  start_date?: string
+  end_date?: string
+  genre_names?: string[]
 }

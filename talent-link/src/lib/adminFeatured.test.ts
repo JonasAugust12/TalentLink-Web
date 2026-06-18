@@ -2,13 +2,27 @@ import { describe, expect, it } from 'vitest'
 
 import {
   getFeaturedJobs,
+  getFeaturedPageOffset,
+  getFeaturedPagination,
   getFeaturedUsers,
+  getVisibleFeaturedPages,
   mapSearchResultToFeaturedJob,
   mapSearchResultToFeaturedUser,
   runBulkFeature,
 } from './adminFeatured'
 
 describe('admin featured helpers', () => {
+  it('derives pagination state and visible page numbers', () => {
+    expect(getFeaturedPagination(101, 20, 40)).toEqual({
+      currentPage: 3,
+      totalPages: 6,
+    })
+    expect(getFeaturedPageOffset(4, 20)).toBe(60)
+    expect(getVisibleFeaturedPages(1, 10)).toEqual([1, 2, 3, 4, 5])
+    expect(getVisibleFeaturedPages(5, 10)).toEqual([3, 4, 5, 6, 7])
+    expect(getVisibleFeaturedPages(10, 10)).toEqual([6, 7, 8, 9, 10])
+  })
+
   it('normalizes featured users from nested and array response shapes', () => {
     expect(
       getFeaturedUsers({
@@ -17,7 +31,7 @@ describe('admin featured helpers', () => {
           total: 1,
         },
       }),
-    ).toEqual({ total: 1, users: [{ id: 'user-1' }] })
+    ).toEqual({ total: 1, users: [{ id: 'user-1', is_featured: true }] })
 
     expect(
       getFeaturedUsers({
@@ -26,18 +40,27 @@ describe('admin featured helpers', () => {
           total: 2,
         },
       }),
-    ).toEqual({ total: 2, users: [{ id: 'user-2' }] })
+    ).toEqual({ total: 2, users: [{ id: 'user-2', is_featured: true }] })
   })
 
   it('normalizes featured jobs safely', () => {
     expect(
       getFeaturedJobs({
         data: {
-          posts: [{ id: 'job-1' }] as never,
+          jobs: [{ id: 'job-1' }] as never,
           total: 1,
         },
       }),
-    ).toEqual({ jobs: [{ id: 'job-1' }], total: 1 })
+    ).toEqual({ jobs: [{ id: 'job-1', is_featured: true }], total: 1 })
+
+    expect(
+      getFeaturedJobs({
+        data: {
+          posts: [{ id: 'job-2' }] as never,
+          total: 2,
+        },
+      }),
+    ).toEqual({ jobs: [{ id: 'job-2', is_featured: true }], total: 2 })
   })
 
   it('maps search results into featured card-compatible shapes', () => {
