@@ -3,50 +3,23 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft,
-  CircleStop,
-  Mic,
-  Music2,
-  Play,
-  RefreshCcw,
-  RotateCcw,
-  Send,
-  Upload,
-} from 'lucide-react'
+import { ArrowLeft, Mic, RefreshCcw, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { challengeService } from '@/services/challengeService'
 import type { Beat } from '@/types/challenge'
-import RecordingWaveform from './RecordingWaveform'
 import BeatRecordingInfo from './BeatRecordingInfo'
+import RecordingWorkspace from './RecordingWorkspace'
+import {
+  formatRecordingTime,
+  getBeatDurationFallback,
+  getRecordingFileName,
+  type RecordingMode,
+} from './recordingHelpers'
 
 interface RecordingStudioClientProps {
   beatId: string
-}
-
-type RecordingMode = 'with-beat' | 'vocal-only'
-
-function formatTime(totalSeconds: number) {
-  if (!Number.isFinite(totalSeconds)) return '00:00'
-  const hours = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = Math.floor(totalSeconds % 60)
-  return hours > 0
-    ? [hours, minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':')
-    : [minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':')
 }
 
 export default function RecordingStudioClient({ beatId }: RecordingStudioClientProps) {
@@ -83,7 +56,7 @@ export default function RecordingStudioClient({ beatId }: RecordingStudioClientP
     } finally {
       setLoading(false)
     }
-  }, [beatId])
+  }, [beatId, t])
 
   useEffect(() => {
     loadBeat()
@@ -91,7 +64,7 @@ export default function RecordingStudioClient({ beatId }: RecordingStudioClientP
 
   useEffect(() => {
     if (!beat?.audio_url) {
-      setBeatDuration(beat?.duration_seconds || 0)
+      setBeatDuration(getBeatDurationFallback(beat))
       return
     }
 
@@ -99,7 +72,9 @@ export default function RecordingStudioClient({ beatId }: RecordingStudioClientP
     audio.preload = 'metadata'
     const handleLoadedMetadata = () => {
       setBeatDuration(
-        Number.isFinite(audio.duration) ? Math.round(audio.duration) : beat.duration_seconds || 0,
+        Number.isFinite(audio.duration)
+          ? Math.round(audio.duration)
+          : getBeatDurationFallback(beat),
       )
     }
     audio.addEventListener('loadedmetadata', handleLoadedMetadata)
@@ -150,7 +125,7 @@ export default function RecordingStudioClient({ beatId }: RecordingStudioClientP
 
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        const file = new File([blob], `soundspal-entry-${beat.id}.webm`, { type: blob.type })
+        const file = new File([blob], getRecordingFileName(beat.id), { type: blob.type })
         const url = URL.createObjectURL(blob)
         setTakeFile(file)
         setTakeUrl(url)
@@ -229,7 +204,7 @@ export default function RecordingStudioClient({ beatId }: RecordingStudioClientP
             </div>
             <div className="flex items-center gap-2 text-2xl font-bold tabular-nums text-foreground">
               <Mic className="h-5 w-5 text-primary" />
-              {formatTime(recordingSeconds)}
+              {formatRecordingTime(recordingSeconds)}
             </div>
           </div>
         </div>
@@ -257,116 +232,19 @@ export default function RecordingStudioClient({ beatId }: RecordingStudioClientP
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <main className="space-y-6 lg:col-span-8">
-              <section className="relative min-h-105 overflow-hidden rounded-3xl border border-border/40 bg-card/70 p-8 backdrop-blur-sm">
-                <div className="absolute inset-0 bg-linear-to-b from-primary/5 to-transparent" />
-                <div className="relative flex min-h-90 flex-col items-center justify-center gap-8">
-                  <RecordingWaveform active={isRecording} />
-
-                  {takeUrl ? (
-                    <div className="w-full max-w-xl space-y-4 rounded-3xl border border-border/40 bg-background/60 p-5 text-center">
-                      <p className="font-semibold text-foreground">{t('yourTakeReady')}</p>
-                      <audio src={takeUrl} controls className="w-full" />
-                      <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-                        <Button
-                          variant="outline"
-                          className="gap-2 rounded-full"
-                          onClick={clearTake}
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                          {t('retake')}
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button className="gap-2 rounded-full" disabled={submitting}>
-                              <Send className="h-4 w-4" />
-                              {t('submitEntry')}
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent className="rounded-3xl border-border/40 bg-background/95 backdrop-blur-xl">
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>{t('submitTitle')}</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                {t('submitDescription')}
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>{t('keepEditing')}</AlertDialogCancel>
-                              <AlertDialogAction onClick={submitTake}>
-                                {t('submitAction')}
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="w-full max-w-2xl space-y-4">
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <Button
-                          size="lg"
-                          variant={mode === 'with-beat' ? 'default' : 'outline'}
-                          className="gap-3 rounded-2xl py-7 text-base font-bold"
-                          onClick={() => setMode('with-beat')}
-                          disabled={isRecording}
-                        >
-                          <Music2 className="h-5 w-5" />
-                          {t('withBeat')}
-                        </Button>
-                        <Button
-                          size="lg"
-                          variant={mode === 'vocal-only' ? 'default' : 'outline'}
-                          className="gap-3 rounded-2xl py-7 text-base font-bold"
-                          onClick={() => setMode('vocal-only')}
-                          disabled={isRecording}
-                        >
-                          <Mic className="h-5 w-5" />
-                          {t('noBeat')}
-                        </Button>
-                      </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <Button
-                          size="lg"
-                          className="gap-3 rounded-2xl py-7 text-base font-bold shadow-lg shadow-primary/20"
-                          onClick={() => startRecording(mode)}
-                          disabled={isRecording}
-                        >
-                          <Play className="h-5 w-5 fill-current" />
-                          {t('startRecording')}
-                        </Button>
-                        <Button
-                          size="lg"
-                          variant="outline"
-                          className="gap-3 rounded-2xl py-7 text-base font-bold"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={isRecording}
-                        >
-                          <Upload className="h-5 w-5" />
-                          {t('uploadFile')}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {isRecording && (
-                    <Button
-                      size="lg"
-                      className="gap-3 rounded-full px-12 py-7 text-lg font-bold shadow-lg shadow-primary/20"
-                      onClick={stopRecording}
-                    >
-                      <CircleStop className="h-6 w-6 fill-current" />
-                      {t('stopRecording')}
-                    </Button>
-                  )}
-
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="audio/*"
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                </div>
-              </section>{' '}
+              <RecordingWorkspace
+                fileInputRef={fileInputRef}
+                isRecording={isRecording}
+                mode={mode}
+                submitting={submitting}
+                takeUrl={takeUrl}
+                onClearTake={clearTake}
+                onFileChange={handleFileChange}
+                onModeChange={setMode}
+                onStartRecording={startRecording}
+                onStopRecording={stopRecording}
+                onSubmitTake={submitTake}
+              />
             </main>
 
             <div className="lg:col-span-4">

@@ -1,8 +1,7 @@
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import type { Beat } from '@/types/challenge'
-
-type RecordingMode = 'with-beat' | 'vocal-only'
+import { formatRecordingTime, getRecordingModeLabel, type RecordingMode } from './recordingHelpers'
 
 interface BeatRecordingInfoProps {
   beat: Beat
@@ -12,20 +11,17 @@ interface BeatRecordingInfoProps {
 
 const DEFAULT_COVER = '/web-app-manifest-192x192.png'
 
-function formatTime(totalSeconds: number) {
-  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '00:00'
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = Math.floor(totalSeconds % 60)
-  return [minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':')
-}
-
 export default function BeatRecordingInfo({
   beat,
   durationSeconds,
   recordingMode,
 }: BeatRecordingInfoProps) {
   const t = useTranslations('Challenge.record')
-  const modeLabel = recordingMode === 'with-beat' ? t('modeWithBeat') : t('modeVocalOnly')
+  const modeLabel = getRecordingModeLabel({
+    mode: recordingMode,
+    vocalOnly: t('modeVocalOnly'),
+    withBeat: t('modeWithBeat'),
+  })
 
   return (
     <aside className="space-y-6">
@@ -65,7 +61,9 @@ export default function BeatRecordingInfo({
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
               {t('duration')}
             </p>
-            <p className="mt-1 text-2xl font-black text-primary">{formatTime(durationSeconds)}</p>
+            <p className="mt-1 text-2xl font-black text-primary">
+              {formatRecordingTime(durationSeconds)}
+            </p>
           </div>
           <div className="rounded-xl border border-border/40 bg-background/50 p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
