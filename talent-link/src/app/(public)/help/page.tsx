@@ -1,18 +1,15 @@
-import { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
+import { createFaqPageJsonLd, createPageMetadata } from '@/lib/seo'
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.soundspal.com'
-
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata() {
   const t = await getTranslations('HelpPage')
-  return {
+  return createPageMetadata({
     title: t('title'),
     description: t('subtitle'),
-    alternates: { canonical: `${APP_URL}/help` },
-    openGraph: { title: t('title'), url: `${APP_URL}/help` },
-  }
+    path: '/help',
+  })
 }
 
 // FAQ content — structured data kept in code for SEO-rich server rendering.
@@ -86,6 +83,15 @@ const faqs = [
 
 export default async function HelpPage() {
   const t = await getTranslations('HelpPage')
+  const faqJsonLd = createFaqPageJsonLd({
+    path: '/help',
+    items: faqs.flatMap((section) =>
+      section.items.map((item) => ({
+        question: item.q,
+        answer: item.a,
+      })),
+    ),
+  })
 
   const categoryLabels: Record<string, string> = {
     gettingStarted: t('gettingStarted'),
@@ -96,12 +102,16 @@ export default async function HelpPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute top-0 right-0 w-[700px] h-[400px] bg-primary/10 blur-[120px] rounded-full" />
         <div className="absolute bottom-0 left-1/4 w-[600px] h-[400px] bg-primary/10 blur-[130px] rounded-full" />
       </div>
 
-      <div className="relative z-10 contai``ner mx-auto max-w-[860px] px-4 py-24">
+      <div className="relative z-10 container mx-auto max-w-[860px] px-4 py-24">
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-6xl font-bold mb-4 pb-2 bg-linear-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
             {t('title')}

@@ -1,18 +1,15 @@
-import { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { Mail, MapPin, MessageSquare, Facebook } from 'lucide-react'
+import { createPageMetadata } from '@/lib/seo'
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.soundspal.com'
-
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata() {
   const t = await getTranslations('ContactPage')
-  return {
+  return createPageMetadata({
     title: t('title'),
     description: t('subtitle'),
-    alternates: { canonical: `${APP_URL}/contact` },
-    openGraph: { title: t('title'), url: `${APP_URL}/contact` },
-  }
+    path: '/contact',
+  })
 }
 
 export default async function ContactPage() {
