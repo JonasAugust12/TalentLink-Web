@@ -188,7 +188,14 @@
     "privacy": "Chính sách",
     "connect": "Kết nối",
     "feedback": "Đóng góp ý kiến",
+    "social": {
+      "facebook": "Soundspal trên Facebook"
+    },
     "getApp": "Tải ứng dụng",
+    "appStore": {
+      "getItOn": "TẢI TRÊN",
+      "googlePlay": "Google Play"
+    },
     "copyright": "© 2026 Soundspal. All rights reserved."
   },
   "LanguageSwitcher": {

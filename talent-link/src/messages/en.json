@@ -188,7 +188,14 @@
     "privacy": "Privacy",
     "connect": "Connect",
     "feedback": "Feedback",
+    "social": {
+      "facebook": "Soundspal on Facebook"
+    },
     "getApp": "Get the App",
+    "appStore": {
+      "getItOn": "GET IT ON",
+      "googlePlay": "Google Play"
+    },
     "copyright": "© 2026 Soundspal. All rights reserved."
   },
   "LanguageSwitcher": {
