@@ -11,6 +11,8 @@
     },
     "signup": "Đăng ký",
     "login": "Đăng nhập",
+    "messages": "Tin nhắn",
+    "language": "Ngôn ngữ",
     "userMenu": {
       "myProfile": "Hồ sơ của tôi",
       "myJobPosts": "Việc làm đã đăng",

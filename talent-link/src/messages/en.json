@@ -11,6 +11,8 @@
     },
     "signup": "Signup",
     "login": "Login",
+    "messages": "Messages",
+    "language": "Language",
     "userMenu": {
       "myProfile": "My profile",
       "myJobPosts": "My Job Posts",
