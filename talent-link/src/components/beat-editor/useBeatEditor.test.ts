@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { challengeService } from '@/services/challengeService'
@@ -38,6 +39,7 @@ const translations = {
   beatSaveUploadError: 'Upload failed',
   beatUpdateSuccess: 'Updated',
   beatUploadSuccess: 'Uploaded',
+  bpmInvalid: 'BPM invalid',
   deletingBeat: 'Deleting',
   loadError: 'Could not load beat',
   savingBeat: 'Saving',
@@ -116,5 +118,26 @@ describe('useBeatEditor', () => {
       }),
     )
     expect(push).toHaveBeenCalledWith('/challenge/beat-created')
+  })
+
+  it('blocks submit when BPM is outside the supported range', async () => {
+    const audioFile = new File(['audio'], 'beat.mp3', { type: 'audio/mpeg' })
+    const { result } = renderHook(() => useBeatEditor({ mode: 'create', t: translations }))
+
+    act(() => {
+      result.current.setAudioFile(audioFile)
+      result.current.setForm({
+        ...result.current.form,
+        bpm: '999',
+        title: 'Beat with impossible BPM',
+      })
+    })
+
+    await act(async () => {
+      await result.current.handleSubmit()
+    })
+
+    expect(toast.error).toHaveBeenCalledWith('BPM invalid')
+    expect(challengeService.createBeat).not.toHaveBeenCalled()
   })
 })

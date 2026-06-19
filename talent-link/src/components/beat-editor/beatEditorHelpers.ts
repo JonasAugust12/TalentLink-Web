@@ -18,6 +18,11 @@ export const initialBeatEditorForm: BeatEditorFormState = {
   title: '',
 }
 
+export type BeatEditorValidationError = 'audioRequired' | 'bpmInvalid' | 'titleRequired'
+
+const MIN_BPM = 1
+const MAX_BPM = 300
+
 export function getBeatEditorFormFromBeat(beat: Beat): BeatEditorFormState {
   return {
     bpm: beat.bpm ? String(beat.bpm) : '',
@@ -35,10 +40,35 @@ function getOptionalTrimmedValue(value: string) {
 }
 
 function getOptionalBpm(value: string) {
-  if (!value) return undefined
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
 
-  const bpm = Number(value)
+  const bpm = Number(trimmed)
   return Number.isFinite(bpm) ? bpm : undefined
+}
+
+export function isValidBeatBpm(value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) return true
+
+  const bpm = Number(trimmed)
+  return Number.isInteger(bpm) && bpm >= MIN_BPM && bpm <= MAX_BPM
+}
+
+export function validateBeatEditorForm({
+  audioFile,
+  form,
+  mode,
+}: {
+  audioFile?: File | null
+  form: BeatEditorFormState
+  mode: 'create' | 'edit'
+}): BeatEditorValidationError | null {
+  if (!form.title.trim()) return 'titleRequired'
+  if (!isValidBeatBpm(form.bpm)) return 'bpmInvalid'
+  if (mode === 'create' && !audioFile) return 'audioRequired'
+
+  return null
 }
 
 export function getUpdateBeatPayload(value: BeatEditorFormState): UpdateBeatPayload {

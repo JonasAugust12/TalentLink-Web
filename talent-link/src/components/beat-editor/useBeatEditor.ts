@@ -14,6 +14,7 @@ import {
   getCreateBeatPayload,
   getUpdateBeatPayload,
   initialBeatEditorForm,
+  validateBeatEditorForm,
   type BeatEditorFormState,
 } from './beatEditorHelpers'
 
@@ -28,6 +29,7 @@ interface UseBeatEditorOptions {
     beatSaveUploadError: string
     beatUpdateSuccess: string
     beatUploadSuccess: string
+    bpmInvalid: string
     deletingBeat: string
     loadError: string
     savingBeat: string
@@ -81,15 +83,10 @@ export function useBeatEditor({ beatId, mode, t }: UseBeatEditorOptions) {
   }, [coverFile])
 
   const handleSubmit = async () => {
-    const title = form.title.trim()
+    const validationError = validateBeatEditorForm({ audioFile, form, mode })
 
-    if (!title) {
-      toast.error(t.titleRequired)
-      return
-    }
-
-    if (mode === 'create' && !audioFile) {
-      toast.error(t.audioRequired)
+    if (validationError) {
+      toast.error(t[validationError])
       return
     }
 

@@ -1654,6 +1654,7 @@
       "submitError": "Không thể gửi bài dự thi này.",
       "titleRequired": "Vui lòng nhập tiêu đề beat.",
       "audioRequired": "Vui lòng chọn file âm thanh.",
+      "bpmInvalid": "BPM phải là số nguyên từ 1 đến 300.",
       "uploadingBeat": "Đang tải beat lên...",
       "savingBeat": "Đang lưu beat...",
       "beatUploadSuccess": "Đã tải beat lên thành công.",

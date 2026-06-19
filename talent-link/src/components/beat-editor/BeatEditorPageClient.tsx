@@ -31,6 +31,7 @@ export default function BeatEditorPageClient({ mode, beatId }: BeatEditorPageCli
       beatSaveUploadError: tt('beatSaveUploadError'),
       beatUpdateSuccess: tt('beatUpdateSuccess'),
       beatUploadSuccess: tt('beatUploadSuccess'),
+      bpmInvalid: tt('bpmInvalid'),
       deletingBeat: tt('deletingBeat'),
       loadError: t('loadError'),
       savingBeat: tt('savingBeat'),

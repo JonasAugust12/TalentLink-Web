@@ -1654,6 +1654,7 @@
       "submitError": "Unable to submit this entry.",
       "titleRequired": "Beat title is required.",
       "audioRequired": "Audio file is required.",
+      "bpmInvalid": "BPM must be a whole number between 1 and 300.",
       "uploadingBeat": "Uploading beat...",
       "savingBeat": "Saving beat...",
       "beatUploadSuccess": "Beat uploaded successfully.",

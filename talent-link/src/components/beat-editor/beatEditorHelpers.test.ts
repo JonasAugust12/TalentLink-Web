@@ -8,6 +8,8 @@ import {
   getCreateBeatPayload,
   getUpdateBeatPayload,
   initialBeatEditorForm,
+  isValidBeatBpm,
+  validateBeatEditorForm,
 } from './beatEditorHelpers'
 
 function beat(overrides: Partial<Beat> = {}): Beat {
@@ -103,5 +105,34 @@ describe('beat editor helpers', () => {
     expect(canDeleteBeat({ beat: beat(), mode: 'edit', userId: 'other-user' })).toBe(false)
     expect(canDeleteBeat({ beat: beat(), mode: 'create', userId: 'user-1' })).toBe(false)
     expect(canDeleteBeat({ beat: null, mode: 'edit', userId: 'user-1' })).toBe(false)
+  })
+
+  it('validates optional BPM only when it is present and in range', () => {
+    expect(isValidBeatBpm('')).toBe(true)
+    expect(isValidBeatBpm(' 128 ')).toBe(true)
+    expect(isValidBeatBpm('0')).toBe(false)
+    expect(isValidBeatBpm('301')).toBe(false)
+    expect(isValidBeatBpm('120.5')).toBe(false)
+    expect(isValidBeatBpm('fast')).toBe(false)
+  })
+
+  it('returns the first editor validation error', () => {
+    const audioFile = new File(['audio'], 'beat.mp3', { type: 'audio/mpeg' })
+    const validForm = { ...initialBeatEditorForm, title: 'Beat title' }
+
+    expect(validateBeatEditorForm({ audioFile, form: initialBeatEditorForm, mode: 'create' })).toBe(
+      'titleRequired',
+    )
+    expect(
+      validateBeatEditorForm({
+        audioFile,
+        form: { ...validForm, bpm: '999' },
+        mode: 'create',
+      }),
+    ).toBe('bpmInvalid')
+    expect(validateBeatEditorForm({ audioFile: null, form: validForm, mode: 'create' })).toBe(
+      'audioRequired',
+    )
+    expect(validateBeatEditorForm({ audioFile: null, form: validForm, mode: 'edit' })).toBeNull()
   })
 })
