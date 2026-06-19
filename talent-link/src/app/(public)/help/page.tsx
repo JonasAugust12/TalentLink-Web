@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
+import StaticPageShell from '@/components/public/StaticPageShell'
 import { createFaqPageJsonLd, createPageMetadata } from '@/lib/seo'
 
 export async function generateMetadata() {
@@ -101,65 +102,59 @@ export default async function HelpPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <StaticPageShell
+      maxWidth="content"
+      title={t('title')}
+      subtitle={
+        <>
+          {t('subtitle')}{' '}
+          <Link href="/contact" className="text-primary hover:underline">
+            {t('contactUs')}
+          </Link>
+          .
+        </>
+      }
+      variant="right"
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-0 right-0 w-[700px] h-[400px] bg-primary/10 blur-[120px] rounded-full" />
-        <div className="absolute bottom-0 left-1/4 w-[600px] h-[400px] bg-primary/10 blur-[130px] rounded-full" />
-      </div>
 
-      <div className="relative z-10 container mx-auto max-w-[860px] px-4 py-24">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-6xl font-bold mb-4 pb-2 bg-linear-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
-            {t('title')}
-          </h1>
-          <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-            {t('subtitle')}{' '}
-            <Link href="/contact" className="text-primary hover:underline">
-              {t('contactUs')}
-            </Link>
-            .
-          </p>
-        </div>
-
-        <div className="space-y-12">
-          {faqs.map((section) => (
-            <div key={section.categoryKey}>
-              <h2 className="text-2xl font-bold mb-6 text-foreground">
-                {categoryLabels[section.categoryKey]}
-              </h2>
-              <div className="space-y-3">
-                {section.items.map((item) => (
-                  <details
-                    key={item.q}
-                    className="group p-5 rounded-2xl bg-card border border-border/50 hover:border-primary/40 transition-all cursor-pointer"
-                  >
-                    <summary className="flex items-center justify-between gap-4 font-medium list-none select-none">
-                      <span>{item.q}</span>
-                      <ChevronDown className="h-5 w-5 text-muted-foreground shrink-0 transition-transform group-open:rotate-180" />
-                    </summary>
-                    <p className="mt-4 text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
+      <div className="space-y-12">
+        {faqs.map((section) => (
+          <div key={section.categoryKey}>
+            <h2 className="mb-6 text-2xl font-bold text-foreground">
+              {categoryLabels[section.categoryKey]}
+            </h2>
+            <div className="space-y-3">
+              {section.items.map((item) => (
+                <details
+                  key={item.q}
+                  className="group cursor-pointer rounded-2xl border border-border/50 bg-card p-5 transition-all hover:border-primary/40"
+                >
+                  <summary className="flex list-none items-center justify-between gap-4 font-medium select-none">
+                    <span>{item.q}</span>
+                    <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+                </details>
+              ))}
             </div>
-          ))}
-        </div>
-
-        <div className="mt-16 text-center p-10 rounded-3xl bg-primary/5 border border-primary/20">
-          <h2 className="text-2xl font-bold mb-3">{t('ctaTitle')}</h2>
-          <p className="text-muted-foreground mb-6">{t('ctaSubtitle')}</p>
-          <Link
-            href="/contact"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
-          >
-            {t('ctaButton')}
-          </Link>
-        </div>
+          </div>
+        ))}
       </div>
-    </div>
+
+      <div className="mt-16 rounded-3xl border border-primary/20 bg-primary/5 p-10 text-center">
+        <h2 className="mb-3 text-2xl font-bold">{t('ctaTitle')}</h2>
+        <p className="mb-6 text-muted-foreground">{t('ctaSubtitle')}</p>
+        <Link
+          href="/contact"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          {t('ctaButton')}
+        </Link>
+      </div>
+    </StaticPageShell>
   )
 }
